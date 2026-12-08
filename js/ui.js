@@ -114,7 +114,6 @@
       state.mic.mute = !state.mic.mute;
       A.setMicMute(state.mic.mute);
       saveMicFx();
-      toast(state.mic.mute ? t("micMuted") : t("micLive"));
       syncMicOrb();
     }
   }
@@ -411,7 +410,6 @@
   /* ══════════ Pengaturan mic (sheet) ══════════ */
   function bindMicSheet() {
     const m = state.mic;
-    const mute = $("[data-mic-mute]");
     const vol = $("[data-mic-volume]");
     const volVal = $("[data-mic-volume-value]");
     const agc = $("[data-mic-agc]");
@@ -421,21 +419,12 @@
     const rev = $("[data-mic-reverb-level]");
     const revVal = $("[data-mic-reverb-value]");
 
-    mute.setAttribute("aria-pressed", String(m.mute));
     vol.value = m.volume; volVal.textContent = m.volume + "%";
     agc.setAttribute("aria-pressed", String(m.agc));
     lim.setAttribute("aria-pressed", String(m.limiter));
     echo.value = m.echo; echoVal.textContent = m.echo + "%";
     rev.value = m.reverb; revVal.textContent = m.reverb + "%";
 
-    mute.addEventListener("click", () => {
-      m.mute = !m.mute;
-      mute.setAttribute("aria-pressed", String(m.mute));
-      A.setMicMute(m.mute);
-      saveMicFx();
-      toast(m.mute ? t("micMuted") : t("micLive"));
-      syncMicOrb();
-    });
     vol.addEventListener("input", () => {
       m.volume = +vol.value; volVal.textContent = m.volume + "%";
       A.setMicVolume(m.volume); saveMicFx();

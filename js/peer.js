@@ -41,7 +41,10 @@
   function updateMicChips() {
     const live = state.mic.on && !state.mic.mute;
     setChip("[data-mic-conn]", live ? i18n.t("micOn") : i18n.t("micOff"));
-    setChip("[data-mic-path]", state.mic.on ? (state.connPath || "—") : "—");
+    const path = state.mic.on
+      ? ((state.connPath && state.connPath !== "—") ? state.connPath : "Menyambungkan…")
+      : "Belum terhubung";
+    setChip("[data-mic-path]", path);
     const conn = $("[data-mic-conn]");
     if (conn) {
       conn.classList.toggle("is-live", live);

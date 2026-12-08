@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261208-13">
-<link rel="stylesheet" href="css/layout.css?v=20261208-13">
-<link rel="stylesheet" href="css/components.css?v=20261208-13">
-<link rel="stylesheet" href="css/responsive.css?v=20261208-13">
+<link rel="stylesheet" href="css/base.css?v=20261208-14">
+<link rel="stylesheet" href="css/layout.css?v=20261208-14">
+<link rel="stylesheet" href="css/components.css?v=20261208-14">
+<link rel="stylesheet" href="css/responsive.css?v=20261208-14">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -116,7 +116,7 @@
     <div class="mic-body">
       <div class="mic-status-info" aria-live="polite">
         <div class="mic-status-line"><span class="chip" data-mic-conn data-i18n="micOff">MIC OFF</span></div>
-        <div class="mic-status-line"><span class="chip" data-mic-path>—</span></div>
+        <div class="mic-status-line"><span class="chip" data-mic-path>Belum terhubung</span></div>
         <p class="mic-log" data-mic-log></p>
         <p class="mic-hint" data-mic-hint data-i18n="micHint">Scan QR dari layar atau masukkan kode room</p>
       </div>
@@ -366,9 +366,6 @@
             <button class="btn-primary" data-room-connect type="button" data-i18n="connect">Hubungkan</button>
           </div>
         </div>
-        <div class="menu-divider"></div>
-        <div class="seg-row"><span class="seg-label" data-i18n="muteMic">Bisukan mikrofon</span>
-          <button class="switch" data-mic-mute type="button" aria-pressed="false"></button></div>
         <div class="seg-row"><span class="seg-label" data-i18n="volume">Volume</span>
           <input type="range" min="0" max="200" step="5" value="100" data-mic-volume>
           <output data-mic-volume-value>100%</output></div>
@@ -383,7 +380,6 @@
           <input type="range" min="0" max="100" step="5" value="0" data-mic-reverb-level>
           <output data-mic-reverb-value>0%</output></div>
         <div class="menu-divider"></div>
-        <button class="menu-item" data-menu="guide" type="button"><span class="menu-ico">📖</span><span data-i18n="guide">Panduan</span></button>
         <button class="menu-item" data-menu="about" type="button"><span class="menu-ico">ℹ️</span><span data-i18n="about">About</span></button>
       </div>
     </div>
@@ -405,17 +401,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261208-13"></script>
-<script src="scripts/vendor/qrcode.js?v=20261208-13"></script>
-<script src="scripts/vendor/jsqr.js?v=20261208-13"></script>
-<script src="js/state.js?v=20261208-13"></script>
-<script src="js/i18n.js?v=20261208-13"></script>
-<script src="js/youtube.js?v=20261208-13"></script>
-<script src="js/audio.js?v=20261208-13"></script>
-<script src="js/playlist.js?v=20261208-13"></script>
-<script src="js/peer.js?v=20261208-13"></script>
-<script src="js/mic-panel.js?v=20261208-13"></script>
-<script src="js/ui.js?v=20261208-13"></script>
-<script src="js/main.js?v=20261208-13"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261208-14"></script>
+<script src="scripts/vendor/qrcode.js?v=20261208-14"></script>
+<script src="scripts/vendor/jsqr.js?v=20261208-14"></script>
+<script src="js/state.js?v=20261208-14"></script>
+<script src="js/i18n.js?v=20261208-14"></script>
+<script src="js/youtube.js?v=20261208-14"></script>
+<script src="js/audio.js?v=20261208-14"></script>
+<script src="js/playlist.js?v=20261208-14"></script>
+<script src="js/peer.js?v=20261208-14"></script>
+<script src="js/mic-panel.js?v=20261208-14"></script>
+<script src="js/ui.js?v=20261208-14"></script>
+<script src="js/main.js?v=20261208-14"></script>
 </body>
 </html>
