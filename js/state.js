@@ -1,0 +1,166 @@
+/* ═══════════════ state.js — helper, state global, preferensi ═══════════════ */
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  const KEYS = {
+    theme: "rk-theme",
+    lang: "rk-lang",
+    conn: "rk-conn-mode",
+    room: "rk-room-code",
+    micFx: "rk-mic-fx",
+    chFx: "rk-channel-fx",
+    playlist: "rk-playlist"
+  };
+
+  const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
+  const SCREEN_PEER_PREFIX = "rk-screen-";
+
+  const state = {
+    view: "role",
+    role: null,                 // 'screen' | 'mic'
+    theme: "senja",
+    lang: "id",
+    connMode: "auto",           // 'auto' | 'internet' | 'lan'
+    roomCode: null,             // kode room layar (6 char)
+
+    // layar
+    playlist: [],
+    currentIndex: -1,
+    playing: false,
+    micChannels: [
+      { ch: 1, connected: false, volume: 100, echo: 0 },
+      { ch: 2, connected: false, volume: 100, echo: 0 },
+      { ch: 3, connected: false, volume: 100, echo: 0 }
+    ],
+    masterVolume: 100,
+    masterMute: false,
+
+    // mic
+    mic: {
+      on: false,
+      code: null,
+      channel: null,
+      volume: 100,
+      echo: 0,
+      reverb: 0,
+      agc: true,
+      limiter: true,
+      mute: false
+    },
+
+    // peer
+    screenPeer: null,
+    micPeer: null,
+    micConn: null,              // DataConnection ke layar
+    connPath: "—"
+  };
+
+  /* ── preferensi ── */
+  function loadPrefs() {
+    try {
+      state.theme = localStorage.getItem(KEYS.theme) || "senja";
+      state.lang = localStorage.getItem(KEYS.lang) || "id";
+      state.connMode = localStorage.getItem(KEYS.conn) || "auto";
+      state.roomCode = localStorage.getItem(KEYS.room) || null;
+      const fx = JSON.parse(localStorage.getItem(KEYS.micFx) || "null");
+      if (fx) Object.assign(state.mic, fx);
+      const ch = JSON.parse(localStorage.getItem(KEYS.chFx) || "null");
+      if (Array.isArray(ch) && ch.length === 3) {
+        ch.forEach((v, i) => {
+          state.micChannels[i].volume = v.volume ?? 100;
+          state.micChannels[i].echo = v.echo ?? 0;
+        });
+      }
+    } catch (_) {}
+  }
+  function savePref(key, value) {
+    try {
+      if (typeof value === "object") localStorage.setItem(key, JSON.stringify(value));
+      else localStorage.setItem(key, value);
+    } catch (_) {}
+  }
+  function saveChannelFx() {
+    savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume, echo: c.echo })));
+  }
+  function saveMicFx() {
+    const m = state.mic;
+    savePref(KEYS.micFx, { volume: m.volume, echo: m.echo, reverb: m.reverb, agc: m.agc, limiter: m.limiter, mute: m.mute });
+  }
+
+  /* ── tema ── */
+  function applyTheme(theme) {
+    const t = ["senja", "dark", "elegan"].includes(theme) ? theme : "senja";
+    state.theme = t;
+    document.documentElement.dataset.theme = t;
+    savePref(KEYS.theme, t);
+    syncSeg("theme", t);
+  }
+
+  /* ── segmented control ── */
+  function syncSeg(group, value) {
+    $$(`.seg[data-group="${group}"] button`).forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.value === value);
+    });
+  }
+
+  /* ── kode room ── */
+  function randomCode(len) {
+    let out = "";
+    const buf = new Uint8Array(len);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    for (let i = 0; i < len; i++) out += ROOM_ALPHABET[buf[i] % ROOM_ALPHABET.length];
+    return out;
+  }
+  function ensureRoomCode() {
+    if (!state.roomCode || state.roomCode.length < 6) {
+      state.roomCode = randomCode(6);
+      savePref(KEYS.room, state.roomCode);
+    }
+    return state.roomCode;
+  }
+  function normalizeRoomCode(raw) {
+    const s = String(raw || "").trim().toUpperCase();
+    const m = s.match(/RK-?SCREEN-?([2-9A-HJ-NP-Z]{6})/i) || s.match(/([2-9A-HJ-NP-Z]{6})/);
+    return m ? m[1] : null;
+  }
+
+  /* ── utilitas ── */
+  let toastTimer = null;
+  function toast(msg, isError) {
+    const el = $("[data-toast]");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("is-error", !!isError);
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+  }
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const s = Math.floor(sec % 60);
+    const m = Math.floor((sec / 60) % 60);
+    const h = Math.floor(sec / 3600);
+    const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
+    return (h > 0 ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
+  }
+
+  /* ── URL publik (untuk QR — harus tetap menunjuk URL publik di dalam shell) ── */
+  function publicBase() {
+    const host = location.hostname;
+    if (host === "appassets.androidplatform.net" || host === "app.local" || location.protocol === "file:") {
+      return "https://riacaya.github.io/Ria-Karaoke/";
+    }
+    return location.origin + location.pathname;
+  }
+
+  window.RK = {
+    $, $$, KEYS, ROOM_ALPHABET, SCREEN_PEER_PREFIX,
+    state, loadPrefs, savePref, saveChannelFx, saveMicFx,
+    applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
+    toast, fmtTime, publicBase
+  };
+})();

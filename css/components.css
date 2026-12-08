@@ -1,0 +1,248 @@
+/* ═══════════════ components.css — overlay, menu, panel mic, sheet ═══════════════ */
+
+/* ── Overlay / sheet ── */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  background: rgba(0,0,0,.55);
+  backdrop-filter: blur(3px);
+}
+.overlay[aria-hidden="false"] { animation: fade-in .16s ease; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.overlay-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  max-height: 100%;
+}
+.overlay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.overlay-head-actions { display: flex; align-items: center; gap: 8px; }
+.overlay-body { padding: 14px 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.sheet-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.sheet-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.sheet-contact { margin: 8px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+
+/* Drawer dari kanan (menu) */
+.drawer-right { justify-content: flex-end; }
+.drawer-right .overlay-card {
+  width: min(360px, 92vw);
+  height: 100%;
+  border-radius: 0;
+  border-top: 0; border-bottom: 0; border-right: 0;
+  animation: slide-in .2s ease;
+}
+@keyframes slide-in { from { transform: translateX(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+
+/* ── Menu ── */
+.menu-card .overlay-body { gap: 8px; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  text-align: left;
+  font-size: 14px;
+}
+.menu-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.menu-ico { width: 22px; text-align: center; font-size: 16px; }
+.menu-divider { height: 1px; background: var(--line); margin: 4px 0; }
+.menu-group-label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+
+/* ── Seg row (sheet pengaturan) ── */
+.seg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+}
+.seg-row .seg { flex: 1; }
+.seg-label { flex: 1; min-width: 130px; font-size: 14px; }
+.seg-row input[type="range"] { flex: 1; min-width: 120px; }
+.seg-row output { min-width: 46px; text-align: right; font-size: 13px; color: var(--accent); }
+.code-row { display: flex; gap: 8px; flex: 1; min-width: 220px; }
+.code-row .field { flex: 1; text-transform: uppercase; letter-spacing: .14em; font-family: ui-monospace, monospace; }
+.switch-row { display: flex; align-items: center; gap: 12px; flex: 1; justify-content: space-between; }
+
+/* ── Sheet sederhana (url, panduan, about) ── */
+.sheet-card {
+  margin: auto;
+  width: min(520px, 92vw);
+  max-height: min(84dvh, 720px);
+  border-radius: var(--radius);
+  animation: pop-in .18s ease;
+}
+@keyframes pop-in { from { transform: scale(.96); opacity: .3; } to { transform: none; opacity: 1; } }
+.guide-card { width: min(880px, 96vw); height: min(84dvh, 780px); }
+.guide-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }
+.about-body { align-items: center; text-align: center; gap: 8px; }
+.about-logo {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
+  font-size: 30px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+.about-body h3 { margin: 6px 0 0; font-size: 20px; }
+.about-body p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.about-contact { font-size: 13px !important; }
+.about-version { font-size: 12px !important; opacity: .7; }
+
+/* ═══════════ PANEL MIC — dua kolom ═══════════ */
+.mic-panel-card {
+  margin: auto;
+  width: min(980px, 96vw);
+  max-height: min(90dvh, 820px);
+  border-radius: var(--radius);
+  animation: pop-in .18s ease;
+}
+.mic-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+/* Kolom kiri: grafik mic + kontrol */
+.mic-panel-channels { display: flex; flex-direction: column; gap: 10px; }
+.channel-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.channel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  letter-spacing: .06em;
+}
+.channel-state {
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.channel-state.is-on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.channel-state.is-live { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+.channel-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 46px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  overflow: hidden;
+}
+.channel-eq span {
+  flex: 1;
+  height: 6%;
+  min-height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--eq-top), var(--eq-bottom));
+  transition: height .07s linear;
+}
+.channel-card.is-idle .channel-eq span { opacity: .35; }
+
+.channel-ctrl { display: flex; flex-direction: column; gap: 7px; }
+.channel-ctrl label {
+  display: grid;
+  grid-template-columns: 66px 1fr 46px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.channel-ctrl output { text-align: right; color: var(--accent); font-size: 12px; }
+.channel-ctrl input[type="range"] { width: 100%; }
+.master-card { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.master-card .channel-ctrl label.switch-row { grid-template-columns: 1fr auto; }
+
+/* Kolom kanan: QR per mic */
+.mic-panel-qr { display: flex; flex-direction: column; gap: 10px; }
+.qr-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  padding: 10px 12px;
+}
+.qr-box {
+  width: 108px; height: 108px;
+  flex: none;
+  padding: 5px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+.qr-box svg, .qr-box img { width: 100%; height: 100%; display: block; }
+.qr-box .qr-placeholder { color: #888; font-size: 11.5px; text-align: center; padding: 6px; }
+.qr-meta { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.qr-meta b { font-size: 14px; letter-spacing: .06em; }
+.qr-code {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: .16em;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.qr-card.is-connected { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.qr-card.is-connected .qr-box { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
+
+/* ── Scan QR ── */
+.scan-overlay { align-items: center; justify-content: center; }
+.scan-card { margin: auto; width: min(420px, 94vw); border-radius: var(--radius); animation: pop-in .18s ease; }
+.scan-video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #000;
+  border-bottom: 1px solid var(--line);
+}
+.scan-hint { margin: 0; padding: 12px 16px 4px; color: var(--muted); font-size: 13px; text-align: center; }
+.scan-error { margin: 0; padding: 0 16px 14px; color: var(--danger); font-size: 12.5px; text-align: center; }
+
+/* ── Hasil search ── */
+.search-results::-webkit-scrollbar, .playlist::-webkit-scrollbar,
+.overlay-body::-webkit-scrollbar, .mic-panel-grid::-webkit-scrollbar { width: 8px; }
+.search-results::-webkit-scrollbar-thumb, .playlist::-webkit-scrollbar-thumb,
+.overlay-body::-webkit-scrollbar-thumb, .mic-panel-grid::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}

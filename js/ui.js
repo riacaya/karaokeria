@@ -1,0 +1,504 @@
+/* ═══════════════ ui.js — view, overlay, menu, search, halaman mic, scan QR ═══════════════ */
+(function () {
+  "use strict";
+  const { state, $, $$, toast, applyTheme, syncSeg, i18n, normalizeRoomCode, saveMicFx } = window.RK;
+  const A = window.RK.audio;
+  const t = i18n.t;
+
+  let micViz = null;
+  let scan = { stream: null, timer: null, video: null };
+
+  /* ══════════ View switching ══════════ */
+  function showView(name) {
+    if (state.view === name) return;
+
+    if (state.view === "mic") {
+      state.mic.on = false;
+      window.RK.peer.stopMic(true);
+      if (micViz) { micViz.stop(); micViz = null; }
+      stopScan();
+      closeOverlay("mic-sheet");
+      syncMicOrb();
+    }
+    if (state.view === "screen") {
+      window.RK.peer.stopScreen();
+    }
+
+    state.view = name;
+    state.role = name === "role" ? null : name;
+    $$(".view").forEach((v) => v.classList.toggle("is-active", v.dataset.view === name));
+    document.getElementById("app-shell").dataset.view = name;
+
+    if (name === "screen") {
+      A.ensureMixer();
+      window.RK.peer.startScreen();
+      window.RK.playlist.render();
+    }
+    if (name === "mic") {
+      window.RK.peer.updateMicChips();
+      syncMicOrb();
+    }
+    window.RK.peer.updateScreenChips();
+  }
+
+  /* ══════════ Overlay ══════════ */
+  function openOverlay(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.setAttribute("aria-hidden", "false");
+    if (id === "guide-overlay") {
+      const f = $("[data-guide-frame]");
+      if (f && f.src.indexOf("panduan.html") < 0) f.src = "panduan.html";
+    }
+    if (id === "mic-panel-overlay") window.RK.micPanel.renderQr();
+  }
+  function closeOverlay(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add("hidden");
+    el.setAttribute("aria-hidden", "true");
+    if (id === "scan-overlay") stopScan();
+  }
+  function closeTopOverlay() {
+    const open = $$(".overlay:not(.hidden)");
+    if (open.length) closeOverlay(open[open.length - 1].id);
+  }
+
+  /* ══════════ Halaman mic ══════════ */
+  function syncMicOrb() {
+    const orb = $("[data-mic-toggle]");
+    const stateEl = $("[data-mic-orb-state]");
+    const hint = $("[data-mic-hint]");
+    if (orb) orb.classList.toggle("is-live", state.mic.on);
+    if (stateEl) stateEl.textContent = state.mic.on ? t("micStop") : t("micStart");
+    if (hint) hint.classList.toggle("hidden", state.mic.on);
+    const level = $("[data-mic-level]");
+    if (level) level.classList.toggle("is-paused", !state.mic.on);
+    window.RK.peer.updateMicChips();
+  }
+
+  function startMicViz() {
+    if (micViz) micViz.stop();
+    micViz = A.startVisualizer($("[data-mic-level]"), A.micAnalyser(), { count: 64, mirror: true });
+  }
+
+  async function activateMic(code, ch) {
+    const ok = await window.RK.peer.startMic(code, ch || state.mic.channel || 1, false);
+    if (ok) {
+      state.mic.on = true;
+      startMicViz();
+    } else {
+      state.mic.on = false;
+    }
+    syncMicOrb();
+    return ok;
+  }
+
+  async function toggleMic() {
+    if (!state.mic.on) {
+      if (!state.mic.code) {
+        openOverlay("mic-sheet");
+        toast(t("needScreen"), true);
+        return;
+      }
+      await activateMic(state.mic.code, state.mic.channel || 1);
+    } else {
+      state.mic.on = false;
+      window.RK.peer.stopMic(true);
+      if (micViz) { micViz.stop(); micViz = null; }
+      syncMicOrb();
+    }
+  }
+
+  /* ══════════ Scan QR ══════════ */
+  async function startScan() {
+    const overlay = document.getElementById("scan-overlay");
+    const video = $("[data-scan-video]");
+    const err = $("[data-scan-error]");
+    err.textContent = "";
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    try {
+      scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      video.srcObject = scan.stream;
+      await video.play().catch(() => {});
+      scan.video = video;
+      pollScan();
+    } catch (e) {
+      err.textContent = "Kamera tidak tersedia";
+    }
+  }
+
+  function detectQrFrame(video) {
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+    if (!w || !h) return null;
+    if (window.BarcodeDetector) return null; // pakai detector native di poll
+    const canvas = detectQrFrame.canvas || (detectQrFrame.canvas = document.createElement("canvas"));
+    const scale = Math.min(1, 640 / w);
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    if (!window.jsQR) return null;
+    const code = window.jsQR(img.data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+    return code ? code.data : null;
+  }
+
+  let nativeDetector = null;
+  async function pollScan() {
+    if (!scan.stream) return;
+    const video = scan.video;
+    let raw = null;
+    try {
+      if (window.BarcodeDetector) {
+        if (!nativeDetector) nativeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+        const codes = await nativeDetector.detect(video);
+        if (codes.length) raw = codes[0].rawValue;
+      } else {
+        raw = detectQrFrame(video);
+      }
+    } catch (_) {}
+    if (raw) {
+      const parsed = parseQrPayload(raw);
+      if (parsed) { applyScan(parsed.code, parsed.ch); return; }
+    }
+    scan.timer = setTimeout(pollScan, 250);
+  }
+
+  function parseQrPayload(raw) {
+    const s = String(raw);
+    if (s.indexOf("mic=") >= 0) {
+      try {
+        const url = new URL(s, location.href);
+        const code = normalizeRoomCode(url.searchParams.get("mic"));
+        const ch = parseInt(url.searchParams.get("ch"), 10) || 1;
+        if (code) return { code, ch: ch >= 1 && ch <= 3 ? ch : 1 };
+      } catch (_) {}
+    }
+    const code = normalizeRoomCode(s);
+    return code ? { code, ch: state.mic.channel || 1 } : null;
+  }
+
+  function applyScan(code, ch) {
+    stopScan();
+    closeOverlay("scan-overlay");
+    const input = $("[data-room-input]");
+    if (input) input.value = code;
+    state.mic.channel = ch;
+    activateMic(code, ch);
+  }
+
+  function stopScan() {
+    if (scan.timer) { clearTimeout(scan.timer); scan.timer = null; }
+    if (scan.stream) {
+      scan.stream.getTracks().forEach((tr) => tr.stop());
+      scan.stream = null;
+    }
+    if (scan.video) { try { scan.video.srcObject = null; } catch (_) {} scan.video = null; }
+  }
+
+  /* ══════════ Search YouTube ══════════ */
+  let lastResults = [];
+
+  async function runSearch() {
+    const input = $("[data-yt-input]");
+    const btn = $("[data-yt-search]");
+    const box = $("[data-search-results]");
+    const q = input.value.trim();
+    if (!q) return;
+    btn.classList.add("is-busy");
+    box.classList.remove("hidden");
+    box.innerHTML = '<div class="search-status">' + t("searching") + "</div>";
+    try {
+      const items = await window.RK.youtube.searchYouTube(q, { limit: 15 });
+      lastResults = items;
+      renderResults(items);
+    } catch (e) {
+      box.innerHTML =
+        '<div class="search-status">' + (e.message === "no-results" ? t("noResults") : t("searchError")) + "</div>";
+    } finally {
+      btn.classList.remove("is-busy");
+    }
+  }
+
+  function renderResults(items) {
+    const box = $("[data-search-results]");
+    box.innerHTML = "";
+    if (!items.length) {
+      box.innerHTML = '<div class="search-status">' + t("noResults") + "</div>";
+      return;
+    }
+    items.forEach((it) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "result-item";
+      row.dataset.videoId = it.videoId;
+
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = "";
+      if (it.image) img.src = it.image;
+      row.appendChild(img);
+
+      const meta = document.createElement("span");
+      meta.className = "result-meta";
+      const title = document.createElement("span");
+      title.className = "result-title";
+      title.textContent = it.title;
+      const sub = document.createElement("span");
+      sub.className = "result-sub";
+      sub.textContent = (it.uploader || "") + (it.duration ? " · " + window.RK.fmtTime(it.duration) : "");
+      meta.appendChild(title);
+      meta.appendChild(sub);
+      row.appendChild(meta);
+
+      const add = document.createElement("span");
+      add.className = "result-add";
+      add.textContent = "＋";
+      add.title = "Tambah ke daftar putar";
+      row.appendChild(add);
+
+      box.appendChild(row);
+    });
+  }
+
+  function bindSearch() {
+    const input = $("[data-yt-input]");
+    const btn = $("[data-yt-search]");
+    const box = $("[data-search-results]");
+    btn.addEventListener("click", runSearch);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
+
+    box.addEventListener("click", (e) => {
+      const row = e.target.closest(".result-item");
+      if (!row) return;
+      const found = lastResults.find((x) => x.videoId === row.dataset.videoId);
+      if (!found) return;
+      const isAdd = !!e.target.closest(".result-add");
+      const pl = window.RK.playlist;
+      const idx = state.playlist.findIndex((x) => x.videoId === found.videoId);
+      if (isAdd) {
+        if (idx >= 0) { toast(t("added")); return; }
+        pl.add([found], false);
+        toast(t("added"));
+      } else {
+        if (idx >= 0) pl.playIndex(idx);
+        else { pl.add([found], false); pl.playIndex(state.playlist.length - 1); }
+      }
+    });
+  }
+
+  /* ══════════ Buka file / URL ══════════ */
+  function bindFileUrl() {
+    const fileInput = $("[data-file-input]");
+    fileInput.addEventListener("change", () => {
+      const files = Array.from(fileInput.files || []);
+      if (!files.length) return;
+      const items = files.map((f) => ({
+        type: "file",
+        url: URL.createObjectURL(f),
+        title: f.name.replace(/\.[^.]+$/, ""),
+        uploader: "File lokal",
+        duration: null
+      }));
+      const first = window.RK.state.playlist.length;
+      window.RK.playlist.add(items, window.RK.state.playlist.length === 0);
+      toast(items.length + " " + t("filesAdded"));
+      fileInput.value = "";
+    });
+
+    const urlInput = $("[data-url-input]");
+    const go = () => {
+      const v = urlInput.value.trim();
+      if (!v) return;
+      const vid = window.RK.youtube.extractVideoId(v);
+      if (vid) {
+        const item = { type: "yt", videoId: vid, title: "YouTube · " + vid, uploader: "YouTube", image: "", duration: null };
+        // ambil judul via oEmbed (tanpa API key)
+        fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            if (j && j.title) {
+              item.title = j.title;
+              item.uploader = j.author_name || "YouTube";
+              window.RK.playlist.render();
+            }
+          })
+          .catch(() => {});
+        window.RK.playlist.add([item], true);
+        closeOverlay("url-overlay");
+        urlInput.value = "";
+      } else if (/^https?:\/\//i.test(v)) {
+        const item = { type: "file", url: v, title: v.split("/").pop() || v, uploader: v, duration: null };
+        window.RK.playlist.add([item], true);
+        closeOverlay("url-overlay");
+        urlInput.value = "";
+      } else {
+        toast(t("linkInvalid"), true);
+      }
+    };
+    $("[data-url-go]").addEventListener("click", go);
+    urlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+
+  /* ══════════ Pengaturan mic (sheet) ══════════ */
+  function bindMicSheet() {
+    const m = state.mic;
+    const mute = $("[data-mic-mute]");
+    const vol = $("[data-mic-volume]");
+    const volVal = $("[data-mic-volume-value]");
+    const agc = $("[data-mic-agc]");
+    const lim = $("[data-mic-limiter]");
+    const echo = $("[data-mic-echo-level]");
+    const echoVal = $("[data-mic-echo-value]");
+    const rev = $("[data-mic-reverb-level]");
+    const revVal = $("[data-mic-reverb-value]");
+
+    mute.setAttribute("aria-pressed", String(m.mute));
+    vol.value = m.volume; volVal.textContent = m.volume + "%";
+    agc.setAttribute("aria-pressed", String(m.agc));
+    lim.setAttribute("aria-pressed", String(m.limiter));
+    echo.value = m.echo; echoVal.textContent = m.echo + "%";
+    rev.value = m.reverb; revVal.textContent = m.reverb + "%";
+
+    mute.addEventListener("click", () => {
+      m.mute = !m.mute;
+      mute.setAttribute("aria-pressed", String(m.mute));
+      A.setMicMute(m.mute);
+      saveMicFx();
+      toast(m.mute ? t("micMuted") : t("micLive"));
+    });
+    vol.addEventListener("input", () => {
+      m.volume = +vol.value; volVal.textContent = m.volume + "%";
+      A.setMicVolume(m.volume); saveMicFx();
+    });
+    agc.addEventListener("click", () => {
+      m.agc = !m.agc; agc.setAttribute("aria-pressed", String(m.agc));
+      A.setMicAgc(m.agc); saveMicFx();
+    });
+    lim.addEventListener("click", () => {
+      m.limiter = !m.limiter; lim.setAttribute("aria-pressed", String(m.limiter));
+      A.setMicLimiter(m.limiter); saveMicFx();
+    });
+    echo.addEventListener("input", () => {
+      m.echo = +echo.value; echoVal.textContent = m.echo + "%";
+      A.setMicEcho(m.echo); saveMicFx();
+    });
+    rev.addEventListener("input", () => {
+      m.reverb = +rev.value; revVal.textContent = m.reverb + "%";
+      A.setMicReverb(m.reverb); saveMicFx();
+    });
+
+    $("[data-room-connect]").addEventListener("click", () => {
+      const input = $("[data-room-input]");
+      const code = normalizeRoomCode(input.value);
+      if (!code) { toast(t("roomInvalid"), true); return; }
+      closeOverlay("mic-sheet");
+      activateMic(code, state.mic.channel || 1);
+    });
+    $("[data-room-input]").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("[data-room-connect]").click();
+    });
+  }
+
+  /* ══════════ Menu & seg ══════════ */
+  function bindMenu() {
+    $$("[data-menu-open], [data-menu-open-mic]").forEach((b) =>
+      b.addEventListener("click", () => openOverlay("menu-overlay"))
+    );
+    $("[data-mic-panel-open]").addEventListener("click", () => openOverlay("mic-panel-overlay"));
+    $("[data-mic-settings]").addEventListener("click", () => openOverlay("mic-sheet"));
+
+    $$("[data-menu]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const key = b.dataset.menu;
+        if (key === "file") { closeOverlay("menu-overlay"); $("[data-file-input]").click(); }
+        else if (key === "url") { closeOverlay("menu-overlay"); openOverlay("url-overlay"); }
+        else if (key === "mic") {
+          closeOverlay("menu-overlay");
+          if (state.role === "mic") openOverlay("mic-sheet");
+          else openOverlay("mic-panel-overlay");
+        }
+        else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
+        else if (key === "about") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("about-overlay"); }
+      })
+    );
+
+    // penutup overlay
+    $$("[data-overlay-close]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const ov = b.closest(".overlay");
+        if (ov) closeOverlay(ov.id);
+      })
+    );
+    $("[data-scan-close]").addEventListener("click", () => closeOverlay("scan-overlay"));
+    $$(".overlay").forEach((ov) =>
+      ov.addEventListener("click", (e) => { if (e.target === ov) closeOverlay(ov.id); })
+    );
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTopOverlay(); });
+
+    // seg tema / bahasa / koneksi
+    $$('.seg[data-group="theme"] button').forEach((b) =>
+      b.addEventListener("click", () => applyTheme(b.dataset.value))
+    );
+    $$('.seg[data-group="lang"] button').forEach((b) =>
+      b.addEventListener("click", () => i18n.setLang(b.dataset.value))
+    );
+    const lanAvailable = !!window.RKLAN;
+    $$('.seg[data-group="conn"] button, .seg[data-group="conn-mic"] button').forEach((b) => {
+      if (b.dataset.value === "lan" && !lanAvailable) {
+        b.disabled = true;
+        b.title = t("lanUnavailable");
+      }
+      b.addEventListener("click", () => {
+        if (b.dataset.value === "lan" && !lanAvailable) { toast(t("lanUnavailable"), true); return; }
+        state.connMode = b.dataset.value;
+        window.RK.savePref(window.RK.KEYS.conn, state.connMode);
+        syncSeg("conn", state.connMode);
+        syncSeg("conn-mic", state.connMode);
+      });
+    });
+
+    // kembali ke role dari header brand
+    $$(".header-brand").forEach((el) => {
+      el.style.cursor = "pointer";
+      el.title = "Beranda";
+      el.addEventListener("click", () => showView("role"));
+    });
+  }
+
+  /* ══════════ Bind halaman ══════════ */
+  function bind() {
+    // kartu peran
+    $$("[data-role]").forEach((b) =>
+      b.addEventListener("click", () => showView(b.dataset.role === "mic" ? "mic" : "screen"))
+    );
+    $$("[data-back]").forEach((b) => b.addEventListener("click", () => showView("role")));
+    $("[data-guide-open]").addEventListener("click", () => openOverlay("guide-overlay"));
+
+    bindMenu();
+    bindSearch();
+    bindFileUrl();
+    bindMicSheet();
+
+    // halaman mic
+    $("[data-mic-toggle]").addEventListener("click", toggleMic);
+    $("[data-mic-reconnect]").addEventListener("click", () => {
+      if (state.mic.on) window.RK.peer.reconnectMic();
+      else if (state.mic.code) activateMic(state.mic.code, state.mic.channel || 1);
+      else openOverlay("mic-sheet");
+    });
+    $("[data-room-scan]").addEventListener("click", startScan);
+
+    i18n.onLangChange(() => {
+      window.RK.playlist.render();
+      syncMicOrb();
+      window.RK.micPanel.refreshStatuses();
+    });
+  }
+
+  window.RK.ui = { showView, openOverlay, closeOverlay, bind, syncMicOrb, activateMic };
+})();

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="id" data-theme="senja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan — Ria Karaoke</title>
+<script>
+  try { document.documentElement.dataset.theme = localStorage.getItem("rk-theme") || "senja"; } catch (_) {}
+</script>
+<style>
+  :root {
+    --bg:#14110f; --surface:#1c1917; --surface-2:#241f1c; --line:#3a322d;
+    --ink:#f6efe8; --muted:#ab9d92; --accent:#ff7a59; --accent-soft:rgba(255,122,89,.16);
+  }
+  :root[data-theme="dark"] {
+    --bg:#0f1115; --surface:#171a20; --surface-2:#1e222a; --line:#2c313b;
+    --ink:#e9edf3; --muted:#8f98a8; --accent:#4da3ff; --accent-soft:rgba(77,163,255,.16);
+  }
+  :root[data-theme="elegan"] {
+    --bg:#14130f; --surface:#1d1b14; --surface-2:#26231a; --line:#3d3826;
+    --ink:#f5f1e2; --muted:#a9a184; --accent:#f2c200; --accent-soft:rgba(242,194,0,.15);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 18px 40px;
+    font-family: "DM Sans", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.6;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-family: "Space Grotesk", sans-serif; font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 22px; }
+  section {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  h2 { font-size: 16px; margin: 0 0 8px; display: flex; gap: 9px; align-items: center; }
+  h2 .num {
+    display: inline-grid; place-items: center; width: 26px; height: 26px;
+    border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; flex: none;
+  }
+  p, li { font-size: 14px; color: var(--ink); }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  code {
+    font-family: ui-monospace, monospace; font-size: 13px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 1px 6px; color: var(--accent);
+  }
+  .tip { color: var(--muted); font-size: 13px; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📖 Panduan Ria Karaoke</h1>
+  <p class="sub">Aplikasi karaoke nirkabel — 1 perangkat layar, sampai 3 HP sebagai mic.</p>
+
+  <section>
+    <h2><span class="num">1</span> Halaman Utama</h2>
+    <p>Saat pertama dibuka, pilih perangkat ini sebagai:</p>
+    <ul>
+      <li><b>🎬 LAYAR</b> — menampilkan video karaoke, daftar putar, dan panel mic.</li>
+      <li><b>📱 MIC</b> — menjadikan HP ini sebagai mikrofon nirkabel.</li>
+    </ul>
+    <p class="tip">Tombol <code>?</code> di pojok kanan atas membuka panduan ini.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> Halaman Layar</h2>
+    <ul>
+      <li><b>Frame video</b> — menampilkan lagu YouTube atau file video/audio lokal.</li>
+      <li><b>Bilah kanan</b> — kotak pencarian YouTube di atas, daftar putar di bawahnya.
+        Klik hasil pencarian untuk langsung memutar, tombol <code>＋</code> untuk menambah ke daftar putar.</li>
+      <li><b>Kontrol</b> — putar/jeda, lagu sebelumnya/berikutnya, geser posisi, volume, layar penuh.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> Menu (☰)</h2>
+    <ul>
+      <li>📂 <b>Buka File</b> — pilih file audio/video dari perangkat.</li>
+      <li>🔗 <b>Buka URL</b> — tempel tautan YouTube atau URL media.</li>
+      <li>🎨 <b>Tema</b> — Senja, Dark, atau Elegan.</li>
+      <li>🌐 <b>Bahasa</b> — Indonesia / English.</li>
+      <li>🔌 <b>Jenis Koneksi</b> — Otomatis, Internet (PeerJS), atau LAN (hanya di aplikasi).</li>
+      <li>🎚 <b>Pengaturan Mic</b> — membuka Panel Mic (lihat poin 4).</li>
+      <li>📖 <b>Panduan</b> — halaman ini.</li>
+      <li>ℹ️ <b>About</b> — informasi aplikasi.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> Panel Mic &amp; QR</h2>
+    <p>Panel Mic memiliki dua kolom:</p>
+    <ul>
+      <li><b>Kolom kiri</b> — grafik EQ langsung untuk MIC 1, 2, dan 3, masing-masing dengan
+        slider <b>Volume</b> dan <b>Echo</b>, plus kontrol <b>MASTER</b> (volume &amp; bisukan semua).</li>
+      <li><b>Kolom kanan</b> — <b>QR code terpisah untuk tiap mic</b>. Pindai QR dari HP yang akan
+        dijadikan mic, atau salin tautannya untuk dikirim.</li>
+    </ul>
+    <p class="tip">Status tiap mic: <b>menunggu</b> (belum tersambung) → <b>terhubung</b> (hijau).</p>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> Halaman Mic</h2>
+    <ol>
+      <li>Buka Ria Karaoke di HP, pilih <b>📱 MIC</b>.</li>
+      <li>Tekan <code>▦ Scan QR</code> lalu arahkan kamera ke QR di Panel Mic layar —
+        HP otomatis tersambung. <span class="tip">(Alternatif: masukkan kode room manual lewat ⚙)</span></li>
+      <li>Tekan tombol orb <b>MULAI</b> bila belum menyala — lingkaran berdenyut berarti mic aktif.</li>
+      <li>Atur <b>Volume, Echo, Reverb, AGC, Limiter</b> lewat ikon ⚙.</li>
+      <li>Tekan <b>↻ Ulang</b> bila koneksi terputus.</li>
+    </ol>
+    <p class="tip">Suara mic akan bercampur dengan video karaoke dan keluar dari speaker layar.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> Tips</h2>
+    <ul>
+      <li>Gunakan <b>headset</b> di perangkat layar untuk menghindari echo balik ke mic.</li>
+      <li>Slot mic hanya <b>3</b> — QR ke-4 akan masuk slot kosong terdekat.</li>
+      <li>Kode room tampil di header halaman layar; kode yang sama dipakai semua QR.</li>
+      <li>Bila koneksi internet tersendat, pilih <b>Jenis Koneksi → Otomatis</b>.</li>
+    </ul>
+  </section>
+
+  <footer>RiaCaya · Ria Karaoke v1.0</footer>
+</div>
+</body>
+</html>

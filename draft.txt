@@ -1,0 +1,16 @@
+dari referensi:
+1. D:\Dual Phone Recorder
+2. D:\RiaCast
+
+aku ingin membuat app karaoke 
+1. halaman utama, ada pilihan sebagai layar atau mic
+
+halaman layar
+a. halaman utama berisi frame video dan bilah kanan list daftar putar yang di atasnya ada tool seacrh youtube.
+b. tombol icon menu yang di sana ada 1. open file, 2. open url, 3. theme, 4. bahasa, 5. jenis koneksi, 6. icon pengaturan mic yang akan membuka panel mic, 7. panduan dan 8. about
+c. panel mic berisi dua kolom kiri seperti grafic mic 1.2.3, grafic voleme. echo yang mengendalikan 3 mic. setiap mic punya qr kode ssendiri untuk di sambung.
+
+2. halaman mic
+seperti referensi berisi settingan mic, about icon  di menu
+
+kau punya gambaran sturkturnya?

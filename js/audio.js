@@ -1,0 +1,270 @@
+/* ═══════════════ audio.js — mixer 3 mic (layar) + rantai FX mic ═══════════════ */
+(function () {
+  "use strict";
+  const state = window.RK.state;
+  const AC = window.AudioContext || window.webkitAudioContext;
+
+  /* ══════════ Visualizer umum ══════════ */
+  const activeVisualizers = [];
+
+  function createBars(container, count) {
+    if (container.children.length) return Array.from(container.children);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) frag.appendChild(document.createElement("span"));
+    container.appendChild(frag);
+    return Array.from(container.children);
+  }
+
+  /* mirror=true → bass di tengah (untuk halaman mic 64 bar) */
+  function startVisualizer(container, analyser, opts) {
+    if (!container || !analyser) return null;
+    opts = opts || {};
+    const count = opts.count || 32;
+    const bars = createBars(container, count);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const smoothed = new Array(count).fill(0);
+    const half = Math.floor(count / 2);
+    const groups = Math.max(1, half);
+    let raf = 0;
+    let stopped = false;
+
+    const tick = () => {
+      if (stopped) return;
+      analyser.getByteFrequencyData(data);
+      bars.forEach((bar, index) => {
+        let target;
+        if (opts.mirror) {
+          // bass di tengah, treble di tepi (simetris dari pusat)
+          const group = index < half ? half - 1 - index : index - half;
+          const g = Math.max(0, Math.min(group, groups - 1));
+          const value = data[Math.min(g * 2, data.length - 1)] || 0;
+          const norm = groups > 1 ? g / (groups - 1) : 0;
+          const side = 1.15 - norm * 0.6;
+          target = Math.min(1, (value / 255) * side * 1.35);
+        } else {
+          const idx = Math.floor((index / count) * Math.min(data.length, 96));
+          const value = data[idx] || 0;
+          target = Math.min(1, (value / 255) * 1.5);
+        }
+        const factor = target > smoothed[index] ? 0.5 : 0.18;
+        smoothed[index] += (target - smoothed[index]) * factor;
+        bar.style.height = (6 + smoothed[index] * 92).toFixed(1) + "%";
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    const handle = {
+      stop() {
+        stopped = true;
+        cancelAnimationFrame(raf);
+        bars.forEach((b) => { b.style.height = "6%"; });
+        const i = activeVisualizers.indexOf(handle);
+        if (i >= 0) activeVisualizers.splice(i, 1);
+      }
+    };
+    activeVisualizers.push(handle);
+    return handle;
+  }
+
+  function stopAllVisualizers() {
+    while (activeVisualizers.length) activeVisualizers[activeVisualizers.length - 1].stop();
+  }
+
+  /* ══════════ MIXER LAYAR — 3 channel ══════════ */
+  let mixer = null;
+
+  function ensureMixer() {
+    if (mixer) {
+      if (mixer.ac.state === "suspended") mixer.ac.resume().catch(() => {});
+      return mixer;
+    }
+    const ac = new AC();
+    const master = ac.createGain();
+    master.gain.value = state.masterMute ? 0 : state.masterVolume / 100;
+    master.connect(ac.destination);
+
+    const channels = {};
+    for (let ch = 1; ch <= 3; ch++) {
+      const vol = ac.createGain();
+      const dry = ac.createGain();
+      const delay = ac.createDelay(1);
+      const fb = ac.createGain();
+      const wet = ac.createGain();
+      const mix = ac.createGain();
+      const analyser = ac.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.75;
+
+      delay.delayTime.value = 0.28;
+      fb.gain.value = 0.32;
+      dry.gain.value = 1;
+      wet.gain.value = 0;
+      vol.gain.value = (state.micChannels[ch - 1].volume || 100) / 100;
+
+      // input → vol → (dry | echo) → mix → analyser → master → speaker
+      vol.connect(dry); dry.connect(mix);
+      vol.connect(delay);
+      delay.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(mix);
+      mix.connect(analyser);
+      analyser.connect(master);
+
+      channels[ch] = { source: null, vol, dry, delay, fb, wet, mix, analyser, stream: null, viz: null };
+    }
+    mixer = { ac, master, channels };
+    return mixer;
+  }
+
+  function attachChannel(ch, stream) {
+    const m = ensureMixer();
+    const c = m.channels[ch];
+    if (!c) return;
+    detachChannel(ch);
+    try {
+      c.source = m.ac.createMediaStreamSource(stream);
+      c.source.connect(c.vol);
+      c.stream = stream;
+    } catch (e) { console.warn("attachChannel", e); }
+  }
+
+  function detachChannel(ch) {
+    if (!mixer) return;
+    const c = mixer.channels[ch];
+    if (!c) return;
+    try { c.source && c.source.disconnect(); } catch (_) {}
+    c.source = null;
+    c.stream = null;
+  }
+
+  function setChannelVolume(ch, v) {
+    if (!mixer) return;
+    const c = mixer.channels[ch];
+    if (c) c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
+  }
+  function setChannelEcho(ch, v) {
+    if (!mixer) return;
+    const c = mixer.channels[ch];
+    if (c) c.wet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.6));
+  }
+  function setMasterVolume(v) {
+    if (!mixer) return;
+    mixer.master.gain.value = state.masterMute ? 0 : Math.max(0, Math.min(1.5, v / 100));
+  }
+  function setMasterMute(mute) {
+    if (!mixer) return;
+    mixer.master.gain.value = mute ? 0 : Math.max(0, Math.min(1.5, state.masterVolume / 100));
+  }
+  function channelAnalyser(ch) {
+    return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
+  }
+
+  /* ══════════ FX MIC (halaman mic) ══════════ */
+  let mic = null; // { ac, src, gain, limiter, analyser, dest, echo*, reverb*, stream, track }
+
+  function createImpulse(ac, seconds, decay) {
+    const rate = ac.sampleRate;
+    const len = Math.floor(rate * seconds);
+    const buf = ac.createBuffer(2, len, rate);
+    for (let c = 0; c < 2; c++) {
+      const data = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
+
+  async function startMic() {
+    if (mic) return mic;
+    const m = state.mic;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: false,
+      audio: { autoGainControl: m.agc, echoCancellation: false, noiseSuppression: true }
+    });
+    const ac = new AC();
+    if (ac.state === "suspended") await ac.resume().catch(() => {});
+
+    const src = ac.createMediaStreamSource(stream);
+    const gain = ac.createGain();
+    gain.gain.value = m.volume / 100;
+
+    const limiter = ac.createDynamicsCompressor();
+    applyLimiter(limiter, m.limiter);
+
+    const analyser = ac.createAnalyser();
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.7;
+
+    const dest = ac.createMediaStreamDestination();
+
+    // echo: delay + umpan balik
+    const delay = ac.createDelay(1); delay.delayTime.value = 0.28;
+    const fb = ac.createGain(); fb.gain.value = 0.32;
+    const echoWet = ac.createGain(); echoWet.gain.value = (m.echo / 100) * 0.6;
+    delay.connect(fb); fb.connect(delay);
+    delay.connect(echoWet); echoWet.connect(dest);
+
+    // reverb: konvolusi impulse sederhana
+    const reverb = ac.createConvolver();
+    reverb.buffer = createImpulse(ac, 1.2, 2.4);
+    const reverbWet = ac.createGain(); reverbWet.gain.value = (m.reverb / 100) * 0.5;
+    reverb.connect(reverbWet); reverbWet.connect(dest);
+
+    src.connect(gain); gain.connect(limiter);
+    limiter.connect(analyser);
+    limiter.connect(dest);
+    limiter.connect(delay);
+    limiter.connect(reverb);
+
+    const track = stream.getAudioTracks()[0];
+    if (track) track.enabled = !m.mute;
+
+    mic = { ac, stream, track, src, gain, limiter, analyser, dest, delay, fb, echoWet, reverb, reverbWet };
+    return mic;
+  }
+
+  function applyLimiter(node, on) {
+    if (on) {
+      node.threshold.value = -6; node.knee.value = 0; node.ratio.value = 16;
+      node.attack.value = 0.003; node.release.value = 0.25;
+    } else {
+      node.threshold.value = 0; node.knee.value = 30; node.ratio.value = 1;
+    }
+  }
+
+  function stopMic() {
+    if (!mic) return;
+    try { mic.stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    try { mic.ac.close(); } catch (_) {}
+    mic = null;
+  }
+
+  function micStream() { return mic ? mic.dest.stream : null; }
+  function micAnalyser() { return mic ? mic.analyser : null; }
+
+  function setMicVolume(v) { if (mic) mic.gain.gain.value = Math.max(0, Math.min(2, v / 100)); }
+  function setMicEcho(v) { if (mic) mic.echoWet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.6)); }
+  function setMicReverb(v) { if (mic) mic.reverbWet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.5)); }
+  function setMicLimiter(on) { if (mic) applyLimiter(mic.limiter, on); }
+  async function setMicAgc(on) {
+    if (!mic) return;
+    try { await mic.track.applyConstraints({ autoGainControl: on }); } catch (_) {}
+  }
+  function setMicMute(mute) { if (mic && mic.track) mic.track.enabled = !mute; }
+
+  function resumeAll() {
+    try { if (mixer && mixer.ac.state === "suspended") mixer.ac.resume().catch(() => {}); } catch (_) {}
+    try { if (mic && mic.ac.state === "suspended") mic.ac.resume().catch(() => {}); } catch (_) {}
+    try { if (silent && silent.ac.state === "suspended") silent.ac.resume().catch(() => {}); } catch (_) {}
+  }
+
+  window.RK.audio = {
+    startVisualizer, stopAllVisualizers,
+    ensureMixer, attachChannel, detachChannel,
+    setChannelVolume, setChannelEcho, setMasterVolume, setMasterMute, channelAnalyser,
+    startMic, stopMic, micStream, micAnalyser,
+    setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
+    resumeAll
+  };
+})();

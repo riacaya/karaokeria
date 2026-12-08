@@ -1,0 +1,393 @@
+/* ═══════════════ peer.js — koneksi WebRTC (PeerJS): layar ↔ 3 mic ═══════════════ */
+(function () {
+  "use strict";
+  const { state, $, toast, ensureRoomCode, normalizeRoomCode, publicBase, randomCode, savePref, KEYS, i18n } = window.RK;
+  const A = window.RK.audio;
+  const SCREEN_ID = window.RK.SCREEN_PEER_PREFIX;
+
+  /* ── ICE: STun + TURN (dari referensi RiaCast/DPR) ── */
+  const STUN = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:global.stun.twilio.com:3478" }
+  ];
+  const TURN = [
+    { urls: "turn:global.relay.metered.ca:80", username: "466494188ac3580fb1c6df34", credential: "f8Qc+SUXdyhuVIgB" },
+    { urls: "turn:global.relay.metered.ca:443", username: "466494188ac3580fb1c6df34", credential: "f8Qc+SUXdyhuVIgB" },
+    { urls: "turns:global.relay.metered.ca:443?transport=tcp", username: "466494188ac3580fb1c6df34", credential: "f8Qc+SUXdyhuVIgB" }
+  ];
+  function peerConfig() {
+    return {
+      debug: 0,
+      config: {
+        iceServers: state.connMode === "lan" ? [] : [...STUN, ...TURN],
+        iceTransportPolicy: "all",
+        iceCandidatePoolSize: 2
+      }
+    };
+  }
+
+  /* ── Stream senyap (agar mic dapat event 'stream' deterministik) ── */
+  let silent = null;
+  function silentStream() {
+    if (!silent) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      const dst = ac.createMediaStreamDestination();
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      g.gain.value = 0;
+      osc.connect(g); g.connect(dst); osc.start();
+      silent = { ac, dst };
+    }
+    return silent.dst.stream;
+  }
+
+  /* ══════════ UI chips ══════════ */
+  function setChip(sel, text) { const el = $(sel); if (el) el.textContent = text; }
+  function connectedCount() { return state.micChannels.filter((c) => c.connected).length; }
+
+  function updateScreenChips() {
+    setChip("[data-room-code]", state.roomCode || "------");
+    setChip("[data-conn-path]", state.connPath || "—");
+    setChip("[data-mic-count]", connectedCount() + "/3 mic");
+    const panelCount = $("[data-panel-mic-count]");
+    if (panelCount) panelCount.textContent = connectedCount() + "/3";
+  }
+  function updateMicChips() {
+    setChip("[data-mic-conn]", state.mic.on ? i18n.t("micOn") : i18n.t("micOff"));
+    setChip("[data-mic-path]", state.mic.on ? (state.connPath || "—") : "—");
+    const conn = $("[data-mic-conn]");
+    if (conn) conn.classList.toggle("is-live", state.mic.on);
+  }
+  function logMic(msg) { setChip("[data-mic-log]", msg || ""); }
+
+  /* ══════════ Deteksi jalur koneksi (WebRTC vs TURN) ══════════ */
+  function detectPath(pc) {
+    if (!pc || !pc.getStats) return Promise.resolve("WebRTC");
+    return pc.getStats().then(
+      (stats) => {
+        const pairs = [];
+        const cands = {};
+        stats.forEach((r) => {
+          if (r.type === "candidate-pair") pairs.push(r);
+          if (r.type === "candidate" || r.type === "local-candidate" || r.type === "remote-candidate") cands[r.id] = r;
+        });
+        const sel = pairs.find((p) => p.state === "succeeded" && p.nominated) ||
+                    pairs.find((p) => p.state === "succeeded");
+        if (sel) {
+          const lc = cands[sel.localCandidateId];
+          const rc = cands[sel.remoteCandidateId];
+          if ((lc && lc.candidateType === "relay") || (rc && rc.candidateType === "relay")) return "WebRTC / TURN";
+        }
+        return "WebRTC";
+      },
+      () => "WebRTC"
+    );
+  }
+
+  /* ══════════════ SISI LAYAR ══════════════ */
+  const channels = {
+    1: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null },
+    2: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null },
+    3: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null }
+  };
+  const connChMap = new Map();
+  let pingTimer = null;
+
+  function panel() { return window.RK.micPanel; }
+
+  function markConnected(ch, stream, call) {
+    const c = channels[ch];
+    const m = state.micChannels[ch - 1];
+    if (m.connected) return false;
+    m.connected = true;
+    c.call = call;
+    c.lastSeen = Date.now();
+
+    A.ensureMixer();
+    A.attachChannel(ch, stream);
+    A.setChannelVolume(ch, m.volume);
+    A.setChannelEcho(ch, m.echo);
+
+    const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
+    if (eq && !c.viz) c.viz = A.startVisualizer(eq, A.channelAnalyser(ch), { count: 24 });
+
+    if (call && call.peerConnection) {
+      clearTimeout(c.pathTimer);
+      c.pathTimer = setTimeout(() => {
+        detectPath(call.peerConnection).then((p) => {
+          state.connPath = p;
+          updateScreenChips();
+          updateMicChips();
+        });
+      }, 2500);
+    }
+    if (panel()) panel().setStatus(ch, "on");
+    updateScreenChips();
+    toast("MIC " + ch + " " + i18n.t("connected"));
+    return true;
+  }
+
+  function markDisconnected(ch, notify) {
+    const c = channels[ch];
+    const m = state.micChannels[ch - 1];
+    if (!m.connected && !c.conn && !c.call) return;
+    m.connected = false;
+    clearTimeout(c.pathTimer);
+    if (c.viz) { c.viz.stop(); c.viz = null; }
+    A.detachChannel(ch);
+    try { c.call && c.call.close(); } catch (_) {}
+    const connRef = c.conn;
+    try { connRef && connRef.close(); } catch (_) {}
+    c.conn = null;
+    c.call = null;
+    if (connRef) connChMap.delete(connRef);
+    if (panel()) panel().setStatus(ch, "off");
+    updateScreenChips();
+    if (notify) toast("MIC " + ch + " terputus", true);
+  }
+
+  function onScreenCall(call) {
+    const md = call.metadata || {};
+    if (md.type !== "mic") { try { call.close(); } catch (_) {} return; }
+    let ch = parseInt(md.ch, 10);
+    if (!(ch >= 1 && ch <= 3)) ch = 1;
+    if (state.micChannels[ch - 1].connected) {
+      // slot penuh — cari slot kosong, kalau tidak ada tolak
+      const free = state.micChannels.findIndex((x) => !x.connected);
+      if (free < 0) { try { call.close(); } catch (_) {} toast(i18n.t("micSlotFull"), true); return; }
+      ch = free + 1;
+    }
+    call.answer(silentStream());
+    call.on("stream", (stream) => markConnected(ch, stream, call));
+    call.on("close", () => markDisconnected(ch, true));
+    call.on("error", () => markDisconnected(ch, true));
+  }
+
+  function onScreenConn(conn) {
+    conn.on("data", (msg) => {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "mic-hello") {
+        let ch = parseInt(msg.ch, 10);
+        if (!(ch >= 1 && ch <= 3)) ch = 1;
+        // jika slot sudah terisi oleh koneksi lain, cari slot kosong
+        if (channels[ch].conn && channels[ch].conn !== conn) {
+          const free = [1, 2, 3].find((n) => !channels[n].conn);
+          if (!free) return;
+          ch = free;
+        }
+        channels[ch].conn = conn;
+        connChMap.set(conn, ch);
+        channels[ch].lastSeen = Date.now();
+        try { conn.send({ type: "screen-hi", ch }); } catch (_) {}
+        updateScreenChips();
+      } else if (msg.type === "pong") {
+        const ch = connChMap.get(conn);
+        if (ch) channels[ch].lastSeen = Date.now();
+      }
+    });
+    conn.on("close", () => {
+      const ch = connChMap.get(conn);
+      if (ch) {
+        channels[ch].conn = null;
+        connChMap.delete(conn);
+        if (!channels[ch].call) markDisconnected(ch, true);
+        updateScreenChips();
+      }
+    });
+    conn.on("error", () => {});
+  }
+
+  function startPing() {
+    if (pingTimer) return;
+    pingTimer = setInterval(() => {
+      [1, 2, 3].forEach((ch) => {
+        const c = channels[ch];
+        if (c.conn && c.conn.open) {
+          try { c.conn.send({ type: "ping", t: Date.now() }); } catch (_) {}
+          if (Date.now() - c.lastSeen > 25000) markDisconnected(ch, true);
+        }
+      });
+    }, 10000);
+  }
+
+  let idRetries = 0;
+
+  function startScreen() {
+    if (state.screenPeer) return;
+    const code = ensureRoomCode();
+    updateScreenChips();
+
+    const peer = new Peer(SCREEN_ID + code, peerConfig());
+    state.screenPeer = peer;
+
+    peer.on("open", () => {
+      idRetries = 0;
+      state.connPath = state.connMode === "lan" ? "LAN" : "—";
+      updateScreenChips();
+      if (window.RK.micPanel) window.RK.micPanel.renderQr();
+    });
+    peer.on("call", onScreenCall);
+    peer.on("connection", onScreenConn);
+    peer.on("disconnected", () => { try { peer.reconnect(); } catch (_) {} });
+    peer.on("error", (err) => {
+      if (!err) return;
+      if (err.type === "unavailable-id") {
+        // kode masih terdaftar di server — coba ulang kode yang sama dulu
+        // agar QR yang sudah dibagikan tidak berubah, baru regenerasi.
+        try { peer.destroy(); } catch (_) {}
+        state.screenPeer = null;
+        if (idRetries < 3) {
+          idRetries++;
+          setTimeout(startScreen, 1500 * idRetries);
+        } else {
+          idRetries = 0;
+          state.roomCode = randomCode(6);
+          savePref(KEYS.room, state.roomCode);
+          updateScreenChips();
+          if (window.RK.micPanel) window.RK.micPanel.renderQr();
+          setTimeout(startScreen, 800);
+        }
+      } else if (err.type !== "peer-unavailable") {
+        console.warn("screen peer error", err.type);
+      }
+    });
+    startPing();
+  }
+
+  function stopScreen() {
+    [1, 2, 3].forEach((ch) => markDisconnected(ch, false));
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    if (state.screenPeer) { try { state.screenPeer.destroy(); } catch (_) {} }
+    state.screenPeer = null;
+  }
+
+  function qrPayload(ch) {
+    return publicBase() + "?mic=" + (state.roomCode || ensureRoomCode()) + "&ch=" + ch;
+  }
+
+  /* ══════════════ SISI MIC ══════════════ */
+  let micRetry = null;
+  let micRetries = 0;
+
+  function clearMicRetry() {
+    if (micRetry) { clearTimeout(micRetry); micRetry = null; }
+  }
+
+  function onMicClose() {
+    if (!state.mic.on) return;
+    logMic(i18n.t("disconnected"));
+    scheduleMicRetry();
+  }
+
+  function scheduleMicRetry() {
+    if (!state.mic.on || micRetry) return;
+    micRetries++;
+    const delay = Math.min(2000 * Math.min(micRetries, 4), 8000);
+    micRetry = setTimeout(() => {
+      micRetry = null;
+      if (state.mic.on) startMic(state.mic.code, state.mic.channel || 1, true);
+    }, delay);
+  }
+
+  async function startMic(code, ch, isRetry) {
+    const norm = normalizeRoomCode(code);
+    if (!norm) { toast(i18n.t("roomInvalid"), true); logMic(i18n.t("roomInvalid")); return false; }
+    state.mic.code = norm;
+    state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
+    clearMicRetry();
+
+    try {
+      await A.startMic();
+    } catch (e) {
+      toast("Akses mikrofon ditolak", true);
+      logMic("Akses mikrofon ditolak");
+      state.mic.on = false;
+      updateMicChips();
+      return false;
+    }
+
+    if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
+    if (!isRetry) micRetries = 0;
+
+    updateMicChips();
+    logMic(i18n.t("micWaitScreen"));
+
+    const peer = new Peer("rk-mic-" + norm + "-" + state.mic.channel + "-" + randomCode(4), peerConfig());
+    state.micPeer = peer;
+
+    peer.on("open", () => {
+      const screenId = SCREEN_ID + norm;
+      const ch2 = state.mic.channel;
+
+      const conn = peer.connect(screenId, { reliable: true, metadata: { role: "mic", ch: ch2 } });
+      state.micConn = conn;
+      conn.on("open", () => {
+        try { conn.send({ type: "mic-hello", ch: ch2 }); } catch (_) {}
+        logMic(i18n.t("micConnectedTo"));
+      });
+      conn.on("data", (msg) => {
+        if (!msg) return;
+        if (msg.type === "ping") { try { conn.send({ type: "pong" }); } catch (_) {} }
+        if (msg.type === "screen-hi") logMic(i18n.t("micConnectedTo"));
+      });
+      conn.on("close", onMicClose);
+      conn.on("error", onMicClose);
+
+      const call = peer.call(screenId, A.micStream(), { metadata: { type: "mic", ch: ch2 } });
+      state.micCall = call;
+      if (call) {
+        call.on("stream", () => {
+          micRetries = 0;
+          logMic(i18n.t("micConnectedTo"));
+          detectPath(call.peerConnection).then((p) => {
+            state.connPath = p;
+            updateMicChips();
+            updateScreenChips();
+          });
+        });
+        call.on("close", onMicClose);
+        call.on("error", onMicClose);
+      }
+    });
+
+    peer.on("disconnected", () => { try { peer.reconnect(); } catch (_) {} });
+    peer.on("error", (err) => {
+      if (!err) return;
+      if (err.type === "peer-unavailable") {
+        logMic(i18n.t("micWaitScreen"));
+        scheduleMicRetry();
+      } else if (err.type === "unavailable-id") {
+        scheduleMicRetry();
+      } else {
+        logMic("Error: " + err.type);
+      }
+    });
+    return true;
+  }
+
+  function stopMic(full) {
+    clearMicRetry();
+    if (state.micConn) { try { state.micConn.close(); } catch (_) {} state.micConn = null; }
+    if (state.micCall) { try { state.micCall.close(); } catch (_) {} state.micCall = null; }
+    if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
+    if (full) { A.stopMic(); state.mic.on = false; }
+    state.connPath = "—";
+    logMic("");
+    updateMicChips();
+    updateScreenChips();
+  }
+
+  function reconnectMic() {
+    if (!state.mic.on || !state.mic.code) return;
+    const ch = state.mic.channel || 1;
+    stopMic(false);
+    startMic(state.mic.code, ch, false);
+  }
+
+  window.RK.peer = {
+    startScreen, stopScreen, qrPayload, updateScreenChips, updateMicChips, logMic,
+    startMic, stopMic, reconnectMic, detectPath, connectedCount
+  };
+})();
