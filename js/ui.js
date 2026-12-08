@@ -51,7 +51,7 @@
       const f = $("[data-guide-frame]");
       if (f && f.src.indexOf("panduan.html") < 0) f.src = "panduan.html";
     }
-    if (id === "mic-panel-overlay") window.RK.micPanel.renderQr();
+    if (id === "mic-panel-overlay" || id === "qr-panel-overlay") window.RK.micPanel.renderQr();
   }
   function closeOverlay(id) {
     const el = document.getElementById(id);
@@ -410,6 +410,7 @@
       b.addEventListener("click", () => openOverlay("menu-overlay"))
     );
     $("[data-mic-panel-open]").addEventListener("click", () => openOverlay("mic-panel-overlay"));
+    $("[data-qr-panel-open]").addEventListener("click", () => openOverlay("qr-panel-overlay"));
     $("[data-mic-settings]").addEventListener("click", () => openOverlay("mic-sheet"));
 
     $$("[data-menu]").forEach((b) =>
@@ -422,6 +423,7 @@
           if (state.role === "mic") openOverlay("mic-sheet");
           else openOverlay("mic-panel-overlay");
         }
+        else if (key === "qr") { closeOverlay("menu-overlay"); openOverlay("qr-panel-overlay"); }
         else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
         else if (key === "about") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("about-overlay"); }
       })

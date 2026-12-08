@@ -37,8 +37,8 @@
     if (card) card.classList.toggle("is-idle", !on);
     const qrCard = document.querySelector('.qr-card[data-qr-ch="' + ch + '"]');
     if (qrCard) qrCard.classList.toggle("is-connected", !!on);
-    const count = $("[data-panel-mic-count]");
-    if (count) count.textContent = peerApi().connectedCount() + "/3";
+    const counts = $$("[data-panel-mic-count]");
+    counts.forEach((c) => { c.textContent = peerApi().connectedCount() + "/3"; });
   }
 
   function refreshStatuses() {

@@ -43,6 +43,7 @@
       about: "About",
 
       micPanel: "Panel Mic",
+      qrPanel: "Panel QR",
       waiting: "menunggu",
       connected: "terhubung",
       live: "aktif",
@@ -122,6 +123,7 @@
       about: "About",
 
       micPanel: "Mic Panel",
+      qrPanel: "QR Panel",
       waiting: "waiting",
       connected: "connected",
       live: "live",

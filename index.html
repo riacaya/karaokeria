@@ -55,6 +55,7 @@
         <span class="chip chip-mic" data-mic-count>0 mic</span>
       </div>
       <button class="icon-btn" data-mic-panel-open type="button" aria-label="Panel Mic">🎚</button>
+      <button class="icon-btn" data-qr-panel-open type="button" aria-label="Panel QR">▦</button>
       <button class="icon-btn" data-menu-open type="button" aria-label="Menu">☰</button>
     </header>
 
@@ -68,10 +69,6 @@
             <div class="stage-empty" data-stage-empty>
               <div class="stage-empty-icon">🎵</div>
               <p data-i18n="emptyStage">Cari lagu YouTube atau buka file di menu ☰</p>
-            </div>
-            <div class="stage-chips">
-              <span class="chip chip-now" data-now-title data-i18n="noTrack">Belum ada lagu</span>
-              <span class="chip" data-stage-time>00:00</span>
             </div>
           </div>
         </div>
@@ -169,6 +166,7 @@
         </div>
         <div class="menu-divider"></div>
         <button class="menu-item" data-menu="mic" type="button"><span class="menu-ico">🎚</span><span data-i18n="micSettings">Pengaturan Mic</span></button>
+        <button class="menu-item" data-menu="qr" type="button"><span class="menu-ico">▦</span><span data-i18n="qrPanel">Panel QR</span></button>
         <button class="menu-item" data-menu="guide" type="button"><span class="menu-ico">📖</span><span data-i18n="guide">Panduan</span></button>
         <button class="menu-item" data-menu="about" type="button"><span class="menu-ico">ℹ️</span><span data-i18n="about">About</span></button>
       </div>
@@ -229,31 +227,43 @@
           </div>
         </div>
 
-        <!-- Kolom kanan: QR per mic -->
-        <div class="mic-panel-qr">
-          <div class="qr-card" data-qr-ch="1">
-            <div class="qr-box" data-ch-qr="1"></div>
-            <div class="qr-meta">
-              <b>MIC 1</b>
-              <span class="qr-code" data-ch-code="1">------</span>
-              <button class="mini-btn" data-ch-copy="1" type="button" data-i18n="copyLink">Salin tautan</button>
-            </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ PANEL QR (terpisah dari pengaturan mic) ══════════════ -->
+  <div class="overlay hidden" id="qr-panel-overlay" aria-hidden="true">
+    <div class="overlay-card mic-panel-card">
+      <div class="overlay-head">
+        <b>▦ <span data-i18n="qrPanel">Panel QR</span></b>
+        <div class="overlay-head-actions">
+          <span class="chip" data-panel-mic-count>0/3</span>
+          <button class="icon-btn" data-overlay-close type="button">✕</button>
+        </div>
+      </div>
+      <div class="qr-panel-grid">
+        <div class="qr-card" data-qr-ch="1">
+          <div class="qr-box" data-ch-qr="1"></div>
+          <div class="qr-meta">
+            <b>MIC 1</b>
+            <span class="qr-code" data-ch-code="1">------</span>
+            <button class="mini-btn" data-ch-copy="1" type="button" data-i18n="copyLink">Salin tautan</button>
           </div>
-          <div class="qr-card" data-qr-ch="2">
-            <div class="qr-box" data-ch-qr="2"></div>
-            <div class="qr-meta">
-              <b>MIC 2</b>
-              <span class="qr-code" data-ch-code="2">------</span>
-              <button class="mini-btn" data-ch-copy="2" type="button" data-i18n="copyLink">Salin tautan</button>
-            </div>
+        </div>
+        <div class="qr-card" data-qr-ch="2">
+          <div class="qr-box" data-ch-qr="2"></div>
+          <div class="qr-meta">
+            <b>MIC 2</b>
+            <span class="qr-code" data-ch-code="2">------</span>
+            <button class="mini-btn" data-ch-copy="2" type="button" data-i18n="copyLink">Salin tautan</button>
           </div>
-          <div class="qr-card" data-qr-ch="3">
-            <div class="qr-box" data-ch-qr="3"></div>
-            <div class="qr-meta">
-              <b>MIC 3</b>
-              <span class="qr-code" data-ch-code="3">------</span>
-              <button class="mini-btn" data-ch-copy="3" type="button" data-i18n="copyLink">Salin tautan</button>
-            </div>
+        </div>
+        <div class="qr-card" data-qr-ch="3">
+          <div class="qr-box" data-ch-qr="3"></div>
+          <div class="qr-meta">
+            <b>MIC 3</b>
+            <span class="qr-code" data-ch-code="3">------</span>
+            <button class="mini-btn" data-ch-copy="3" type="button" data-i18n="copyLink">Salin tautan</button>
           </div>
         </div>
       </div>

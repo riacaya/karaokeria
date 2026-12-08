@@ -91,6 +91,7 @@
   }
 
   function updateNowTitle(title) {
+    if (!els.nowTitle) return;
     els.nowTitle.removeAttribute("data-i18n");
     els.nowTitle.textContent = title;
   }
@@ -269,7 +270,7 @@
     const c = currentTime();
     els.cur.textContent = fmtTime(c);
     els.dur.textContent = fmtTime(d);
-    els.stageTime.textContent = fmtTime(c) + " / " + fmtTime(d);
+    if (els.stageTime) els.stageTime.textContent = fmtTime(c) + " / " + fmtTime(d);
     if (!scrubbing && d) els.seek.value = Math.round((c / d) * 1000);
   }
 

@@ -107,18 +107,25 @@
 .about-contact { font-size: 13px !important; }
 .about-version { font-size: 12px !important; opacity: .7; }
 
-/* ═══════════ PANEL MIC — dua kolom ═══════════ */
+/* ═══════════ PANEL MIC (pengaturan) & PANEL QR — terpisah ═══════════ */
 .mic-panel-card {
   margin: auto;
-  width: min(980px, 96vw);
+  width: min(720px, 96vw);
   max-height: min(90dvh, 820px);
   border-radius: var(--radius);
   animation: pop-in .18s ease;
 }
 .mic-panel-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  padding: 14px;
+  overflow-y: auto;
+}
+.qr-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
   padding: 14px;
   overflow-y: auto;
 }
@@ -189,7 +196,6 @@
 .master-card .channel-ctrl label.switch-row { grid-template-columns: 1fr auto; }
 
 /* Kolom kanan: QR per mic */
-.mic-panel-qr { display: flex; flex-direction: column; gap: 10px; }
 .qr-card {
   display: flex;
   gap: 12px;
@@ -240,9 +246,11 @@
 
 /* ── Hasil search ── */
 .search-results::-webkit-scrollbar, .playlist::-webkit-scrollbar,
-.overlay-body::-webkit-scrollbar, .mic-panel-grid::-webkit-scrollbar { width: 8px; }
+.overlay-body::-webkit-scrollbar, .mic-panel-grid::-webkit-scrollbar,
+.qr-panel-grid::-webkit-scrollbar { width: 8px; }
 .search-results::-webkit-scrollbar-thumb, .playlist::-webkit-scrollbar-thumb,
-.overlay-body::-webkit-scrollbar-thumb, .mic-panel-grid::-webkit-scrollbar-thumb {
+.overlay-body::-webkit-scrollbar-thumb, .mic-panel-grid::-webkit-scrollbar-thumb,
+.qr-panel-grid::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 999px;
 }
