@@ -75,6 +75,33 @@
     masterViz = A.startVisualizer($("[data-master-eq]"), A.masterAnalyser(), { count: 32 });
   }
 
+  // Range yang diputar secara visual tidak selalu menerima drag vertikal di
+  // Chrome. Hitung nilai langsung dari posisi pointer agar mouse dan sentuhan
+  // selalu menggerakkan slider sesuai arah bawah → atas.
+  function bindVerticalRanges() {
+    $$(".vertical-range").forEach((range) => {
+      const setFromPointer = (event) => {
+        const rect = range.getBoundingClientRect();
+        const y = Math.max(rect.top, Math.min(rect.bottom, event.clientY));
+        const ratio = 1 - ((y - rect.top) / Math.max(1, rect.height));
+        const min = Number(range.min);
+        const max = Number(range.max);
+        const step = Number(range.step) || 1;
+        const value = Math.round((min + (max - min) * ratio) / step) * step;
+        range.value = String(Math.max(min, Math.min(max, value)));
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      range.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        range.setPointerCapture?.(event.pointerId);
+        setFromPointer(event);
+      });
+      range.addEventListener("pointermove", (event) => {
+        if (range.hasPointerCapture?.(event.pointerId)) setFromPointer(event);
+      });
+    });
+  }
+
   /* ── Kontrol volume / echo ── */
   function bind() {
     for (let ch = 1; ch <= 4; ch++) {
@@ -216,6 +243,7 @@
     renderQr();
     refreshStatuses();
     bind();
+    bindVerticalRanges();
     bindQrTabs();
     i18n.onLangChange(() => { refreshStatuses(); renderQr(); });
   }
