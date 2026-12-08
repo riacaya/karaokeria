@@ -189,6 +189,29 @@
     toast(i18n.t("playlistCleared"));
   }
 
+  function downloadPlaylist() {
+    const items = state.playlist
+      .filter((it) => it.type === "yt" || (it.url && !String(it.url).startsWith("blob:")))
+      .map((it) => ({
+        type: it.type,
+        videoId: it.videoId || undefined,
+        url: it.type === "yt" ? undefined : it.url,
+        title: it.title || "",
+        uploader: it.uploader || ""
+      }));
+    if (!items.length) { toast("Belum ada playlist untuk disimpan.", true); return; }
+    const blob = new Blob([JSON.stringify({ name: "Ria Karaoke Playlist", items }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ria-karaoke-playlist.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    toast("Playlist disimpan ke folder Download.");
+  }
+
   /* ── Transport ── */
   function playIndex(i) {
     if (i < 0 || i >= state.playlist.length) return;
@@ -310,6 +333,8 @@
       e.stopPropagation();
       clearAll();
     });
+    const save = $("[data-pl-save]");
+    if (save) save.addEventListener("click", downloadPlaylist);
 
     els.seek.addEventListener("pointerdown", () => { scrubbing = true; });
     els.seek.addEventListener("input", () => {
@@ -382,7 +407,7 @@
   }
 
   window.RK.playlist = {
-    add, replace, removeAt, clearAll, render, playIndex, toggle, goNext, goPrev, stop,
+    add, replace, removeAt, clearAll, downloadPlaylist, render, playIndex, toggle, goNext, goPrev, stop,
     bindControls, loadSaved, setVolume
   };
 })();

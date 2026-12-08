@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261208-22">
-<link rel="stylesheet" href="css/layout.css?v=20261208-22">
-<link rel="stylesheet" href="css/components.css?v=20261208-22">
-<link rel="stylesheet" href="css/responsive.css?v=20261208-22">
+<link rel="stylesheet" href="css/base.css?v=20261208-23">
+<link rel="stylesheet" href="css/layout.css?v=20261208-23">
+<link rel="stylesheet" href="css/components.css?v=20261208-23">
+<link rel="stylesheet" href="css/responsive.css?v=20261208-23">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -99,7 +99,8 @@
           <span>📚 <span data-i18n="playlist">Daftar Putar</span></span>
           <span class="side-head-actions">
             <b class="pl-count" data-pl-count>0</b>
-            <button class="mini-btn" data-pl-clear type="button" data-i18n="clear">Kosongkan</button>
+            <button class="mini-btn pl-action" data-pl-save type="button" aria-label="Simpan playlist" title="Simpan playlist">⇩</button>
+            <button class="mini-btn pl-action" data-pl-clear type="button" aria-label="Kosongkan playlist" title="Kosongkan playlist">🗑</button>
           </span>
         </div>
         <ul class="playlist" data-playlist>
@@ -419,17 +420,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261208-22"></script>
-<script src="scripts/vendor/qrcode.js?v=20261208-22"></script>
-<script src="scripts/vendor/jsqr.js?v=20261208-22"></script>
-<script src="js/state.js?v=20261208-22"></script>
-<script src="js/i18n.js?v=20261208-22"></script>
-<script src="js/youtube.js?v=20261208-22"></script>
-<script src="js/audio.js?v=20261208-22"></script>
-<script src="js/playlist.js?v=20261208-22"></script>
-<script src="js/peer.js?v=20261208-22"></script>
-<script src="js/mic-panel.js?v=20261208-22"></script>
-<script src="js/ui.js?v=20261208-22"></script>
-<script src="js/main.js?v=20261208-22"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261208-23"></script>
+<script src="scripts/vendor/qrcode.js?v=20261208-23"></script>
+<script src="scripts/vendor/jsqr.js?v=20261208-23"></script>
+<script src="js/state.js?v=20261208-23"></script>
+<script src="js/i18n.js?v=20261208-23"></script>
+<script src="js/youtube.js?v=20261208-23"></script>
+<script src="js/audio.js?v=20261208-23"></script>
+<script src="js/playlist.js?v=20261208-23"></script>
+<script src="js/peer.js?v=20261208-23"></script>
+<script src="js/mic-panel.js?v=20261208-23"></script>
+<script src="js/ui.js?v=20261208-23"></script>
+<script src="js/main.js?v=20261208-23"></script>
 </body>
 </html>
