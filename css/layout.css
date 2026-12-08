@@ -387,4 +387,17 @@
 }
 .mic-level.is-paused span { opacity: .3; }
 
-.mic-bottom { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.mic-bottom { display: flex; justify-content: center; }
+.mic-connect-action {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+  font: 700 28px/1 sans-serif;
+  cursor: pointer;
+  transition: transform .15s, border-color .15s, background .15s;
+}
+.mic-connect-action:hover { transform: scale(1.06); border-color: var(--accent); background: var(--accent-soft); }
+.mic-connect-action:active { transform: scale(.96); }

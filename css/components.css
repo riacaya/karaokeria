@@ -241,7 +241,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "head" "eq" "ctrl";
 }
-.master-eq { min-height: 68px; }
+.master-eq { min-height: 142px; }
 .master-vertical-controls {
   grid-area: ctrl;
   display: flex;
