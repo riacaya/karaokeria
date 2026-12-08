@@ -305,11 +305,26 @@
 
     els.vol.addEventListener("input", () => setVolume(+els.vol.value));
 
+    const setFullscreenOrientation = (orientation) => {
+      const api = screen.orientation;
+      if (!api || !api.lock) return Promise.resolve();
+      return api.lock(orientation).catch(() => {});
+    };
+    const restorePortraitOrientation = () => {
+      const api = screen.orientation;
+      if (!api) return;
+      // Di browser yang mengizinkan, kunci kembali portrait; selain itu kembali ke orientasi perangkat biasa.
+      if (api.lock) api.lock("portrait").catch(() => api.unlock && api.unlock());
+      else if (api.unlock) api.unlock();
+    };
+
     els.fullscreen.addEventListener("click", () => {
       // fullscreen .stage (video + bar kontrol) supaya kontrol ikut tampil
       const el = document.querySelector(".view-screen .stage") || els.frame;
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (el.requestFullscreen) {
+        el.requestFullscreen().then(() => setFullscreenOrientation("landscape")).catch(() => {});
+      }
       else if (els.video.webkitEnterFullscreen) els.video.webkitEnterFullscreen();
     });
 
@@ -325,6 +340,8 @@
     };
     document.addEventListener("mousemove", autoShowControls);
     document.addEventListener("fullscreenchange", () => {
+      if (document.fullscreenElement) setFullscreenOrientation("landscape");
+      else restorePortraitOrientation();
       if (!els.controls) return;
       clearTimeout(ctrTimer);
       if (document.fullscreenElement && mode !== "yt") els.controls.classList.add("is-auto-hidden");

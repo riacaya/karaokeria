@@ -45,6 +45,7 @@
 .role-screen:hover { background: linear-gradient(180deg, var(--accent-soft), var(--surface)); }
 .role-mic:hover { background: linear-gradient(180deg, var(--accent-soft), var(--surface)); }
 .role-credit { color: var(--muted); font-size: 12.5px; }
+.role-contact { display: grid; gap: 2px; text-align: center; }
 .guide-btn { position: absolute; top: 16px; right: 16px; font-weight: 700; }
 
 /* ── Halaman layar: grid stage + sidebar ── */
