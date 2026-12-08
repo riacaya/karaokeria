@@ -83,7 +83,7 @@
   }
 
   function startFallback(c) {
-    if (!c || !c.stream) return Promise.resolve(false);
+    if (!c || !c.stream || c.isLocal) return Promise.resolve(false);
     // Jalur native mengikuti pola yang dipakai Dual Phone Recorder. Ini lebih
     // andal pada Chrome PC dibanding keluaran AudioContext untuk stream WebRTC.
     if (!c.fallback) {
@@ -133,7 +133,11 @@
     trebleFilter.connect(ac.destination);
 
     const channels = {};
-    for (let ch = 1; ch <= 3; ch++) {
+    const masterAnalyser = ac.createAnalyser();
+    masterAnalyser.fftSize = 512;
+    masterAnalyser.smoothingTimeConstant = 0.75;
+    for (let ch = 1; ch <= 4; ch++) {
+      const settings = ch <= 3 ? state.micChannels[ch - 1] : state.screenMic;
       const vol = ac.createGain();
       const dry = ac.createGain();
       const delay = ac.createDelay(1);
@@ -152,8 +156,8 @@
       dry.gain.value = 1;
       wet.gain.value = 0;
       rev.buffer = createImpulse(ac, 1.1, 2.2);
-      revWet.gain.value = ((state.micChannels[ch - 1].reverb || 0) / 100) * 0.5;
-      vol.gain.value = (state.micChannels[ch - 1].volume || 100) / 100;
+      revWet.gain.value = ((settings.reverb || 0) / 100) * 0.5;
+      vol.gain.value = (settings.volume || 100) / 100;
 
       // input → vol → (dry | echo | reverb) → mix → analyser → master → speaker
       vol.connect(dry); dry.connect(mix);
@@ -162,12 +166,13 @@
       delay.connect(wet); wet.connect(mix);
       vol.connect(rev); rev.connect(revWet); revWet.connect(mix);
       mix.connect(analyser);
+      mix.connect(masterAnalyser);
       analyser.connect(output);
       output.connect(master);
 
       channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, output, stream: null, viz: null, fallback: null, nativeOutput: false };
     }
-    mixer = { ac, master, bassFilter, trebleFilter, channels };
+    mixer = { ac, master, bassFilter, trebleFilter, masterAnalyser, channels };
     ac.addEventListener("statechange", syncFallbacks);
     return mixer;
   }
@@ -199,7 +204,10 @@
   function setChannelVolume(ch, v) {
     if (!mixer) return;
     const c = mixer.channels[ch];
-    if (c) c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
+    if (c) {
+      c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
+      if (c.fallback) c.fallback.volume = Math.max(0, Math.min(1, (v / 100) * (state.masterVolume / 100)));
+    }
   }
   function setChannelEcho(ch, v) {
     if (!mixer) return;
@@ -214,10 +222,18 @@
   function setMasterVolume(v) {
     if (!mixer) return;
     mixer.master.gain.value = state.masterMute ? 0 : Math.max(0, Math.min(1.5, v / 100));
+    Object.keys(mixer.channels).forEach((key) => {
+      const c = mixer.channels[key];
+      if (c.fallback) c.fallback.volume = Math.max(0, Math.min(1, (c.vol.gain.value || 1) * (v / 100)));
+    });
   }
   function setMasterMute(mute) {
     if (!mixer) return;
     mixer.master.gain.value = mute ? 0 : Math.max(0, Math.min(1.5, state.masterVolume / 100));
+    Object.keys(mixer.channels).forEach((key) => {
+      const c = mixer.channels[key];
+      if (c.fallback) c.fallback.muted = !!mute;
+    });
   }
   function setMasterBass(v) {
     if (!mixer) return;
@@ -229,6 +245,26 @@
   }
   function channelAnalyser(ch) {
     return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
+  }
+  function masterAnalyser() { return mixer ? mixer.masterAnalyser : null; }
+  async function startScreenMic() {
+    const m = ensureMixer();
+    const c = m.channels[4];
+    if (c.stream) return true;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { autoGainControl: true, echoCancellation: true, noiseSuppression: true }, video: false
+    });
+    attachChannel(4, stream);
+    c.isLocal = true;
+    stream.getAudioTracks().forEach((track) => track.addEventListener("ended", () => stopScreenMic()));
+    return true;
+  }
+  function stopScreenMic() {
+    if (!mixer || !mixer.channels[4]) return;
+    const c = mixer.channels[4];
+    try { c.stream && c.stream.getTracks().forEach((track) => track.stop()); } catch (_) {}
+    detachChannel(4);
+    c.isLocal = false;
   }
   function mixerState() { return mixer ? mixer.ac.state : "closed"; }
   function enableNativeOutput() {
@@ -351,7 +387,8 @@
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
     setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute,
-    setMasterBass, setMasterTreble, channelAnalyser,
+    setMasterBass, setMasterTreble, channelAnalyser, masterAnalyser,
+    startScreenMic, stopScreenMic,
     mixerState,
     enableNativeOutput,
     startMic, stopMic, micStream, micAnalyser,

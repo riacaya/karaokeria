@@ -22,6 +22,10 @@
     }
     if (state.view === "screen") {
       window.RK.peer.stopScreen();
+      if (state.screenMic.on) {
+        A.stopScreenMic();
+        state.screenMic.on = false;
+      }
     }
 
     state.view = name;
@@ -32,6 +36,7 @@
     if (name === "screen") {
       A.ensureMixer();
       window.RK.peer.startScreen();
+      window.RK.micPanel.refreshStatuses();
       window.RK.playlist.render();
     }
     if (name === "mic") {

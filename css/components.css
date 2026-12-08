@@ -238,11 +238,44 @@
 .master-card {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  /* master tanpa EQ: kontrol selebar kartu */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "head" "ctrl";
+  grid-template-areas: "head" "eq" "ctrl";
 }
-.master-card .channel-ctrl label.switch-row { grid-template-columns: 1fr auto; }
+.master-eq { min-height: 68px; }
+.master-vertical-controls {
+  grid-area: ctrl;
+  display: flex;
+  justify-content: space-around;
+  gap: 10px;
+  min-height: 182px;
+}
+.master-vertical-controls label {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.master-vertical-controls output { color: var(--accent); font-size: 12px; }
+.vertical-range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  inline-size: 150px;
+  width: 24px;
+  accent-color: var(--accent);
+}
+.master-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.master-rules > b { font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+.master-rules .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); font-size: 13px; }
 
 /* Kolom kanan: QR per mic */
 .qr-card {

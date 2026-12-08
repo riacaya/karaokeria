@@ -3,6 +3,7 @@
   "use strict";
   const { state, $, $$, toast, saveChannelFx, saveMasterFx, i18n } = window.RK;
   const A = window.RK.audio;
+  let masterViz = null;
 
   function peerApi() { return window.RK.peer; }
 
@@ -29,7 +30,7 @@
   function setStatus(ch, on) {
     const label = document.querySelector('[data-ch-status="' + ch + '"]');
     if (label) {
-      label.textContent = on ? i18n.t("connected") : i18n.t("waiting");
+      label.textContent = ch === 4 ? (on ? "aktif" : "nonaktif") : (on ? i18n.t("connected") : i18n.t("waiting"));
       label.classList.toggle("is-on", !!on);
       label.classList.toggle("is-live", !!on);
     }
@@ -43,11 +44,15 @@
 
   function refreshStatuses() {
     for (let ch = 1; ch <= 3; ch++) setStatus(ch, state.micChannels[ch - 1].connected);
+    setStatus(4, state.screenMic.on);
+    const toggle = $("[data-screen-mic-toggle]");
+    if (toggle) toggle.textContent = state.screenMic.on ? "Matikan" : "Aktifkan";
+    ensureMasterViz();
   }
 
   /* ── Bar EQ idle agar kotak tidak kosong ── */
   function initEqBars() {
-    for (let ch = 1; ch <= 3; ch++) {
+    for (let ch = 1; ch <= 4; ch++) {
       const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
       if (eq && !eq.children.length) {
         const frag = document.createDocumentFragment();
@@ -57,16 +62,27 @@
       const card = document.querySelector('.channel-card[data-ch="' + ch + '"]');
       if (card) card.classList.add("is-idle");
     }
+    const master = $("[data-master-eq]");
+    if (master && !master.children.length) {
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 32; i++) frag.appendChild(document.createElement("span"));
+      master.appendChild(frag);
+    }
+  }
+
+  function ensureMasterViz() {
+    if (masterViz) return;
+    masterViz = A.startVisualizer($("[data-master-eq]"), A.masterAnalyser(), { count: 32 });
   }
 
   /* ── Kontrol volume / echo ── */
   function bind() {
-    for (let ch = 1; ch <= 3; ch++) {
+    for (let ch = 1; ch <= 4; ch++) {
       const vol = document.querySelector('[data-ch-vol="' + ch + '"]');
       const volVal = document.querySelector('[data-ch-vol-val="' + ch + '"]');
       const echo = document.querySelector('[data-ch-echo="' + ch + '"]');
       const echoVal = document.querySelector('[data-ch-echo-val="' + ch + '"]');
-      const m = state.micChannels[ch - 1];
+      const m = ch <= 3 ? state.micChannels[ch - 1] : state.screenMic;
 
       if (vol) {
         vol.value = m.volume;
@@ -123,6 +139,24 @@
           }
         });
       }
+    }
+
+    const localToggle = $("[data-screen-mic-toggle]");
+    if (localToggle) {
+      localToggle.addEventListener("click", async () => {
+        try {
+          if (state.screenMic.on) {
+            A.stopScreenMic();
+            state.screenMic.on = false;
+          } else {
+            await A.startScreenMic();
+            state.screenMic.on = true;
+          }
+          refreshStatuses();
+        } catch (_) {
+          toast("Izin mikrofon perangkat layar belum diberikan.", true, 7000);
+        }
+      });
     }
 
     const masterVol = $("[data-master-vol]");

@@ -41,6 +41,7 @@
     masterMute: false,
     masterBass: 0,      // -100..100 (0 = netral)
     masterTreble: 0,
+    screenMic: { on: false, volume: 100, echo: 0, reverb: 0 },
 
     // mic
     mic: {

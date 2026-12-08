@@ -223,22 +223,39 @@
                 <input type="range" min="0" max="100" step="5" value="0" data-ch-reverb="3"></label>
             </div>
           </div>
+          <div class="channel-card" data-ch="4">
+            <div class="channel-head"><b>MIC LAYAR</b><span class="channel-state" data-ch-status="4">nonaktif</span>
+              <button class="mini-btn" data-screen-mic-toggle type="button">Aktifkan</button></div>
+            <div class="channel-eq" data-ch-eq="4"></div>
+            <div class="channel-ctrl">
+              <label><span data-i18n="volume">Volume</span> <output data-ch-vol-val="4">100%</output>
+                <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="4"></label>
+              <label><span data-i18n="echo">Echo</span> <output data-ch-echo-val="4">0%</output>
+                <input type="range" min="0" max="100" step="5" value="0" data-ch-echo="4"></label>
+              <label><span data-i18n="reverb">Reverb</span> <output data-ch-reverb-val="4">0%</output>
+                <input type="range" min="0" max="100" step="5" value="0" data-ch-reverb="4"></label>
+            </div>
+          </div>
         </div>
 
         <!-- Kolom kanan: master -->
         <div class="mic-panel-master">
           <div class="channel-card master-card">
             <div class="channel-head"><b data-i18n="master">MASTER</b></div>
-            <div class="channel-ctrl">
-              <label><span data-i18n="volume">Volume</span> <output data-master-vol-val>100%</output>
-                <input type="range" min="0" max="150" step="5" value="100" data-master-vol></label>
-              <label><span data-i18n="bass">Bass</span> <output data-master-bass-val>0%</output>
-                <input type="range" min="-100" max="100" step="5" value="0" data-master-bass></label>
-              <label><span data-i18n="treble">Treble</span> <output data-master-treble-val>0%</output>
-                <input type="range" min="-100" max="100" step="5" value="0" data-master-treble></label>
-              <label class="switch-row"><span data-i18n="muteAll">Bisukan semua</span>
-                <button class="switch" data-master-mute type="button" aria-pressed="false"></button></label>
+            <div class="channel-eq master-eq" data-master-eq></div>
+            <div class="master-vertical-controls">
+              <label><span data-i18n="volume">Volume</span><output data-master-vol-val>100%</output>
+                <input class="vertical-range" type="range" min="0" max="150" step="5" value="100" data-master-vol></label>
+              <label><span data-i18n="bass">Bass</span><output data-master-bass-val>0%</output>
+                <input class="vertical-range" type="range" min="-100" max="100" step="5" value="0" data-master-bass></label>
+              <label><span data-i18n="treble">Treble</span><output data-master-treble-val>0%</output>
+                <input class="vertical-range" type="range" min="-100" max="100" step="5" value="0" data-master-treble></label>
             </div>
+          </div>
+          <div class="master-rules">
+            <b>ATURAN MIC</b>
+            <label class="switch-row"><span data-i18n="muteAll">Bisukan semua</span>
+              <button class="switch" data-master-mute type="button" aria-pressed="false"></button></label>
           </div>
         </div>
       </div>
