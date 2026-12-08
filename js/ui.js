@@ -107,15 +107,10 @@
 
   async function toggleMic() {
     if (!state.mic.on) {
-      if (!state.mic.code) {
-        openOverlay("mic-sheet");
-        toast(t("needScreen"), true);
-        return;
-      }
-      // Sambungan pertama saja yang membuat koneksi. Setelah itu tombol ini
-      // hanya mengaktifkan/bisukan track, tanpa memutus WebRTC.
-      state.mic.mute = false;
-      await activateMic(state.mic.code, state.mic.channel || 1);
+      // Tombol tengah tidak memulai koneksi atau membuka pengaturan. Koneksi
+      // dipilih dari tombol QR; setelah terhubung tombol ini hanya ON/bisu.
+      toast("Scan QR terlebih dahulu untuk menghubungkan mic.", true, 5000);
+      return;
     } else {
       state.mic.mute = !state.mic.mute;
       A.setMicMute(state.mic.mute);
@@ -568,16 +563,25 @@
     bindMicSheet();
 
     // halaman mic
-    $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", toggleMic));
-    $("[data-mic-reconnect]").addEventListener("click", () => {
+    $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleMic();
+    }));
+    $("[data-mic-reconnect]").addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       // Tombol kiri khusus menyegarkan koneksi tanpa mengubah status mute.
       if (state.mic.on) {
         window.RK.peer.reconnectMic();
         toast("Menyegarkan koneksi mic…");
-      } else if (state.mic.code) activateMic(state.mic.code, state.mic.channel || 1);
-      else openOverlay("mic-sheet");
+      } else toast("Belum ada koneksi. Gunakan tombol Scan QR.", true, 5000);
     });
-    $("[data-room-scan]").addEventListener("click", startScan);
+    $("[data-room-scan]").addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      startScan();
+    });
 
     i18n.onLangChange(() => {
       window.RK.playlist.render();
