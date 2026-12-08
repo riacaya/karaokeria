@@ -310,6 +310,53 @@
       fileInput.value = "";
     });
 
+    // Buka Playlist (.m3u / .m3u8 / .json / teks daftar tautan)
+    const plInput = $("[data-playlist-input]");
+    const makePlItem = (title, url, uploader) => {
+      const vid = window.RK.youtube.extractVideoId(url);
+      if (vid) return { type: "yt", videoId: vid, title: title || "YouTube · " + vid, uploader: uploader || "YouTube", image: "", duration: null };
+      return { type: "file", url, title: title || url, uploader: uploader || "Playlist", duration: null };
+    };
+    plInput.addEventListener("change", async () => {
+      const files = Array.from(plInput.files || []);
+      if (!files.length) return;
+      const items = [];
+      for (const f of files) {
+        try {
+          const text = await f.text();
+          if (f.name.toLowerCase().endsWith(".json")) {
+            const data = JSON.parse(text);
+            const arr = Array.isArray(data) ? data : (Array.isArray(data && data.items) ? data.items : []);
+            arr.forEach((it) => {
+              if (!it) return;
+              if (typeof it === "string") items.push(makePlItem(it, it));
+              else if (it.url || it.videoId) {
+                const url = it.url || ("https://www.youtube.com/watch?v=" + it.videoId);
+                items.push(makePlItem(it.title || url, url, it.uploader));
+              }
+            });
+          } else {
+            let pending = null;
+            for (const raw of text.split(/\r?\n/)) {
+              const line = raw.trim();
+              if (!line) continue;
+              if (/^#EXTINF/i.test(line)) {
+                const i = line.indexOf(",");
+                pending = i >= 0 ? line.slice(i + 1).trim() : null;
+              } else if (line.charAt(0) !== "#") {
+                items.push(makePlItem(pending || line, line));
+                pending = null;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      plInput.value = "";
+      if (!items.length) { toast(t("playlistNoTrack"), true); return; }
+      window.RK.playlist.add(items, window.RK.state.playlist.length === 0);
+      toast(items.length + " " + t("playlistAdded"));
+    });
+
     const urlInput = $("[data-url-input]");
     const go = () => {
       const v = urlInput.value.trim();
@@ -418,6 +465,7 @@
         const key = b.dataset.menu;
         if (key === "file") { closeOverlay("menu-overlay"); $("[data-file-input]").click(); }
         else if (key === "url") { closeOverlay("menu-overlay"); openOverlay("url-overlay"); }
+        else if (key === "playlist") { closeOverlay("menu-overlay"); $("[data-playlist-input]").click(); }
         else if (key === "mic") {
           closeOverlay("menu-overlay");
           if (state.role === "mic") openOverlay("mic-sheet");

@@ -31,9 +31,9 @@
     currentIndex: -1,
     playing: false,
     micChannels: [
-      { ch: 1, connected: false, volume: 100, echo: 0 },
-      { ch: 2, connected: false, volume: 100, echo: 0 },
-      { ch: 3, connected: false, volume: 100, echo: 0 }
+      { ch: 1, connected: false, volume: 100, echo: 0, reverb: 0 },
+      { ch: 2, connected: false, volume: 100, echo: 0, reverb: 0 },
+      { ch: 3, connected: false, volume: 100, echo: 0, reverb: 0 }
     ],
     masterVolume: 100,
     masterMute: false,
@@ -72,6 +72,7 @@
         ch.forEach((v, i) => {
           state.micChannels[i].volume = v.volume ?? 100;
           state.micChannels[i].echo = v.echo ?? 0;
+          state.micChannels[i].reverb = v.reverb ?? 0;
         });
       }
     } catch (_) {}
@@ -83,7 +84,7 @@
     } catch (_) {}
   }
   function saveChannelFx() {
-    savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume, echo: c.echo })));
+    savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume, echo: c.echo, reverb: c.reverb })));
   }
   function saveMicFx() {
     const m = state.mic;

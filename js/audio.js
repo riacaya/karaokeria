@@ -91,6 +91,8 @@
       const delay = ac.createDelay(1);
       const fb = ac.createGain();
       const wet = ac.createGain();
+      const rev = ac.createConvolver();
+      const revWet = ac.createGain();
       const mix = ac.createGain();
       const analyser = ac.createAnalyser();
       analyser.fftSize = 512;
@@ -100,17 +102,20 @@
       fb.gain.value = 0.32;
       dry.gain.value = 1;
       wet.gain.value = 0;
+      rev.buffer = createImpulse(ac, 1.1, 2.2);
+      revWet.gain.value = ((state.micChannels[ch - 1].reverb || 0) / 100) * 0.5;
       vol.gain.value = (state.micChannels[ch - 1].volume || 100) / 100;
 
-      // input → vol → (dry | echo) → mix → analyser → master → speaker
+      // input → vol → (dry | echo | reverb) → mix → analyser → master → speaker
       vol.connect(dry); dry.connect(mix);
       vol.connect(delay);
       delay.connect(fb); fb.connect(delay);
       delay.connect(wet); wet.connect(mix);
+      vol.connect(rev); rev.connect(revWet); revWet.connect(mix);
       mix.connect(analyser);
       analyser.connect(master);
 
-      channels[ch] = { source: null, vol, dry, delay, fb, wet, mix, analyser, stream: null, viz: null };
+      channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, stream: null, viz: null };
     }
     mixer = { ac, master, channels };
     return mixer;
@@ -146,6 +151,11 @@
     if (!mixer) return;
     const c = mixer.channels[ch];
     if (c) c.wet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.6));
+  }
+  function setChannelReverb(ch, v) {
+    if (!mixer) return;
+    const c = mixer.channels[ch];
+    if (c) c.revWet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.5));
   }
   function setMasterVolume(v) {
     if (!mixer) return;
@@ -262,7 +272,7 @@
   window.RK.audio = {
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
-    setChannelVolume, setChannelEcho, setMasterVolume, setMasterMute, channelAnalyser,
+    setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute, channelAnalyser,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
     resumeAll

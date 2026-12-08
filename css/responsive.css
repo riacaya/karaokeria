@@ -34,9 +34,8 @@
   .sheet-card, .mic-panel-card { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
   .guide-card { width: 100vw; height: 100dvh; }
   .mic-panel-grid { padding: 10px; }
-  .qr-panel-grid { padding: 10px; grid-template-columns: minmax(0, 1fr); }
-  .qr-card { flex-direction: row; }
-  .qr-box { width: 88px; height: 88px; }
+  .qr-panel-body { padding: 10px; }
+  .qr-panel-card .qr-box { width: 190px; height: 190px; }
 
   .mic-orb { width: 148px; height: 148px; }
   .mic-orb-icon { font-size: 46px; }

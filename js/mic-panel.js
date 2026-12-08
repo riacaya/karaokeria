@@ -88,6 +88,18 @@
           saveChannelFx();
         });
       }
+      const rev = document.querySelector('[data-ch-reverb="' + ch + '"]');
+      const revVal = document.querySelector('[data-ch-reverb-val="' + ch + '"]');
+      if (rev) {
+        rev.value = m.reverb || 0;
+        if (revVal) revVal.textContent = (m.reverb || 0) + "%";
+        rev.addEventListener("input", () => {
+          m.reverb = +rev.value;
+          if (revVal) revVal.textContent = m.reverb + "%";
+          A.setChannelReverb(ch, m.reverb);
+          saveChannelFx();
+        });
+      }
 
       const copy = document.querySelector('[data-ch-copy="' + ch + '"]');
       if (copy) {
@@ -135,11 +147,26 @@
     }
   }
 
+  /* ── Tab Panel QR (MIC 1 / MIC 2 / MIC 3) ── */
+  function bindQrTabs() {
+    const tabs = document.querySelectorAll("[data-qr-tab]");
+    if (!tabs.length) return;
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.forEach((b) => b.classList.toggle("is-active", b === btn));
+        document.querySelectorAll("#qr-panel-overlay .qr-card").forEach((card) => {
+          card.classList.toggle("is-active", card.dataset.qrCh === btn.dataset.qrTab);
+        });
+      });
+    });
+  }
+
   function init() {
     initEqBars();
     renderQr();
     refreshStatuses();
     bind();
+    bindQrTabs();
     i18n.onLangChange(() => { refreshStatuses(); renderQr(); });
   }
 

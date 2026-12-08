@@ -50,7 +50,6 @@
     <header class="app-header">
       <div class="header-brand">🎬 <b data-i18n="brand">Ria Karaoke</b></div>
       <div class="header-meta">
-        <span class="chip chip-code"><span data-i18n="roomKode">Kode</span> <b data-room-code>------</b></span>
         <span class="chip" data-conn-path>—</span>
         <span class="chip chip-mic" data-mic-count>0 mic</span>
       </div>
@@ -143,7 +142,10 @@
       </div>
       <div class="overlay-body">
         <button class="menu-item" data-menu="file" type="button"><span class="menu-ico">📂</span><span data-i18n="openFile">Buka File</span></button>
+        <button class="menu-item" data-menu="playlist" type="button"><span class="menu-ico">📋</span><span data-i18n="openPlaylist">Buka Playlist</span></button>
         <button class="menu-item" data-menu="url" type="button"><span class="menu-ico">🔗</span><span data-i18n="openUrl">Buka URL</span></button>
+        <button class="menu-item" data-menu="mic" type="button"><span class="menu-ico">🎚</span><span data-i18n="micSettings">Pengaturan Mic</span></button>
+        <button class="menu-item" data-menu="qr" type="button"><span class="menu-ico">▦</span><span data-i18n="qrPanel">Panel QR</span></button>
         <div class="menu-divider"></div>
         <div class="menu-group-label" data-i18n="theme">Tema</div>
         <div class="seg" data-group="theme">
@@ -165,8 +167,6 @@
           <button data-value="lan" type="button" data-i18n="connLan">LAN</button>
         </div>
         <div class="menu-divider"></div>
-        <button class="menu-item" data-menu="mic" type="button"><span class="menu-ico">🎚</span><span data-i18n="micSettings">Pengaturan Mic</span></button>
-        <button class="menu-item" data-menu="qr" type="button"><span class="menu-ico">▦</span><span data-i18n="qrPanel">Panel QR</span></button>
         <button class="menu-item" data-menu="guide" type="button"><span class="menu-ico">📖</span><span data-i18n="guide">Panduan</span></button>
         <button class="menu-item" data-menu="about" type="button"><span class="menu-ico">ℹ️</span><span data-i18n="about">About</span></button>
       </div>
@@ -194,6 +194,8 @@
                 <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="1"></label>
               <label><span data-i18n="echo">Echo</span> <output data-ch-echo-val="1">0%</output>
                 <input type="range" min="0" max="100" step="5" value="0" data-ch-echo="1"></label>
+              <label><span data-i18n="reverb">Reverb</span> <output data-ch-reverb-val="1">0%</output>
+                <input type="range" min="0" max="100" step="5" value="0" data-ch-reverb="1"></label>
             </div>
           </div>
           <div class="channel-card" data-ch="2">
@@ -204,6 +206,8 @@
                 <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="2"></label>
               <label><span data-i18n="echo">Echo</span> <output data-ch-echo-val="2">0%</output>
                 <input type="range" min="0" max="100" step="5" value="0" data-ch-echo="2"></label>
+              <label><span data-i18n="reverb">Reverb</span> <output data-ch-reverb-val="2">0%</output>
+                <input type="range" min="0" max="100" step="5" value="0" data-ch-reverb="2"></label>
             </div>
           </div>
           <div class="channel-card" data-ch="3">
@@ -214,6 +218,8 @@
                 <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="3"></label>
               <label><span data-i18n="echo">Echo</span> <output data-ch-echo-val="3">0%</output>
                 <input type="range" min="0" max="100" step="5" value="0" data-ch-echo="3"></label>
+              <label><span data-i18n="reverb">Reverb</span> <output data-ch-reverb-val="3">0%</output>
+                <input type="range" min="0" max="100" step="5" value="0" data-ch-reverb="3"></label>
             </div>
           </div>
           <div class="channel-card master-card">
@@ -231,9 +237,9 @@
     </div>
   </div>
 
-  <!-- ══════════════ PANEL QR (terpisah dari pengaturan mic) ══════════════ -->
+  <!-- ══════════════ PANEL QR (3 tab — satu QR per mic) ══════════════ -->
   <div class="overlay hidden" id="qr-panel-overlay" aria-hidden="true">
-    <div class="overlay-card mic-panel-card">
+    <div class="overlay-card mic-panel-card qr-panel-card">
       <div class="overlay-head">
         <b>▦ <span data-i18n="qrPanel">Panel QR</span></b>
         <div class="overlay-head-actions">
@@ -241,8 +247,13 @@
           <button class="icon-btn" data-overlay-close type="button">✕</button>
         </div>
       </div>
-      <div class="qr-panel-grid">
-        <div class="qr-card" data-qr-ch="1">
+      <div class="qr-tabs" data-qr-tabs role="tablist">
+        <button class="qr-tab is-active" data-qr-tab="1" type="button" role="tab">MIC 1</button>
+        <button class="qr-tab" data-qr-tab="2" type="button" role="tab">MIC 2</button>
+        <button class="qr-tab" data-qr-tab="3" type="button" role="tab">MIC 3</button>
+      </div>
+      <div class="qr-panel-body">
+        <div class="qr-card is-active" data-qr-ch="1">
           <div class="qr-box" data-ch-qr="1"></div>
           <div class="qr-meta">
             <b>MIC 1</b>
@@ -365,6 +376,7 @@
   </div>
 
   <input type="file" data-file-input hidden multiple accept="audio/*,video/*">
+  <input type="file" data-playlist-input hidden multiple accept=".m3u,.m3u8,.json,.txt,audio/*,video/*">
   <div class="toast hidden" data-toast></div>
 </div>
 
