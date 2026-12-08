@@ -27,22 +27,6 @@
     };
   }
 
-  /* ── Stream senyap (agar mic dapat event 'stream' deterministik) ── */
-  let silent = null;
-  function silentStream() {
-    if (!silent) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      const ac = new AC();
-      const dst = ac.createMediaStreamDestination();
-      const osc = ac.createOscillator();
-      const g = ac.createGain();
-      g.gain.value = 0;
-      osc.connect(g); g.connect(dst); osc.start();
-      silent = { ac, dst };
-    }
-    return silent.dst.stream;
-  }
-
   /* ══════════ UI chips ══════════ */
   function setChip(sel, text) { const el = $(sel); if (el) el.textContent = text; }
   function connectedCount() { return state.micChannels.filter((c) => c.connected).length; }
@@ -166,7 +150,9 @@
     call.on("stream", (stream) => markConnected(ch, stream, call));
     call.on("close", () => markDisconnected(ch, true));
     call.on("error", () => markDisconnected(ch, true));
-    call.answer(silentStream());
+    // Layar hanya menerima suara. Menjawab tanpa stream balasan menghindari
+    // AudioContext sintetis yang tidak didukung oleh sebagian Android WebView.
+    call.answer();
   }
 
   function onScreenConn(conn) {
@@ -333,6 +319,7 @@
       conn.on("data", (msg) => {
         if (!msg) return;
         if (msg.type === "ping") { try { conn.send({ type: "pong" }); } catch (_) {} }
+        if (msg.type === "screen-hi") logMic(i18n.t("micConnectedTo"));
       });
       // Kanal data ini hanya dipakai untuk ping/status. Audio memiliki
       // MediaConnection sendiri, jadi kegagalan kanal data tidak boleh

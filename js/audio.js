@@ -269,7 +269,10 @@
     mic = null;
   }
 
-  function micStream() { return mic ? mic.dest.stream : null; }
+  // Kirim track asli ke WebRTC. Beberapa Android WebView dapat menganalisis
+  // AudioContext, tetapi tidak meneruskan track dari MediaStreamDestination
+  // ke koneksi WebRTC. Efek per-channel tetap diproses di perangkat layar.
+  function micStream() { return mic ? mic.stream : null; }
   function micAnalyser() { return mic ? mic.analyser : null; }
 
   function setMicVolume(v) { if (mic) mic.gain.gain.value = Math.max(0, Math.min(2, v / 100)); }
