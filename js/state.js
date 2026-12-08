@@ -12,6 +12,7 @@
     room: "rk-room-code",
     micFx: "rk-mic-fx",
     chFx: "rk-channel-fx",
+    masterFx: "rk-master-fx",
     playlist: "rk-playlist"
   };
 
@@ -37,6 +38,8 @@
     ],
     masterVolume: 100,
     masterMute: false,
+    masterBass: 0,      // -100..100 (0 = netral)
+    masterTreble: 0,
 
     // mic
     mic: {
@@ -75,6 +78,11 @@
           state.micChannels[i].reverb = v.reverb ?? 0;
         });
       }
+      const mf = JSON.parse(localStorage.getItem(KEYS.masterFx) || "null");
+      if (mf) {
+        state.masterBass = mf.bass ?? 0;
+        state.masterTreble = mf.treble ?? 0;
+      }
     } catch (_) {}
   }
   function savePref(key, value) {
@@ -85,6 +93,9 @@
   }
   function saveChannelFx() {
     savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume, echo: c.echo, reverb: c.reverb })));
+  }
+  function saveMasterFx() {
+    savePref(KEYS.masterFx, { bass: state.masterBass, treble: state.masterTreble });
   }
   function saveMicFx() {
     const m = state.mic;
@@ -160,7 +171,7 @@
 
   window.RK = {
     $, $$, KEYS, ROOM_ALPHABET, SCREEN_PEER_PREFIX,
-    state, loadPrefs, savePref, saveChannelFx, saveMicFx,
+    state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
     toast, fmtTime, publicBase
   };

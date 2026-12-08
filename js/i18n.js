@@ -52,6 +52,8 @@
       echo: "Echo",
       reverb: "Reverb",
       master: "MASTER",
+      bass: "Bass",
+      treble: "Treble",
       muteAll: "Bisukan semua",
       copyLink: "Salin tautan",
 
@@ -135,6 +137,8 @@
       echo: "Echo",
       reverb: "Reverb",
       master: "MASTER",
+      bass: "Bass",
+      treble: "Treble",
       muteAll: "Mute all",
       copyLink: "Copy link",
 

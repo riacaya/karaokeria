@@ -82,7 +82,18 @@
     const ac = new AC();
     const master = ac.createGain();
     master.gain.value = state.masterMute ? 0 : state.masterVolume / 100;
-    master.connect(ac.destination);
+    // EQ master: bass (lowshelf) + treble (highshelf) sebelum speaker
+    const bassFilter = ac.createBiquadFilter();
+    bassFilter.type = "lowshelf";
+    bassFilter.frequency.value = 220;
+    bassFilter.gain.value = ((state.masterBass || 0) / 100) * 12;
+    const trebleFilter = ac.createBiquadFilter();
+    trebleFilter.type = "highshelf";
+    trebleFilter.frequency.value = 3200;
+    trebleFilter.gain.value = ((state.masterTreble || 0) / 100) * 12;
+    master.connect(bassFilter);
+    bassFilter.connect(trebleFilter);
+    trebleFilter.connect(ac.destination);
 
     const channels = {};
     for (let ch = 1; ch <= 3; ch++) {
@@ -117,7 +128,7 @@
 
       channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, stream: null, viz: null };
     }
-    mixer = { ac, master, channels };
+    mixer = { ac, master, bassFilter, trebleFilter, channels };
     return mixer;
   }
 
@@ -164,6 +175,14 @@
   function setMasterMute(mute) {
     if (!mixer) return;
     mixer.master.gain.value = mute ? 0 : Math.max(0, Math.min(1.5, state.masterVolume / 100));
+  }
+  function setMasterBass(v) {
+    if (!mixer) return;
+    mixer.bassFilter.gain.value = Math.max(-12, Math.min(12, (v / 100) * 12));
+  }
+  function setMasterTreble(v) {
+    if (!mixer) return;
+    mixer.trebleFilter.gain.value = Math.max(-12, Math.min(12, (v / 100) * 12));
   }
   function channelAnalyser(ch) {
     return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
@@ -272,7 +291,8 @@
   window.RK.audio = {
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
-    setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute, channelAnalyser,
+    setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute,
+    setMasterBass, setMasterTreble, channelAnalyser,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
     resumeAll
