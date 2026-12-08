@@ -570,6 +570,7 @@
     // halaman mic
     $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", toggleMic));
     $("[data-mic-reconnect]").addEventListener("click", () => {
+      // Tombol kiri khusus menyegarkan koneksi tanpa mengubah status mute.
       if (state.mic.on) window.RK.peer.reconnectMic();
       else if (state.mic.code) activateMic(state.mic.code, state.mic.channel || 1);
       else openOverlay("mic-sheet");
