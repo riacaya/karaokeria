@@ -345,6 +345,7 @@
   color: var(--muted);
 }
 .mic-status-info .chip.is-live { color: var(--accent); }
+.mic-status-info .chip.is-muted { color: var(--danger); }
 .mic-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.25; text-align: center; }
 .mic-log {
   margin: 0;
@@ -369,10 +370,8 @@
   transition: border-color .2s, box-shadow .2s;
 }
 .mic-orb-icon { font-size: 54px; filter: grayscale(.6); opacity: .75; transition: filter .2s, opacity .2s; }
-.mic-orb-state { font-family: "Space Grotesk", sans-serif; font-size: 13px; letter-spacing: .18em; color: var(--muted); }
 .mic-orb.is-live { border-color: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft), 0 0 46px var(--accent-soft); }
 .mic-orb.is-live .mic-orb-icon { filter: none; opacity: 1; }
-.mic-orb.is-live .mic-orb-state { color: var(--accent); }
 .mic-orb.is-live::after {
   content: "";
   position: absolute;

@@ -39,10 +39,14 @@
     if (panelCount) panelCount.textContent = connectedCount() + "/3";
   }
   function updateMicChips() {
-    setChip("[data-mic-conn]", state.mic.on ? i18n.t("micOn") : i18n.t("micOff"));
+    const live = state.mic.on && !state.mic.mute;
+    setChip("[data-mic-conn]", live ? i18n.t("micOn") : i18n.t("micOff"));
     setChip("[data-mic-path]", state.mic.on ? (state.connPath || "—") : "—");
     const conn = $("[data-mic-conn]");
-    if (conn) conn.classList.toggle("is-live", state.mic.on);
+    if (conn) {
+      conn.classList.toggle("is-live", live);
+      conn.classList.toggle("is-muted", !live);
+    }
   }
   function logMic(msg) { setChip("[data-mic-log]", msg || ""); }
   function micAccessMessage(err) {

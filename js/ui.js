@@ -81,7 +81,6 @@
       orb.setAttribute("aria-pressed", String(live));
       orb.setAttribute("aria-label", live ? "Bisukan mic" : "Aktifkan mic");
     });
-    if (stateEl) stateEl.textContent = live ? "MIC ON" : "MIC OFF";
     if (hint) hint.classList.toggle("hidden", state.mic.on);
     const level = $("[data-mic-level]");
     if (level) level.classList.toggle("is-paused", !live);
