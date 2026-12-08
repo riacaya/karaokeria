@@ -127,8 +127,7 @@
           '<li class="pl-item' + (i === state.currentIndex ? " is-current" : "") + '" data-index="' + i + '">' +
           '<span class="pl-index">' + (i + 1) + "</span>" +
           '<img class="pl-thumb" alt="" loading="lazy">' +
-          '<span class="pl-info"><span class="pl-title"></span><span class="pl-sub"></span></span>' +
-          (dur ? '<span class="pl-sub">' + dur + "</span>" : "") +
+          '<span class="pl-info"><span class="pl-title"></span><span class="pl-sub"></span><span class="pl-duration">' + dur + "</span></span>" +
           '<button class="pl-del" data-del="' + i + '" type="button" title="Hapus">✕</button>' +
           "</li>"
         );
@@ -139,6 +138,7 @@
       const it = state.playlist[i];
       li.querySelector(".pl-title").textContent = it.title || "-";
       li.querySelector(".pl-sub").textContent = it.uploader || (it.type === "file" ? "File lokal" : "");
+      if (!it.duration) li.querySelector(".pl-duration").hidden = true;
       const thumb = li.querySelector(".pl-thumb");
       if (it.type === "yt") thumb.src = it.image || "https://i.ytimg.com/vi/" + it.videoId + "/mqdefault.jpg";
       else thumb.hidden = true;
