@@ -329,15 +329,19 @@
       state.micConn = conn;
       conn.on("open", () => {
         try { conn.send({ type: "mic-hello", ch: ch2 }); } catch (_) {}
-        logMic(i18n.t("micConnectedTo"));
       });
       conn.on("data", (msg) => {
         if (!msg) return;
         if (msg.type === "ping") { try { conn.send({ type: "pong" }); } catch (_) {} }
-        if (msg.type === "screen-hi") logMic(i18n.t("micConnectedTo"));
       });
-      conn.on("close", onMicClose);
-      conn.on("error", onMicClose);
+      // Kanal data ini hanya dipakai untuk ping/status. Audio memiliki
+      // MediaConnection sendiri, jadi kegagalan kanal data tidak boleh
+      // memutus panggilan audio dan memicu siklus reconnect tanpa henti.
+      const closeStatusChannel = () => {
+        if (state.micConn === conn) state.micConn = null;
+      };
+      conn.on("close", closeStatusChannel);
+      conn.on("error", closeStatusChannel);
 
       const call = peer.call(screenId, A.micStream(), { metadata: { type: "mic", ch: ch2 } });
       state.micCall = call;
