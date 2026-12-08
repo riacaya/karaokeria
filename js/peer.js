@@ -215,7 +215,13 @@
 
   function startScreen() {
     if (state.screenPeer) return;
-    const code = ensureRoomCode();
+    // ID PeerJS harus unik untuk satu sesi layar. Jangan pakai kode sesi
+    // sebelumnya yang mungkin masih terdaftar setelah refresh/penutupan app;
+    // kondisi itu membuat mic hanya menampilkan "Menunggu layar".
+    const code = randomCode(6);
+    state.roomCode = code;
+    savePref(KEYS.room, code);
+    state.connPath = "Menyiapkan layar…";
     updateScreenChips();
 
     const peer = new Peer(SCREEN_ID + code, peerConfig());
@@ -233,23 +239,18 @@
     peer.on("error", (err) => {
       if (!err) return;
       if (err.type === "unavailable-id") {
-        // kode masih terdaftar di server — coba ulang kode yang sama dulu
-        // agar QR yang sudah dibagikan tidak berubah, baru regenerasi.
         try { peer.destroy(); } catch (_) {}
         state.screenPeer = null;
-        if (idRetries < 3) {
-          idRetries++;
-          setTimeout(startScreen, 1500 * idRetries);
-        } else {
-          idRetries = 0;
-          state.roomCode = randomCode(6);
-          savePref(KEYS.room, state.roomCode);
-          updateScreenChips();
-          if (window.RK.micPanel) window.RK.micPanel.renderQr();
-          setTimeout(startScreen, 800);
-        }
+        idRetries++;
+        state.connPath = "Kode layar diperbarui";
+        updateScreenChips();
+        if (window.RK.micPanel) window.RK.micPanel.renderQr();
+        setTimeout(startScreen, Math.min(500 * idRetries, 2000));
       } else if (err.type !== "peer-unavailable") {
         console.warn("screen peer error", err.type);
+        state.connPath = "Layar gagal: " + err.type;
+        updateScreenChips();
+        toast("Layar belum siap: " + err.type + ". Periksa koneksi Internet.", true, 8000);
       }
     });
     startPing();
