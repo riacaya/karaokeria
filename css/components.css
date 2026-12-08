@@ -172,11 +172,15 @@
   border-radius: var(--radius);
   background: var(--surface-2);
   padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  /* EQ di kiri, volume/echo/reverb di kanan */
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+  grid-template-areas: "head head" "eq ctrl";
+  gap: 8px 12px;
+  align-items: stretch;
 }
 .channel-head {
+  grid-area: head;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -197,10 +201,12 @@
 .channel-state.is-live { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 
 .channel-eq {
+  grid-area: eq;
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 46px;
+  height: 100%;
+  min-height: 46px;
   padding: 4px 6px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg) 70%, var(--surface));
@@ -216,7 +222,7 @@
 }
 .channel-card.is-idle .channel-eq span { opacity: .35; }
 
-.channel-ctrl { display: flex; flex-direction: column; gap: 7px; }
+.channel-ctrl { grid-area: ctrl; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
 .channel-ctrl label {
   display: grid;
   /* label · progres geser 40% lebar panel · angka % di kanan geser */
@@ -229,7 +235,13 @@
 .channel-ctrl label > span { grid-column: 1; grid-row: 1; }
 .channel-ctrl label > input[type="range"] { grid-column: 2; grid-row: 1; width: 100%; }
 .channel-ctrl label > output { grid-column: 3; grid-row: 1; text-align: left; color: var(--accent); font-size: 12px; }
-.master-card { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.master-card {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  /* master tanpa EQ: kontrol selebar kartu */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "ctrl";
+}
 .master-card .channel-ctrl label.switch-row { grid-template-columns: 1fr auto; }
 
 /* Kolom kanan: QR per mic */
