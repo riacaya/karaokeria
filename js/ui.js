@@ -412,7 +412,12 @@
     $$("[data-menu]").forEach((b) =>
       b.addEventListener("click", () => {
         const key = b.dataset.menu;
-        if (key === "file") { closeOverlay("menu-overlay"); $("[data-file-input]").click(); }
+        if (key === "home") {
+          closeOverlay("menu-overlay");
+          closeOverlay("mic-sheet");
+          showView("role");
+        }
+        else if (key === "file") { closeOverlay("menu-overlay"); $("[data-file-input]").click(); }
         else if (key === "url") { closeOverlay("menu-overlay"); openOverlay("url-overlay"); }
         else if (key === "playlist") { closeOverlay("menu-overlay"); $("[data-playlist-input]").click(); }
         else if (key === "mic") {
@@ -461,12 +466,6 @@
       });
     });
 
-    // kembali ke role dari header brand
-    $$(".header-brand").forEach((el) => {
-      el.style.cursor = "pointer";
-      el.title = "Beranda";
-      el.addEventListener("click", () => showView("role"));
-    });
   }
 
   /* ══════════ Bind halaman ══════════ */
@@ -475,7 +474,6 @@
     $$("[data-role]").forEach((b) =>
       b.addEventListener("click", () => showView(b.dataset.role === "mic" ? "mic" : "screen"))
     );
-    $$("[data-back]").forEach((b) => b.addEventListener("click", () => showView("role")));
     $("[data-guide-open]").addEventListener("click", () => openOverlay("guide-overlay"));
     const audioUnlock = $("[data-audio-unlock]");
     if (audioUnlock) {

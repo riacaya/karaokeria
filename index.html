@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261209-02">
-<link rel="stylesheet" href="css/layout.css?v=20261209-02">
-<link rel="stylesheet" href="css/components.css?v=20261209-02">
-<link rel="stylesheet" href="css/responsive.css?v=20261209-02">
+<link rel="stylesheet" href="css/base.css?v=20261209-03">
+<link rel="stylesheet" href="css/layout.css?v=20261209-03">
+<link rel="stylesheet" href="css/components.css?v=20261209-03">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-03">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -52,7 +52,6 @@
   <!-- ══════════════ VIEW: LAYAR ══════════════ -->
   <section class="view view-screen" data-view="screen">
     <header class="app-header">
-      <button class="icon-btn" data-back type="button" aria-label="Kembali">‹</button>
       <div class="header-brand">
         <span class="header-title">🎬 <b data-i18n="brand">Ria Karaoke</b></span>
         <span class="header-status"><span data-conn-path>—</span><span data-mic-count>0 mic</span></span>
@@ -112,7 +111,6 @@
   <!-- ══════════════ VIEW: MIC ══════════════ -->
   <section class="view view-mic" data-view="mic">
     <header class="app-header">
-      <button class="icon-btn" data-back type="button" aria-label="Kembali">‹</button>
       <div class="header-brand">🎤 <b data-i18n="micTitle">Mode Mic</b></div>
       <button class="icon-btn mic-settings-button" data-mic-settings type="button" aria-label="Pengaturan">⚙</button>
     </header>
@@ -147,6 +145,8 @@
         <button class="icon-btn" data-overlay-close type="button">✕</button>
       </div>
       <div class="overlay-body">
+        <button class="menu-item" data-menu="home" type="button"><span class="menu-ico">⌂</span><span>Beranda</span></button>
+        <div class="menu-divider"></div>
         <button class="menu-item" data-menu="file" type="button"><span class="menu-ico">📂</span><span data-i18n="openFile">Buka File</span></button>
         <button class="menu-item" data-menu="playlist" type="button"><span class="menu-ico">📋</span><span data-i18n="openPlaylist">Buka Playlist</span></button>
         <button class="menu-item" data-menu="url" type="button"><span class="menu-ico">🔗</span><span data-i18n="openUrl">Buka URL</span></button>
@@ -398,6 +398,8 @@
           <input type="range" min="0" max="100" step="5" value="0" data-mic-reverb-level>
           <output data-mic-reverb-value>0%</output></div>
         <div class="menu-divider"></div>
+        <button class="menu-item" data-menu="home" type="button"><span class="menu-ico">⌂</span><span>Beranda</span></button>
+        <div class="menu-divider"></div>
         <button class="menu-item" data-menu="about" type="button"><span class="menu-ico">ℹ️</span><span data-i18n="about">About</span></button>
       </div>
     </div>
@@ -419,17 +421,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261209-02"></script>
-<script src="scripts/vendor/qrcode.js?v=20261209-02"></script>
-<script src="scripts/vendor/jsqr.js?v=20261209-02"></script>
-<script src="js/state.js?v=20261209-02"></script>
-<script src="js/i18n.js?v=20261209-02"></script>
-<script src="js/youtube.js?v=20261209-02"></script>
-<script src="js/audio.js?v=20261209-02"></script>
-<script src="js/playlist.js?v=20261209-02"></script>
-<script src="js/peer.js?v=20261209-02"></script>
-<script src="js/mic-panel.js?v=20261209-02"></script>
-<script src="js/ui.js?v=20261209-02"></script>
-<script src="js/main.js?v=20261209-02"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261209-03"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-03"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-03"></script>
+<script src="js/state.js?v=20261209-03"></script>
+<script src="js/i18n.js?v=20261209-03"></script>
+<script src="js/youtube.js?v=20261209-03"></script>
+<script src="js/audio.js?v=20261209-03"></script>
+<script src="js/playlist.js?v=20261209-03"></script>
+<script src="js/peer.js?v=20261209-03"></script>
+<script src="js/mic-panel.js?v=20261209-03"></script>
+<script src="js/ui.js?v=20261209-03"></script>
+<script src="js/main.js?v=20261209-03"></script>
 </body>
 </html>
