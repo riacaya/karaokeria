@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261209-03">
-<link rel="stylesheet" href="css/layout.css?v=20261209-03">
-<link rel="stylesheet" href="css/components.css?v=20261209-03">
-<link rel="stylesheet" href="css/responsive.css?v=20261209-03">
+<link rel="stylesheet" href="css/base.css?v=20261209-04">
+<link rel="stylesheet" href="css/layout.css?v=20261209-04">
+<link rel="stylesheet" href="css/components.css?v=20261209-04">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-04">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -53,8 +53,11 @@
   <section class="view view-screen" data-view="screen">
     <header class="app-header">
       <div class="header-brand">
-        <span class="header-title">🎬 <b data-i18n="brand">Ria Karaoke</b></span>
-        <span class="header-status"><span data-conn-path>—</span><span data-mic-count>0 mic</span></span>
+        <span class="header-logo" aria-hidden="true">🎬</span>
+        <span class="header-copy">
+          <span class="header-title"><b data-i18n="brand">Ria Karaoke</b></span>
+          <span class="header-status"><span data-conn-path>—</span><span data-mic-count>0 mic</span></span>
+        </span>
       </div>
       <div class="header-search search-tool">
         <input data-yt-input type="search" data-i18n-ph="searchPh" placeholder="Cari lagu YouTube…" autocomplete="off">
@@ -111,7 +114,10 @@
   <!-- ══════════════ VIEW: MIC ══════════════ -->
   <section class="view view-mic" data-view="mic">
     <header class="app-header">
-      <div class="header-brand">🎤 <b data-i18n="micTitle">Mode Mic</b></div>
+      <div class="header-brand">
+        <span class="header-logo" aria-hidden="true">🎤</span>
+        <span class="header-copy"><span class="header-title"><b data-i18n="micTitle">Mode Mic</b></span></span>
+      </div>
       <button class="icon-btn mic-settings-button" data-mic-settings type="button" aria-label="Pengaturan">⚙</button>
     </header>
 
@@ -421,17 +427,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261209-03"></script>
-<script src="scripts/vendor/qrcode.js?v=20261209-03"></script>
-<script src="scripts/vendor/jsqr.js?v=20261209-03"></script>
-<script src="js/state.js?v=20261209-03"></script>
-<script src="js/i18n.js?v=20261209-03"></script>
-<script src="js/youtube.js?v=20261209-03"></script>
-<script src="js/audio.js?v=20261209-03"></script>
-<script src="js/playlist.js?v=20261209-03"></script>
-<script src="js/peer.js?v=20261209-03"></script>
-<script src="js/mic-panel.js?v=20261209-03"></script>
-<script src="js/ui.js?v=20261209-03"></script>
-<script src="js/main.js?v=20261209-03"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261209-04"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-04"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-04"></script>
+<script src="js/state.js?v=20261209-04"></script>
+<script src="js/i18n.js?v=20261209-04"></script>
+<script src="js/youtube.js?v=20261209-04"></script>
+<script src="js/audio.js?v=20261209-04"></script>
+<script src="js/playlist.js?v=20261209-04"></script>
+<script src="js/peer.js?v=20261209-04"></script>
+<script src="js/mic-panel.js?v=20261209-04"></script>
+<script src="js/ui.js?v=20261209-04"></script>
+<script src="js/main.js?v=20261209-04"></script>
 </body>
 </html>

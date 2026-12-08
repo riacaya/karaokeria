@@ -101,7 +101,20 @@ body {
   backdrop-filter: blur(10px);
   z-index: 5;
 }
-.header-brand { display: flex; flex-direction: column; gap: 2px; font-size: 15px; white-space: nowrap; }
+.header-brand { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; white-space: nowrap; }
+.header-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  font-size: 17px;
+}
+.header-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.header-title { overflow: hidden; text-overflow: ellipsis; }
 .header-status {
   display: flex;
   align-items: center;

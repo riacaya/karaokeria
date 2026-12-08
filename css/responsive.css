@@ -18,7 +18,8 @@
 
   .app-header { padding: 8px 10px; gap: 7px; }
   .app-header .icon-btn { width: 34px; height: 34px; font-size: 16px; }
-  .header-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+  .header-brand { min-width: 0; overflow: hidden; font-size: 14px; }
+  .header-logo { width: 34px; height: 34px; font-size: 16px; }
   .header-brand b { font-size: 12px; }
   .view-screen .header-brand { margin-right: auto; }
   .view-screen .header-status, .view-screen .header-search { display: none; }
