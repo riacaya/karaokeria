@@ -74,6 +74,36 @@
   /* ══════════ MIXER LAYAR — 3 channel ══════════ */
   let mixer = null;
 
+  function stopFallback(c) {
+    if (!c || !c.fallback) return;
+    try { c.fallback.pause(); c.fallback.srcObject = null; c.fallback.remove(); } catch (_) {}
+    c.fallback = null;
+  }
+
+  function startFallback(c) {
+    if (!c || !c.stream || c.fallback) return;
+    // Beberapa Android WebView menerima stream WebRTC tetapi menahan output
+    // AudioContext. Audio element adalah jalur cadangan native untuk kasus itu.
+    const audio = document.createElement("audio");
+    audio.autoplay = true;
+    audio.playsInline = true;
+    audio.style.display = "none";
+    audio.srcObject = c.stream;
+    document.body.appendChild(audio);
+    c.fallback = audio;
+    audio.play().catch(() => {});
+  }
+
+  function syncFallbacks() {
+    if (!mixer) return;
+    const blocked = mixer.ac.state !== "running";
+    Object.keys(mixer.channels).forEach((key) => {
+      const c = mixer.channels[key];
+      if (blocked) startFallback(c);
+      else stopFallback(c);
+    });
+  }
+
   function ensureMixer() {
     if (mixer) {
       if (mixer.ac.state === "suspended") mixer.ac.resume().catch(() => {});
@@ -129,6 +159,7 @@
       channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, stream: null, viz: null };
     }
     mixer = { ac, master, bassFilter, trebleFilter, channels };
+    ac.addEventListener("statechange", syncFallbacks);
     return mixer;
   }
 
@@ -141,6 +172,8 @@
       c.source = m.ac.createMediaStreamSource(stream);
       c.source.connect(c.vol);
       c.stream = stream;
+      // Beri browser kesempatan menyelesaikan resume() dari interaksi pengguna.
+      setTimeout(syncFallbacks, 600);
     } catch (e) { console.warn("attachChannel", e); }
   }
 
@@ -149,6 +182,7 @@
     const c = mixer.channels[ch];
     if (!c) return;
     try { c.source && c.source.disconnect(); } catch (_) {}
+    stopFallback(c);
     c.source = null;
     c.stream = null;
   }
@@ -187,6 +221,7 @@
   function channelAnalyser(ch) {
     return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
   }
+  function mixerState() { return mixer ? mixer.ac.state : "closed"; }
 
   /* ══════════ FX MIC (halaman mic) ══════════ */
   let mic = null; // { ac, src, gain, limiter, analyser, dest, echo*, reverb*, stream, track }
@@ -303,6 +338,7 @@
     ensureMixer, attachChannel, detachChannel,
     setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute,
     setMasterBass, setMasterTreble, channelAnalyser,
+    mixerState,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
     resumeAll

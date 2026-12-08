@@ -103,6 +103,12 @@
     const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
     if (eq && !c.viz) c.viz = A.startVisualizer(eq, A.channelAnalyser(ch), { count: 24 });
 
+    setTimeout(() => {
+      if (A.mixerState() !== "running") {
+        toast("Ketuk sekali halaman layar untuk mengaktifkan suara mic.", true, 10000);
+      }
+    }, 800);
+
     if (call && call.peerConnection) {
       clearTimeout(c.pathTimer);
       c.pathTimer = setTimeout(() => {
