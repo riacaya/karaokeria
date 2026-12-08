@@ -44,6 +44,14 @@
   .mic-orb { width: 148px; height: 148px; }
   .mic-orb-icon { font-size: 46px; }
   .mic-level { height: 64px; }
+  .view-mic .mic-body {
+    justify-content: space-evenly;
+    gap: 0;
+    padding: 24px 18px calc(26px + env(safe-area-inset-bottom));
+  }
+  .view-mic .mic-status-info { margin-bottom: 22px; }
+  .view-mic .mic-orb { margin: 12px 0; }
+  .view-mic .mic-level { margin: 12px 0 24px; }
 }
 
 @media (max-height: 620px) {
