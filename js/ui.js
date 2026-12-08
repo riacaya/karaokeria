@@ -537,6 +537,15 @@
     );
     $$("[data-back]").forEach((b) => b.addEventListener("click", () => showView("role")));
     $("[data-guide-open]").addEventListener("click", () => openOverlay("guide-overlay"));
+    const audioUnlock = $("[data-audio-unlock]");
+    if (audioUnlock) {
+      audioUnlock.addEventListener("click", () => {
+        A.enableNativeOutput().then((playing) => {
+          if (playing) { audioUnlock.classList.add("hidden"); toast("Suara mic aktif."); }
+          else toast("Browser masih memblokir suara. Periksa izin autoplay/audio situs ini.", true, 8000);
+        });
+      });
+    }
 
     bindMenu();
     bindSearch();

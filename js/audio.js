@@ -78,20 +78,28 @@
     if (!c || !c.fallback) return;
     try { c.fallback.pause(); c.fallback.srcObject = null; c.fallback.remove(); } catch (_) {}
     c.fallback = null;
+    c.nativeOutput = false;
+    if (c.output) c.output.gain.value = 1;
   }
 
   function startFallback(c) {
-    if (!c || !c.stream || c.fallback) return;
-    // Beberapa Android WebView menerima stream WebRTC tetapi menahan output
-    // AudioContext. Audio element adalah jalur cadangan native untuk kasus itu.
-    const audio = document.createElement("audio");
-    audio.autoplay = true;
-    audio.playsInline = true;
-    audio.style.display = "none";
-    audio.srcObject = c.stream;
-    document.body.appendChild(audio);
-    c.fallback = audio;
-    audio.play().catch(() => {});
+    if (!c || !c.stream) return Promise.resolve(false);
+    // Jalur native mengikuti pola yang dipakai Dual Phone Recorder. Ini lebih
+    // andal pada Chrome PC dibanding keluaran AudioContext untuk stream WebRTC.
+    if (!c.fallback) {
+      const audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.style.display = "none";
+      audio.srcObject = c.stream;
+      document.body.appendChild(audio);
+      c.fallback = audio;
+    }
+    return c.fallback.play().then(() => {
+      c.nativeOutput = true;
+      if (c.output) c.output.gain.value = 0; // hindari suara ganda dari mixer
+      return true;
+    }, () => false);
   }
 
   function syncFallbacks() {
@@ -100,7 +108,6 @@
     Object.keys(mixer.channels).forEach((key) => {
       const c = mixer.channels[key];
       if (blocked) startFallback(c);
-      else stopFallback(c);
     });
   }
 
@@ -136,6 +143,7 @@
       const revWet = ac.createGain();
       const mix = ac.createGain();
       const analyser = ac.createAnalyser();
+      const output = ac.createGain();
       analyser.fftSize = 512;
       analyser.smoothingTimeConstant = 0.75;
 
@@ -154,9 +162,10 @@
       delay.connect(wet); wet.connect(mix);
       vol.connect(rev); rev.connect(revWet); revWet.connect(mix);
       mix.connect(analyser);
-      analyser.connect(master);
+      analyser.connect(output);
+      output.connect(master);
 
-      channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, stream: null, viz: null };
+      channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, output, stream: null, viz: null, fallback: null, nativeOutput: false };
     }
     mixer = { ac, master, bassFilter, trebleFilter, channels };
     ac.addEventListener("statechange", syncFallbacks);
@@ -222,6 +231,11 @@
     return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
   }
   function mixerState() { return mixer ? mixer.ac.state : "closed"; }
+  function enableNativeOutput() {
+    if (!mixer) return Promise.resolve(false);
+    return Promise.all(Object.keys(mixer.channels).map((key) => startFallback(mixer.channels[key])))
+      .then((results) => results.some(Boolean));
+  }
 
   /* ══════════ FX MIC (halaman mic) ══════════ */
   let mic = null; // { ac, src, gain, limiter, analyser, dest, echo*, reverb*, stream, track }
@@ -339,6 +353,7 @@
     setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute,
     setMasterBass, setMasterTreble, channelAnalyser,
     mixerState,
+    enableNativeOutput,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
     resumeAll

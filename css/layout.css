@@ -131,6 +131,22 @@
   pointer-events: none;
 }
 .stage:fullscreen { background: #000; }
+
+.audio-unlock {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 12px 18px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .32);
+  font: 700 14px "Space Grotesk", sans-serif;
+  cursor: pointer;
+}
 .ctrl-btn {
   width: 38px; height: 38px;
   display: grid; place-items: center;

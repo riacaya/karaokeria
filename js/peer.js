@@ -103,11 +103,11 @@
     const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
     if (eq && !c.viz) c.viz = A.startVisualizer(eq, A.channelAnalyser(ch), { count: 24 });
 
-    setTimeout(() => {
-      if (A.mixerState() !== "running") {
-        toast("Ketuk sekali halaman layar untuk mengaktifkan suara mic.", true, 10000);
-      }
-    }, 800);
+    const unlock = document.querySelector("[data-audio-unlock]");
+    A.enableNativeOutput().then((playing) => {
+      if (unlock) unlock.classList.toggle("hidden", playing);
+      if (!playing) toast("Tekan “Aktifkan suara mic” di layar untuk mengeluarkan suara.", true, 10000);
+    });
 
     if (call && call.peerConnection) {
       clearTimeout(c.pathTimer);
