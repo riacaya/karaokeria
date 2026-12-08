@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261208-23">
-<link rel="stylesheet" href="css/layout.css?v=20261208-23">
-<link rel="stylesheet" href="css/components.css?v=20261208-23">
-<link rel="stylesheet" href="css/responsive.css?v=20261208-23">
+<link rel="stylesheet" href="css/base.css?v=20261209-01">
+<link rel="stylesheet" href="css/layout.css?v=20261209-01">
+<link rel="stylesheet" href="css/components.css?v=20261209-01">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-01">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -53,10 +53,13 @@
   <section class="view view-screen" data-view="screen">
     <header class="app-header">
       <button class="icon-btn" data-back type="button" aria-label="Kembali">‹</button>
-      <div class="header-brand">🎬 <b data-i18n="brand">Ria Karaoke</b></div>
-      <div class="header-meta">
-        <span class="chip" data-conn-path>—</span>
-        <span class="chip chip-mic" data-mic-count>0 mic</span>
+      <div class="header-brand">
+        <span class="header-title">🎬 <b data-i18n="brand">Ria Karaoke</b></span>
+        <span class="header-status"><span data-conn-path>—</span><span data-mic-count>0 mic</span></span>
+      </div>
+      <div class="header-search search-tool">
+        <input data-yt-input type="search" data-i18n-ph="searchPh" placeholder="Cari lagu YouTube…" autocomplete="off">
+        <button class="search-go" data-yt-search type="button" aria-label="Cari">🔍</button>
       </div>
       <button class="icon-btn" data-search-panel-open type="button" aria-label="Cari lagu">🔍</button>
       <button class="icon-btn" data-mic-panel-open type="button" aria-label="Panel Mic">🎤</button>
@@ -75,26 +78,22 @@
               <div class="stage-empty-icon">🎵</div>
               <p data-i18n="emptyStage">Cari lagu YouTube atau buka file di menu ☰</p>
             </div>
+            <div class="video-controls">
+              <button class="ctrl-btn" data-ctl-prev type="button" aria-label="Sebelumnya">⏮</button>
+              <button class="ctrl-btn ctrl-main" data-ctl-toggle type="button" aria-label="Putar">▶</button>
+              <button class="ctrl-btn" data-ctl-next type="button" aria-label="Berikutnya">⏭</button>
+              <span class="time-label"><b data-time-cur>0:00</b> / <span data-time-dur>0:00</span></span>
+              <input class="seek-range" data-seek type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu">
+              <span class="ctrl-vol">🔊 <input class="vol-range" data-vol type="range" min="0" max="100" value="80" aria-label="Volume"></span>
+              <button class="ctrl-btn" data-ctl-fullscreen type="button" aria-label="Layar penuh">⛶</button>
+            </div>
           </div>
         </div>
         <button class="audio-unlock hidden" data-audio-unlock type="button">🔊 Aktifkan suara mic</button>
-        <div class="video-controls">
-          <button class="ctrl-btn" data-ctl-prev type="button" aria-label="Sebelumnya">⏮</button>
-          <button class="ctrl-btn ctrl-main" data-ctl-toggle type="button" aria-label="Putar">▶</button>
-          <button class="ctrl-btn" data-ctl-next type="button" aria-label="Berikutnya">⏭</button>
-          <span class="time-label"><b data-time-cur>0:00</b> / <span data-time-dur>0:00</span></span>
-          <input class="seek-range" data-seek type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu">
-          <span class="ctrl-vol">🔊 <input class="vol-range" data-vol type="range" min="0" max="100" value="80" aria-label="Volume"></span>
-          <button class="ctrl-btn" data-ctl-fullscreen type="button" aria-label="Layar penuh">⛶</button>
-        </div>
       </main>
 
-      <!-- Bilah kanan: search YouTube + daftar putar -->
+      <!-- Bilah kanan: daftar putar -->
       <aside class="side-bar">
-        <div class="search-tool">
-          <input data-yt-input type="search" data-i18n-ph="searchPh" placeholder="Cari lagu YouTube…" autocomplete="off">
-          <button class="search-go" data-yt-search type="button" aria-label="Cari">🔍</button>
-        </div>
         <div class="side-head">
           <span>📚 <span data-i18n="playlist">Daftar Putar</span></span>
           <span class="side-head-actions">
@@ -420,17 +419,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261208-23"></script>
-<script src="scripts/vendor/qrcode.js?v=20261208-23"></script>
-<script src="scripts/vendor/jsqr.js?v=20261208-23"></script>
-<script src="js/state.js?v=20261208-23"></script>
-<script src="js/i18n.js?v=20261208-23"></script>
-<script src="js/youtube.js?v=20261208-23"></script>
-<script src="js/audio.js?v=20261208-23"></script>
-<script src="js/playlist.js?v=20261208-23"></script>
-<script src="js/peer.js?v=20261208-23"></script>
-<script src="js/mic-panel.js?v=20261208-23"></script>
-<script src="js/ui.js?v=20261208-23"></script>
-<script src="js/main.js?v=20261208-23"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261209-01"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-01"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-01"></script>
+<script src="js/state.js?v=20261209-01"></script>
+<script src="js/i18n.js?v=20261209-01"></script>
+<script src="js/youtube.js?v=20261209-01"></script>
+<script src="js/audio.js?v=20261209-01"></script>
+<script src="js/playlist.js?v=20261209-01"></script>
+<script src="js/peer.js?v=20261209-01"></script>
+<script src="js/mic-panel.js?v=20261209-01"></script>
+<script src="js/ui.js?v=20261209-01"></script>
+<script src="js/main.js?v=20261209-01"></script>
 </body>
 </html>

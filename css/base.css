@@ -101,25 +101,17 @@ body {
   backdrop-filter: blur(10px);
   z-index: 5;
 }
-.header-brand { font-size: 15px; white-space: nowrap; }
-.header-meta {
+.header-brand { display: flex; flex-direction: column; gap: 2px; font-size: 15px; white-space: nowrap; }
+.header-status {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.view-screen .header-meta .chip {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
   color: var(--muted);
   font-size: 11px;
-  letter-spacing: .05em;
+  letter-spacing: .03em;
 }
+.header-search { width: min(360px, 32vw); margin-left: auto; }
+.view-screen [data-search-panel-open] { display: none; }
 .icon-btn {
   display: inline-grid;
   place-items: center;

@@ -115,13 +115,19 @@
 
 /* ── Kontrol video ── */
 .video-controls {
+  position: absolute;
+  z-index: 4;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
   display: flex;
   align-items: center;
   gap: 9px;
   padding: 9px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   flex-wrap: wrap;
   transition: opacity .25s ease, transform .25s ease;
 }
@@ -272,6 +278,7 @@
   flex-direction: column;
   gap: 6px;
 }
+.playlist { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .pl-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 22px 8px; }
 .pl-item {
   position: relative;

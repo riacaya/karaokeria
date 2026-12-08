@@ -355,10 +355,12 @@
 .scan-error { margin: 0; padding: 0 16px 14px; color: var(--danger); font-size: 12.5px; text-align: center; }
 
 /* ── Hasil search ── */
-.search-results::-webkit-scrollbar, .playlist::-webkit-scrollbar,
+.search-results::-webkit-scrollbar,
 .overlay-body::-webkit-scrollbar, .mic-panel-grid::-webkit-scrollbar { width: 8px; }
-.search-results::-webkit-scrollbar-thumb, .playlist::-webkit-scrollbar-thumb,
+.search-results::-webkit-scrollbar-thumb,
 .overlay-body::-webkit-scrollbar-thumb, .mic-panel-grid::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 999px;
 }
+.playlist::-webkit-scrollbar { width: 4px; }
+.playlist::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
