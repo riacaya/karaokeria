@@ -107,6 +107,7 @@
     A.attachChannel(ch, stream);
     A.setChannelVolume(ch, m.volume);
     A.setChannelEcho(ch, m.echo);
+    A.setChannelReverb(ch, m.reverb || 0);
 
     const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
     if (eq && !c.viz) c.viz = A.startVisualizer(eq, A.channelAnalyser(ch), { count: 24 });
@@ -193,8 +194,21 @@
         channels[ch].conn = conn;
         connChMap.set(conn, ch);
         channels[ch].lastSeen = Date.now();
+        if (msg.fx) {
+          const m = state.micChannels[ch - 1];
+          m.volume = Number.isFinite(+msg.fx.volume) ? +msg.fx.volume : m.volume;
+          m.echo = Number.isFinite(+msg.fx.echo) ? +msg.fx.echo : m.echo;
+          m.reverb = Number.isFinite(+msg.fx.reverb) ? +msg.fx.reverb : m.reverb;
+        }
         try { conn.send({ type: "screen-hi", ch }); } catch (_) {}
         updateScreenChips();
+      } else if (msg.type === "mic-fx") {
+        const ch = connChMap.get(conn);
+        if (!ch) return;
+        const m = state.micChannels[ch - 1];
+        if (msg.key === "volume") { m.volume = +msg.value; A.setChannelVolume(ch, m.volume); }
+        else if (msg.key === "echo") { m.echo = +msg.value; A.setChannelEcho(ch, m.echo); }
+        else if (msg.key === "reverb") { m.reverb = +msg.value; A.setChannelReverb(ch, m.reverb); }
       } else if (msg.type === "pong") {
         const ch = connChMap.get(conn);
         if (ch) channels[ch].lastSeen = Date.now();
@@ -339,7 +353,7 @@
       const conn = peer.connect(screenId, { reliable: true, metadata: { role: "mic", ch: ch2 } });
       state.micConn = conn;
       conn.on("open", () => {
-        try { conn.send({ type: "mic-hello", ch: ch2 }); } catch (_) {}
+        try { conn.send({ type: "mic-hello", ch: ch2, fx: { volume: state.mic.volume, echo: state.mic.echo, reverb: state.mic.reverb } }); } catch (_) {}
       });
       conn.on("data", (msg) => {
         if (!msg) return;
@@ -409,8 +423,14 @@
     startMic(state.mic.code, ch, false);
   }
 
+  function sendMicFx(key, value) {
+    const conn = state.micConn;
+    if (!conn || !conn.open) return;
+    try { conn.send({ type: "mic-fx", key, value: +value }); } catch (_) {}
+  }
+
   window.RK.peer = {
     startScreen, stopScreen, qrPayload, updateScreenChips, updateMicChips, logMic,
-    startMic, stopMic, reconnectMic, detectPath, connectedCount
+    startMic, stopMic, reconnectMic, sendMicFx, detectPath, connectedCount
   };
 })();

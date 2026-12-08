@@ -369,7 +369,7 @@
 
     vol.addEventListener("input", () => {
       m.volume = +vol.value; volVal.textContent = m.volume + "%";
-      A.setMicVolume(m.volume); saveMicFx();
+      A.setMicVolume(m.volume); window.RK.peer.sendMicFx("volume", m.volume); saveMicFx();
     });
     agc.addEventListener("click", () => {
       m.agc = !m.agc; agc.setAttribute("aria-pressed", String(m.agc));
@@ -381,11 +381,11 @@
     });
     echo.addEventListener("input", () => {
       m.echo = +echo.value; echoVal.textContent = m.echo + "%";
-      A.setMicEcho(m.echo); saveMicFx();
+      A.setMicEcho(m.echo); window.RK.peer.sendMicFx("echo", m.echo); saveMicFx();
     });
     rev.addEventListener("input", () => {
       m.reverb = +rev.value; revVal.textContent = m.reverb + "%";
-      A.setMicReverb(m.reverb); saveMicFx();
+      A.setMicReverb(m.reverb); window.RK.peer.sendMicFx("reverb", m.reverb); saveMicFx();
     });
 
     $("[data-room-connect]").addEventListener("click", () => {

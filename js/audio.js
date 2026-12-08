@@ -269,8 +269,13 @@
   function mixerState() { return mixer ? mixer.ac.state : "closed"; }
   function enableNativeOutput() {
     if (!mixer) return Promise.resolve(false);
-    return Promise.all(Object.keys(mixer.channels).map((key) => startFallback(mixer.channels[key])))
-      .then((results) => results.some(Boolean));
+    // Utamakan mixer WebAudio: jalur ini memuat Echo, Reverb, Bass, dan Treble.
+    // Fallback native hanya dipakai bila browser benar-benar menolak resume audio.
+    return mixer.ac.resume().catch(() => {}).then(() => {
+      if (mixer.ac.state === "running") return true;
+      return Promise.all(Object.keys(mixer.channels).map((key) => startFallback(mixer.channels[key])))
+        .then((results) => results.some(Boolean));
+    });
   }
 
   /* ══════════ FX MIC (halaman mic) ══════════ */
