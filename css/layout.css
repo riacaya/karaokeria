@@ -403,12 +403,11 @@
 .mic-connect-action:active { transform: scale(.96); }
 .mic-action-toggle {
   border-color: color-mix(in srgb, var(--danger) 65%, var(--line));
-  background: color-mix(in srgb, var(--danger) 22%, var(--surface-2));
-  color: var(--danger);
+  background: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 15%, transparent);
 }
 .mic-action-toggle.is-live {
   border-color: color-mix(in srgb, var(--ok) 65%, var(--line));
-  background: color-mix(in srgb, var(--ok) 22%, var(--surface-2));
-  color: var(--ok);
+  background: var(--ok);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 15%, transparent);
 }
