@@ -217,15 +217,14 @@
   }
 
   /* ══════════ Search YouTube ══════════ */
-  async function runSearch() {
-    const input = $("[data-yt-input]");
-    const btn = $("[data-yt-search]");
+  async function runSearch(input, btn, closeAfter) {
     const q = input.value.trim();
     if (!q) return;
     btn.classList.add("is-busy");
     try {
       const items = await window.RK.youtube.searchYouTube(q, { limit: 15 });
       window.RK.playlist.replace(items);
+      if (closeAfter) closeOverlay("search-overlay");
     } catch (e) {
       window.RK.playlist.replace([]);
       toast(e.message === "no-results" ? t("noResults") : t("searchError"), true);
@@ -237,8 +236,17 @@
   function bindSearch() {
     const input = $("[data-yt-input]");
     const btn = $("[data-yt-search]");
-    btn.addEventListener("click", runSearch);
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
+    btn.addEventListener("click", () => runSearch(input, btn, false));
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(input, btn, false); });
+
+    const panelInput = $("[data-yt-panel-input]");
+    const panelBtn = $("[data-yt-panel-search]");
+    $$("[data-search-panel-open]").forEach((button) => button.addEventListener("click", () => {
+      openOverlay("search-overlay");
+      setTimeout(() => panelInput && panelInput.focus(), 0);
+    }));
+    panelBtn.addEventListener("click", () => runSearch(panelInput, panelBtn, true));
+    panelInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(panelInput, panelBtn, true); });
   }
 
   /* ══════════ Buka file / URL ══════════ */

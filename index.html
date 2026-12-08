@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261208-18">
-<link rel="stylesheet" href="css/layout.css?v=20261208-18">
-<link rel="stylesheet" href="css/components.css?v=20261208-18">
-<link rel="stylesheet" href="css/responsive.css?v=20261208-18">
+<link rel="stylesheet" href="css/base.css?v=20261208-19">
+<link rel="stylesheet" href="css/layout.css?v=20261208-19">
+<link rel="stylesheet" href="css/components.css?v=20261208-19">
+<link rel="stylesheet" href="css/responsive.css?v=20261208-19">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -58,6 +58,7 @@
         <span class="chip" data-conn-path>—</span>
         <span class="chip chip-mic" data-mic-count>0 mic</span>
       </div>
+      <button class="icon-btn" data-search-panel-open type="button" aria-label="Cari lagu">🔍</button>
       <button class="icon-btn" data-mic-panel-open type="button" aria-label="Panel Mic">🎤</button>
       <button class="icon-btn" data-qr-panel-open type="button" aria-label="Panel QR">▦</button>
       <button class="icon-btn" data-menu-open type="button" aria-label="Menu">☰</button>
@@ -309,6 +310,21 @@
     </div>
   </div>
 
+  <!-- ══════════════ PANEL: CARI LAGU ══════════════ -->
+  <div class="overlay hidden" id="search-overlay" aria-hidden="true">
+    <div class="overlay-card sheet-card search-card">
+      <div class="overlay-head"><b>🔍 Cari Lagu</b>
+        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
+      <div class="overlay-body">
+        <p class="sheet-hint">Hasil pencarian akan mengisi daftar putar.</p>
+        <div class="search-tool search-sheet-tool">
+          <input class="field" data-yt-panel-input type="search" data-i18n-ph="searchPh" placeholder="Cari lagu YouTube…" autocomplete="off">
+          <button class="search-go" data-yt-panel-search type="button" aria-label="Cari">🔍</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ SHEET: BUKA URL ══════════════ -->
   <div class="overlay hidden" id="url-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card">
@@ -403,17 +419,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261208-18"></script>
-<script src="scripts/vendor/qrcode.js?v=20261208-18"></script>
-<script src="scripts/vendor/jsqr.js?v=20261208-18"></script>
-<script src="js/state.js?v=20261208-18"></script>
-<script src="js/i18n.js?v=20261208-18"></script>
-<script src="js/youtube.js?v=20261208-18"></script>
-<script src="js/audio.js?v=20261208-18"></script>
-<script src="js/playlist.js?v=20261208-18"></script>
-<script src="js/peer.js?v=20261208-18"></script>
-<script src="js/mic-panel.js?v=20261208-18"></script>
-<script src="js/ui.js?v=20261208-18"></script>
-<script src="js/main.js?v=20261208-18"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261208-19"></script>
+<script src="scripts/vendor/qrcode.js?v=20261208-19"></script>
+<script src="scripts/vendor/jsqr.js?v=20261208-19"></script>
+<script src="js/state.js?v=20261208-19"></script>
+<script src="js/i18n.js?v=20261208-19"></script>
+<script src="js/youtube.js?v=20261208-19"></script>
+<script src="js/audio.js?v=20261208-19"></script>
+<script src="js/playlist.js?v=20261208-19"></script>
+<script src="js/peer.js?v=20261208-19"></script>
+<script src="js/mic-panel.js?v=20261208-19"></script>
+<script src="js/ui.js?v=20261208-19"></script>
+<script src="js/main.js?v=20261208-19"></script>
 </body>
 </html>
