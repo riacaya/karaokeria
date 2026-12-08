@@ -109,16 +109,18 @@
     <header class="app-header">
       <button class="icon-btn" data-back type="button" aria-label="Kembali">‹</button>
       <div class="header-brand">🎤 <b data-i18n="micTitle">Mode Mic</b></div>
-      <div class="header-meta">
-        <span class="chip" data-mic-conn data-i18n="micOff">MIC OFF</span>
-        <span class="chip" data-mic-path>—</span>
-      </div>
       <button class="icon-btn" data-mic-settings type="button" aria-label="Pengaturan">⚙</button>
     </header>
 
     <div class="mic-body">
+      <div class="mic-status-info" aria-live="polite">
+        <div class="mic-status-line">
+          <span class="chip" data-mic-conn data-i18n="micOff">MIC OFF</span>
+          <span class="chip" data-mic-path>—</span>
+        </div>
+        <p class="mic-log" data-mic-log></p>
+      </div>
       <p class="mic-hint" data-mic-hint data-i18n="micHint">Scan QR dari layar atau masukkan kode room</p>
-      <p class="mic-log" data-mic-log></p>
 
       <button class="mic-orb" data-mic-toggle type="button" aria-label="Nyalakan mic">
         <span class="mic-orb-icon">🎤</span>

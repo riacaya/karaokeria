@@ -325,11 +325,30 @@
   padding: 18px;
   overflow-y: auto;
 }
-.mic-hint { margin: 0; color: var(--muted); font-size: 13.5px; text-align: center; }
+.mic-status-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+.mic-status-line { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.mic-status-info .chip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 10.5px;
+  letter-spacing: .07em;
+  color: var(--muted);
+}
+.mic-status-info .chip.is-live { color: var(--accent); }
+.mic-hint { margin: 0; color: var(--muted); font-size: 11px; text-align: center; }
 .mic-log {
   margin: 0;
-  min-height: 18px;
-  font-size: 12.5px;
+  min-height: 13px;
+  font-size: 10.5px;
   color: var(--accent);
   text-align: center;
   font-family: ui-monospace, monospace;
