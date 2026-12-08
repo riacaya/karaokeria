@@ -259,12 +259,23 @@
 }
 .master-vertical-controls output { color: var(--accent); font-size: 12px; }
 .vertical-range {
-  writing-mode: vertical-lr;
-  direction: rtl;
-  inline-size: 150px;
-  width: 24px;
+  /* Chrome tidak mendukung drag input range dengan writing-mode secara
+     konsisten. Rotasi mempertahankan range horizontal native + area sentuh. */
+  appearance: none;
+  -webkit-appearance: none;
+  width: 150px;
+  height: 28px;
+  margin: 61px -61px;
+  transform: rotate(-90deg);
+  transform-origin: center;
   accent-color: var(--accent);
+  cursor: ns-resize;
+  touch-action: none;
 }
+.vertical-range::-webkit-slider-runnable-track { height: 7px; border-radius: 999px; background: var(--line); }
+.vertical-range::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; margin-top: -6px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+.vertical-range::-moz-range-track { height: 7px; border-radius: 999px; background: var(--line); }
+.vertical-range::-moz-range-thumb { width: 19px; height: 19px; border: 0; border-radius: 50%; background: var(--accent); }
 .master-rules {
   display: flex;
   flex-direction: column;
