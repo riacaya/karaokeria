@@ -73,6 +73,9 @@
   .guide-card { width: 100vw; height: 100dvh; }
   .mic-panel-grid { padding: 10px; grid-template-columns: minmax(0, 1fr); }
   .mic-panel-master { position: static; }
+  .channel-ctrl label { grid-template-columns: 56px minmax(0, 1fr) 38px; gap: 6px; }
+  .channel-ctrl label > input[type="range"] { min-width: 0; }
+  .channel-ctrl label > output { min-width: 0; text-align: right; }
   .qr-panel-body { padding: 10px; }
   .qr-panel-card .qr-box { width: 190px; height: 190px; }
 
