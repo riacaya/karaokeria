@@ -46,7 +46,12 @@
     for (let ch = 1; ch <= 3; ch++) setStatus(ch, state.micChannels[ch - 1].connected);
     setStatus(4, state.screenMic.on);
     const toggle = $("[data-screen-mic-toggle]");
-    if (toggle) toggle.textContent = state.screenMic.on ? "Matikan" : "Aktifkan";
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", String(state.screenMic.on));
+      const label = state.screenMic.on ? "Nonaktifkan mic layar" : "Aktifkan mic layar";
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+    }
     ensureMasterViz();
   }
 
