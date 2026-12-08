@@ -18,7 +18,8 @@
     fullscreen: $("[data-ctl-fullscreen]"),
     list: $("[data-playlist]"),
     count: $("[data-pl-count]"),
-    frame: $("[data-video-frame]")
+    frame: $("[data-video-frame]"),
+    controls: $(".view-screen .video-controls")
   };
 
   let mode = null;          // 'yt' | 'el'
@@ -84,6 +85,8 @@
     if (f) f.classList.toggle("hidden", mode !== "yt");
     els.video.classList.toggle("hidden", mode !== "el");
     els.empty.classList.toggle("hidden", mode !== null);
+    // YouTube punya kontrol bawaan — sembunyikan bar kontrol kita
+    if (els.controls) els.controls.classList.toggle("hidden", mode === "yt");
   }
 
   function syncToggle() {
@@ -303,10 +306,29 @@
     els.vol.addEventListener("input", () => setVolume(+els.vol.value));
 
     els.fullscreen.addEventListener("click", () => {
-      const el = els.frame;
+      // fullscreen .stage (video + bar kontrol) supaya kontrol ikut tampil
+      const el = document.querySelector(".view-screen .stage") || els.frame;
       if (document.fullscreenElement) document.exitFullscreen();
       else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
       else if (els.video.webkitEnterFullscreen) els.video.webkitEnterFullscreen();
+    });
+
+    /* ── Fullscreen non-YouTube: kontrol muncul saat kursor bergerak, lalu hilang ── */
+    let ctrTimer = 0;
+    const autoShowControls = () => {
+      if (!els.controls || !document.fullscreenElement || mode === "yt") return;
+      els.controls.classList.remove("is-auto-hidden");
+      clearTimeout(ctrTimer);
+      ctrTimer = setTimeout(() => {
+        if (document.fullscreenElement && mode !== "yt") els.controls.classList.add("is-auto-hidden");
+      }, 2600);
+    };
+    document.addEventListener("mousemove", autoShowControls);
+    document.addEventListener("fullscreenchange", () => {
+      if (!els.controls) return;
+      clearTimeout(ctrTimer);
+      if (document.fullscreenElement && mode !== "yt") els.controls.classList.add("is-auto-hidden");
+      else els.controls.classList.remove("is-auto-hidden");
     });
 
     els.list.addEventListener("click", (e) => {

@@ -98,7 +98,7 @@
   width: 64px; height: 64px;
   display: grid; place-items: center;
   font-size: 30px;
-  border-radius: 20px;
+  border-radius: 50%;
   background: var(--accent-soft);
   border: 1px solid var(--accent);
 }
@@ -115,10 +115,10 @@
   border-radius: var(--radius);
   animation: pop-in .18s ease;
 }
-/* dua kolom seperti halaman layar: kiri MIC 1-3, kanan MASTER */
+/* dua kolom seperti halaman layar: kiri MIC 1-3, kanan MASTER — lebar sama */
 .mic-panel-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   padding: 14px;
   overflow-y: auto;
