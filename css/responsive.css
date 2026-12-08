@@ -51,10 +51,9 @@
   .side-bar { padding: 9px; }
   .side-bar > .search-tool { display: none; }
   .playlist { gap: 10px; padding: 2px 0 6px; }
-  .pl-item { position: relative; gap: 10px; min-height: 82px; padding: 0; overflow: hidden; }
+  .pl-item { gap: 10px; min-height: 82px; padding: 0; overflow: hidden; }
   .pl-thumb:not([hidden]) { width: 128px; height: 72px; }
-  .pl-index { position: absolute; left: 4px; top: 4px; z-index: 1; width: auto; min-width: 19px; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.72); color: #fff; font-size: 10px; text-align: center; }
-  .pl-item.is-current .pl-index { color: #fff; background: var(--accent-deep); }
+  .pl-index { left: 4px; top: 4px; }
   .pl-info { padding: 8px 0; }
   .pl-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
   .pl-sub { margin-top: 4px; }
