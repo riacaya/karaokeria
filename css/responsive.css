@@ -7,7 +7,7 @@
   .video-frame { width: 100%; }
   .side-bar { min-height: 220px; }
   .search-results { max-height: 180px; }
-  .header-brand b { display: none; }
+  .header-brand b { display: inline; font-size: 13px; }
 }
 
 @media (max-width: 640px) {
@@ -17,6 +17,10 @@
   .role-brand h1 { font-size: 25px; }
 
   .app-header { padding: 8px 10px; gap: 7px; }
+  .app-header .icon-btn { width: 34px; height: 34px; font-size: 16px; }
+  .header-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+  .header-brand b { font-size: 12px; }
+  .view-screen .header-meta { display: none; }
   .header-meta { gap: 4px; }
   .chip { padding: 3px 7px; font-size: 11px; }
   .chip-code { display: none; }
