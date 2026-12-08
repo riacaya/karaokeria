@@ -72,15 +72,15 @@
 
   /* ══════════ Halaman mic ══════════ */
   function syncMicOrb() {
-    const orb = $("[data-mic-toggle]");
+    const orbs = $$("[data-mic-toggle]");
     const stateEl = $("[data-mic-orb-state]");
     const hint = $("[data-mic-hint]");
     const live = state.mic.on && !state.mic.mute;
-    if (orb) {
+    orbs.forEach((orb) => {
       orb.classList.toggle("is-live", live);
       orb.setAttribute("aria-pressed", String(live));
       orb.setAttribute("aria-label", live ? "Bisukan mic" : "Aktifkan mic");
-    }
+    });
     if (stateEl) stateEl.textContent = live ? "MIC ON" : "MIC OFF";
     if (hint) hint.classList.toggle("hidden", state.mic.on);
     const level = $("[data-mic-level]");
@@ -568,11 +568,13 @@
     bindMicSheet();
 
     // halaman mic
-    $("[data-mic-toggle]").addEventListener("click", toggleMic);
-    $("[data-mic-connect]").addEventListener("click", () => {
-      // Satu titik masuk untuk memasukkan kode, menyambung ulang, atau scan QR.
-      openOverlay("mic-sheet");
+    $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", toggleMic));
+    $("[data-mic-reconnect]").addEventListener("click", () => {
+      if (state.mic.on) window.RK.peer.reconnectMic();
+      else if (state.mic.code) activateMic(state.mic.code, state.mic.channel || 1);
+      else openOverlay("mic-sheet");
     });
+    $("[data-room-scan]").addEventListener("click", startScan);
 
     i18n.onLangChange(() => {
       window.RK.playlist.render();

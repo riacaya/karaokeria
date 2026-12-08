@@ -387,7 +387,7 @@
 }
 .mic-level.is-paused span { opacity: .3; }
 
-.mic-bottom { display: flex; justify-content: center; }
+.mic-bottom { display: flex; gap: 18px; justify-content: center; }
 .mic-connect-action {
   width: 48px;
   height: 48px;
@@ -401,3 +401,4 @@
 }
 .mic-connect-action:hover { transform: scale(1.06); border-color: var(--accent); background: var(--accent-soft); }
 .mic-connect-action:active { transform: scale(.96); }
+.mic-action-toggle.is-live { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }
