@@ -110,6 +110,16 @@ body {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+.view-screen .header-meta .chip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .05em;
+}
 .icon-btn {
   display: inline-grid;
   place-items: center;

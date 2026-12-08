@@ -21,15 +21,32 @@
   .header-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
   .header-brand b { font-size: 12px; }
   .view-screen .header-meta { display: none; }
+  .view-screen .header-brand { margin-right: auto; }
   .header-meta { gap: 4px; }
   .chip { padding: 3px 7px; font-size: 11px; }
   .chip-code { display: none; }
 
   .screen-grid { padding: 8px; gap: 8px; }
   .video-frame { border-radius: var(--radius-sm); }
-  .video-controls { gap: 6px; padding: 8px; }
-  .ctrl-vol { display: none; }
-  .time-label { font-size: 11px; }
+  .view-screen .video-controls {
+    display: grid;
+    grid-template-columns: 34px 38px 34px minmax(48px, 1fr) 58px 34px;
+    grid-template-areas:
+      "seek seek seek seek seek seek"
+      "prev play next time volume full";
+    gap: 7px 5px;
+    padding: 8px;
+  }
+  .video-controls [data-ctl-prev] { grid-area: prev; }
+  .video-controls [data-ctl-toggle] { grid-area: play; }
+  .video-controls [data-ctl-next] { grid-area: next; }
+  .video-controls .time-label { grid-area: time; align-self: center; font-size: 10px; }
+  .video-controls .seek-range { grid-area: seek; width: 100%; min-width: 0; }
+  .video-controls .ctrl-vol { grid-area: volume; display: flex; gap: 3px; font-size: 11px; }
+  .video-controls .vol-range { width: 42px; }
+  .video-controls [data-ctl-fullscreen] { grid-area: full; }
+  .video-controls .ctrl-btn { width: 34px; height: 34px; }
+  .video-controls .ctrl-main { width: 38px; height: 38px; }
   .side-bar { padding: 9px; }
 
   .overlay { position: fixed; }

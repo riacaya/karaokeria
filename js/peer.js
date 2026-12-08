@@ -33,7 +33,8 @@
 
   function updateScreenChips() {
     setChip("[data-room-code]", state.roomCode || "------");
-    setChip("[data-conn-path]", state.connPath || "—");
+    const path = (state.connPath && state.connPath !== "—") ? state.connPath : "Belum terhubung";
+    setChip("[data-conn-path]", path);
     setChip("[data-mic-count]", connectedCount() + "/3 mic");
     const panelCount = $("[data-panel-mic-count]");
     if (panelCount) panelCount.textContent = connectedCount() + "/3";
@@ -242,7 +243,7 @@
 
     peer.on("open", () => {
       idRetries = 0;
-      state.connPath = state.connMode === "lan" ? "LAN" : "—";
+      state.connPath = state.connMode === "lan" ? "LAN" : "Belum terhubung";
       updateScreenChips();
       if (window.RK.micPanel) window.RK.micPanel.renderQr();
     });
