@@ -388,24 +388,30 @@
 .mic-level {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: min(430px, 92%);
-  height: 74px;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  justify-content: space-between;
+  gap: 0;
+  width: min(320px, 92%);
+  height: clamp(64px, 12vh, 96px);
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .mic-level span {
-  flex: 1;
+  flex: 0 0 1px;
+  width: 1px;
+  min-width: 1px;
+  max-width: 1px;
   height: 8%;
-  min-height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--eq-top), var(--eq-bottom));
-  transition: height .06s linear;
+  min-height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent 0%, var(--accent) 50%, transparent 100%);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+  opacity: .7;
+  transition: height .055s linear, opacity .2s ease;
+  will-change: height;
 }
-.mic-level.is-paused span { opacity: .3; }
+.mic-level.is-paused span { height: 8% !important; opacity: .25; }
 
 .mic-bottom { display: flex; gap: 18px; justify-content: center; }
 .mic-connect-action {

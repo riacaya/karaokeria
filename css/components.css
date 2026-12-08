@@ -212,23 +212,30 @@
   grid-area: eq;
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  justify-content: space-between;
+  gap: 0;
   height: 100%;
   min-height: 46px;
-  padding: 4px 6px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  padding: 2px 3px;
+  border-radius: 0;
+  background: transparent;
   overflow: hidden;
 }
 .channel-eq span {
-  flex: 1;
+  flex: 0 0 1px;
+  width: 1px;
+  min-width: 1px;
+  max-width: 1px;
   height: 6%;
-  min-height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--eq-top), var(--eq-bottom));
-  transition: height .07s linear;
+  min-height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent 0%, var(--accent) 50%, transparent 100%);
+  box-shadow: 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  opacity: .7;
+  transition: height .055s linear, opacity .2s ease;
+  will-change: height;
 }
-.channel-card.is-idle .channel-eq span { opacity: .35; }
+.channel-card.is-idle .channel-eq span { height: 6% !important; opacity: .25; }
 
 .channel-ctrl { grid-area: ctrl; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
 .channel-ctrl label {
