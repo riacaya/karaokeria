@@ -1,7 +1,7 @@
 /* ═══════════════ audio.js — mixer 3 mic (layar) + rantai FX mic ═══════════════ */
 (function () {
   "use strict";
-  const state = window.RK.state;
+  const { state, toast } = window.RK;
   const AC = window.AudioContext || window.webkitAudioContext;
 
   /* ══════════ Visualizer umum ══════════ */
@@ -207,6 +207,13 @@
   async function startMic() {
     if (mic) return mic;
     const m = state.mic;
+    try {
+      const permission = await navigator.permissions.query({ name: "microphone" });
+      if (permission.state === "denied") throw new DOMException("Izin mikrofon diblokir", "NotAllowedError");
+      if (permission.state === "prompt") toast("Izinkan mikrofon pada notifikasi browser untuk menyalakan mic.", false, 7000);
+    } catch (e) {
+      if (e && e.name === "NotAllowedError") throw e;
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
       video: false,
       audio: { autoGainControl: m.agc, echoCancellation: false, noiseSuppression: true }
@@ -250,6 +257,7 @@
     if (track) track.enabled = !m.mute;
 
     mic = { ac, stream, track, src, gain, limiter, analyser, dest, delay, fb, echoWet, reverb, reverbWet };
+    toast("Izin mikrofon diberikan.");
     return mic;
   }
 

@@ -15,6 +15,7 @@
     masterFx: "rk-master-fx",
     playlist: "rk-playlist"
   };
+  const APP_VERSION = "2026.12.08.4";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
@@ -141,14 +142,14 @@
 
   /* ── utilitas ── */
   let toastTimer = null;
-  function toast(msg, isError) {
+  function toast(msg, isError, duration) {
     const el = $("[data-toast]");
     if (!el) return;
     el.textContent = msg;
     el.classList.toggle("is-error", !!isError);
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), duration || 3200);
   }
 
   function fmtTime(sec) {
@@ -164,13 +165,13 @@
   function publicBase() {
     const host = location.hostname;
     if (host === "appassets.androidplatform.net" || host === "app.local" || location.protocol === "file:") {
-      return "https://riacaya.github.io/Ria-Karaoke/";
+      return "https://riacaya.github.io/karaokeria/";
     }
     return location.origin + location.pathname;
   }
 
   window.RK = {
-    $, $$, KEYS, ROOM_ALPHABET, SCREEN_PEER_PREFIX,
+    $, $$, KEYS, APP_VERSION, ROOM_ALPHABET, SCREEN_PEER_PREFIX,
     state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
     toast, fmtTime, publicBase

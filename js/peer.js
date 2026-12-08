@@ -45,6 +45,12 @@
     if (conn) conn.classList.toggle("is-live", state.mic.on);
   }
   function logMic(msg) { setChip("[data-mic-log]", msg || ""); }
+  function micAccessMessage(err) {
+    if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) return "Izin mikrofon diblokir. Aktifkan di pengaturan browser.";
+    if (err && err.name === "NotFoundError") return "Mikrofon tidak ditemukan.";
+    if (err && err.name === "NotReadableError") return "Mikrofon sedang dipakai aplikasi lain.";
+    return "Mikrofon tidak dapat diakses.";
+  }
 
   /* ══════════ Deteksi jalur koneksi (WebRTC vs TURN) ══════════ */
   function detectPath(pc) {
@@ -148,6 +154,9 @@
     // listener dipasang sesudahnya, kanal data tetap tampak tersambung tetapi
     // audio tidak pernah masuk ke mixer layar.
     call.on("stream", (stream) => markConnected(ch, stream, call));
+    call.on("iceStateChanged", (ice) => {
+      if (ice === "failed") toast("Koneksi audio gagal (ICE). Gunakan mode Auto dan jaringan Internet yang stabil.", true, 8000);
+    });
     call.on("close", () => markDisconnected(ch, true));
     call.on("error", () => markDisconnected(ch, true));
     // Layar hanya menerima suara. Menjawab tanpa stream balasan menghindari
@@ -291,8 +300,9 @@
     try {
       await A.startMic();
     } catch (e) {
-      toast("Akses mikrofon ditolak", true);
-      logMic("Akses mikrofon ditolak");
+      const message = micAccessMessage(e);
+      toast(message, true, 8000);
+      logMic(message);
       state.mic.on = false;
       updateMicChips();
       return false;
@@ -333,6 +343,9 @@
       const call = peer.call(screenId, A.micStream(), { metadata: { type: "mic", ch: ch2 } });
       state.micCall = call;
       if (call) {
+        call.on("iceStateChanged", (ice) => {
+          if (ice === "failed") logMic("Koneksi audio gagal (ICE). Coba jaringan Internet / mode Auto.");
+        });
         call.on("stream", () => {
           micRetries = 0;
           logMic(i18n.t("micConnectedTo"));

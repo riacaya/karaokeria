@@ -1,10 +1,22 @@
 /* ═══════════════ main.js — boot & deep-link QR ═══════════════ */
 (function () {
   "use strict";
-  const { state, $, loadPrefs, applyTheme, syncSeg, i18n, ensureRoomCode, normalizeRoomCode, toast } = window.RK;
+  const { state, $, loadPrefs, applyTheme, syncSeg, i18n, ensureRoomCode, normalizeRoomCode, toast, APP_VERSION } = window.RK;
 
   function resumeAudio() {
     try { window.RK.audio.resumeAll(); } catch (_) {}
+  }
+
+  async function checkForUpdate() {
+    try {
+      const url = new URL("version.json", location.href);
+      url.searchParams.set("t", Date.now());
+      const res = await fetch(url.href, { cache: "no-store" });
+      const info = await res.json();
+      if (info && info.version && info.version !== APP_VERSION) {
+        toast("Pembaruan tersedia. Tutup lalu buka ulang aplikasi / refresh halaman.", true, 12000);
+      }
+    } catch (_) {}
   }
 
   function handleDeepLink() {
@@ -47,6 +59,8 @@
 
     document.addEventListener("pointerdown", resumeAudio, { passive: true });
     document.addEventListener("keydown", resumeAudio, { once: true });
+    setTimeout(checkForUpdate, 1200);
+    setInterval(checkForUpdate, 60000);
 
     handleDeepLink();
   }
