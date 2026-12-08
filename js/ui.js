@@ -217,94 +217,28 @@
   }
 
   /* ══════════ Search YouTube ══════════ */
-  let lastResults = [];
-
   async function runSearch() {
     const input = $("[data-yt-input]");
     const btn = $("[data-yt-search]");
-    const box = $("[data-search-results]");
     const q = input.value.trim();
     if (!q) return;
     btn.classList.add("is-busy");
-    box.classList.remove("hidden");
-    box.innerHTML = '<div class="search-status">' + t("searching") + "</div>";
     try {
       const items = await window.RK.youtube.searchYouTube(q, { limit: 15 });
-      lastResults = items;
-      renderResults(items);
+      window.RK.playlist.replace(items);
     } catch (e) {
-      box.innerHTML =
-        '<div class="search-status">' + (e.message === "no-results" ? t("noResults") : t("searchError")) + "</div>";
+      window.RK.playlist.replace([]);
+      toast(e.message === "no-results" ? t("noResults") : t("searchError"), true);
     } finally {
       btn.classList.remove("is-busy");
     }
   }
 
-  function renderResults(items) {
-    const box = $("[data-search-results]");
-    box.innerHTML = "";
-    if (!items.length) {
-      box.innerHTML = '<div class="search-status">' + t("noResults") + "</div>";
-      return;
-    }
-    items.forEach((it) => {
-      const row = document.createElement("button");
-      row.type = "button";
-      row.className = "result-item";
-      row.dataset.videoId = it.videoId;
-
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.alt = "";
-      if (it.image) img.src = it.image;
-      row.appendChild(img);
-
-      const meta = document.createElement("span");
-      meta.className = "result-meta";
-      const title = document.createElement("span");
-      title.className = "result-title";
-      title.textContent = it.title;
-      const sub = document.createElement("span");
-      sub.className = "result-sub";
-      sub.textContent = (it.uploader || "") + (it.duration ? " · " + window.RK.fmtTime(it.duration) : "");
-      meta.appendChild(title);
-      meta.appendChild(sub);
-      row.appendChild(meta);
-
-      const add = document.createElement("span");
-      add.className = "result-add";
-      add.textContent = "＋";
-      add.title = "Tambah ke daftar putar";
-      row.appendChild(add);
-
-      box.appendChild(row);
-    });
-  }
-
   function bindSearch() {
     const input = $("[data-yt-input]");
     const btn = $("[data-yt-search]");
-    const box = $("[data-search-results]");
     btn.addEventListener("click", runSearch);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
-
-    box.addEventListener("click", (e) => {
-      const row = e.target.closest(".result-item");
-      if (!row) return;
-      const found = lastResults.find((x) => x.videoId === row.dataset.videoId);
-      if (!found) return;
-      const isAdd = !!e.target.closest(".result-add");
-      const pl = window.RK.playlist;
-      const idx = state.playlist.findIndex((x) => x.videoId === found.videoId);
-      if (isAdd) {
-        if (idx >= 0) { toast(t("added")); return; }
-        pl.add([found], false);
-        toast(t("added"));
-      } else {
-        if (idx >= 0) pl.playIndex(idx);
-        else { pl.add([found], false); pl.playIndex(state.playlist.length - 1); }
-      }
-    });
   }
 
   /* ══════════ Buka file / URL ══════════ */

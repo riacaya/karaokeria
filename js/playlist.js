@@ -151,6 +151,17 @@
     if (autoPlay && state.currentIndex < 0) playIndex(firstNew);
   }
 
+  // Hasil pencarian menggantikan daftar yang terlihat supaya hanya ada satu daftar lagu.
+  function replace(items) {
+    const active = state.playlist[state.currentIndex];
+    state.playlist = Array.isArray(items) ? items.slice() : [];
+    state.currentIndex = active
+      ? state.playlist.findIndex((it) => (it.videoId && it.videoId === active.videoId) || (it.url && it.url === active.url))
+      : -1;
+    render();
+    save();
+  }
+
   function removeAt(i) {
     if (i < 0 || i >= state.playlist.length) return;
     const wasCurrent = i === state.currentIndex;
@@ -361,7 +372,7 @@
   }
 
   window.RK.playlist = {
-    add, removeAt, clearAll, render, playIndex, toggle, goNext, goPrev, stop,
+    add, replace, removeAt, clearAll, render, playIndex, toggle, goNext, goPrev, stop,
     bindControls, loadSaved, setVolume
   };
 })();

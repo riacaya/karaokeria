@@ -134,6 +134,7 @@
 }
 /* Panel QR: 3 tab, satu QR besar per tab — panel dibuat sempit */
 .qr-panel-card { width: min(430px, 96vw); }
+.qr-panel-overlay { align-items: center; justify-content: center; }
 .qr-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

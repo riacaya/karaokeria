@@ -251,8 +251,7 @@
   gap: 8px;
   font-size: 13.5px;
   color: var(--muted);
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
+  padding-top: 0;
 }
 .side-head-actions { display: flex; align-items: center; gap: 8px; }
 .pl-count {
