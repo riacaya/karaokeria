@@ -285,7 +285,6 @@
   function resumeAll() {
     try { if (mixer && mixer.ac.state === "suspended") mixer.ac.resume().catch(() => {}); } catch (_) {}
     try { if (mic && mic.ac.state === "suspended") mic.ac.resume().catch(() => {}); } catch (_) {}
-    try { if (silent && silent.ac.state === "suspended") silent.ac.resume().catch(() => {}); } catch (_) {}
   }
 
   window.RK.audio = {

@@ -159,10 +159,14 @@
       if (free < 0) { try { call.close(); } catch (_) {} toast(i18n.t("micSlotFull"), true); return; }
       ch = free + 1;
     }
-    call.answer(silentStream());
+    // Daftarkan semua event sebelum menjawab panggilan. Pada perangkat yang
+    // terhubung cepat, event "stream" bisa datang tepat setelah answer(); bila
+    // listener dipasang sesudahnya, kanal data tetap tampak tersambung tetapi
+    // audio tidak pernah masuk ke mixer layar.
     call.on("stream", (stream) => markConnected(ch, stream, call));
     call.on("close", () => markDisconnected(ch, true));
     call.on("error", () => markDisconnected(ch, true));
+    call.answer(silentStream());
   }
 
   function onScreenConn(conn) {
