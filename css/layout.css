@@ -85,7 +85,10 @@
 }
 @supports (container-type: size) {
   .stage-frame { container-type: size; }
-  .video-frame { width: min(100%, calc(100cqh * 16 / 9)); }
+  .video-frame {
+    width: min(100%, calc(100cqh * 16 / 9));
+    max-height: 100%;
+  }
 }
 .yt-frame, .media-video {
   position: absolute;

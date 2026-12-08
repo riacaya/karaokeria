@@ -110,7 +110,17 @@ body {
   font-size: 11px;
   letter-spacing: .03em;
 }
-.header-search { width: min(360px, 32vw); margin-left: auto; }
+.header-search { position: relative; width: min(360px, 32vw); margin-left: auto; display: block; }
+.header-search input { width: 100%; padding-right: 44px; }
+.header-search .search-go {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+}
 .view-screen [data-search-panel-open] { display: none; }
 .icon-btn {
   display: inline-grid;
