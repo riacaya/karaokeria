@@ -126,6 +126,7 @@
         return (
           '<li class="pl-item' + (i === state.currentIndex ? " is-current" : "") + '" data-index="' + i + '">' +
           '<span class="pl-index">' + (i + 1) + "</span>" +
+          '<img class="pl-thumb" alt="" loading="lazy">' +
           '<span class="pl-info"><span class="pl-title"></span><span class="pl-sub"></span></span>' +
           (dur ? '<span class="pl-sub">' + dur + "</span>" : "") +
           '<button class="pl-del" data-del="' + i + '" type="button" title="Hapus">✕</button>' +
@@ -138,6 +139,9 @@
       const it = state.playlist[i];
       li.querySelector(".pl-title").textContent = it.title || "-";
       li.querySelector(".pl-sub").textContent = it.uploader || (it.type === "file" ? "File lokal" : "");
+      const thumb = li.querySelector(".pl-thumb");
+      if (it.type === "yt") thumb.src = it.image || "https://i.ytimg.com/vi/" + it.videoId + "/mqdefault.jpg";
+      else thumb.hidden = true;
     });
   }
 
@@ -300,6 +304,12 @@
     els.toggle.addEventListener("click", toggle);
     els.next.addEventListener("click", () => goNext(false));
     els.prev.addEventListener("click", goPrev);
+    const clear = $("[data-pl-clear]");
+    if (clear) clear.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      clearAll();
+    });
 
     els.seek.addEventListener("pointerdown", () => { scrubbing = true; });
     els.seek.addEventListener("input", () => {

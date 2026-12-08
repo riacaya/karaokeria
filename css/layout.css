@@ -290,6 +290,7 @@
 .pl-item.is-current { border-color: var(--accent); background: var(--accent-soft); }
 .pl-index { color: var(--muted); font-size: 12px; width: 18px; text-align: right; flex: none; }
 .pl-item.is-current .pl-index { color: var(--accent); }
+.pl-thumb { display: none; }
 .pl-info { min-width: 0; flex: 1; }
 .pl-title {
   display: block;
