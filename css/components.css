@@ -75,6 +75,14 @@
   padding: 9px 0;
 }
 .seg-row .seg { flex: 1; }
+.seg-row.connection-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.seg-row.connection-row .seg-label { flex: none; min-width: 0; }
+.seg-row.connection-row .seg { width: 100%; }
 .seg-label { flex: 1; min-width: 130px; font-size: 14px; }
 .seg-row input[type="range"] { flex: 1; min-width: 120px; }
 .seg-row output { min-width: 46px; text-align: right; font-size: 13px; color: var(--accent); }

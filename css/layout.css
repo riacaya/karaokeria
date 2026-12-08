@@ -333,7 +333,7 @@
   max-width: 100%;
 }
 .view-mic .mic-settings-button { margin-left: auto; }
-.mic-status-line { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; line-height: 1.2; }
+.mic-status-line { display: flex; align-items: center; justify-content: center; line-height: 1.2; }
 .mic-status-info .chip {
   min-height: 0;
   padding: 0;
