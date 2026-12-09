@@ -257,6 +257,9 @@
     });
     attachChannel(4, stream);
     c.isLocal = true;
+    setChannelVolume(4, state.screenMic.volume ?? 100);
+    setChannelEcho(4, state.screenMic.echo || 0);
+    setChannelReverb(4, state.screenMic.reverb || 0);
     stream.getAudioTracks().forEach((track) => track.addEventListener("ended", () => stopScreenMic()));
     return true;
   }

@@ -18,8 +18,8 @@ android {
         applicationId = "com.riacaya.karaoke"
         minSdk = 26
         targetSdk = 35
-        versionCode = 36
-        versionName = "2026.12.09.36"
+        versionCode = 37
+        versionName = "2026.12.09.37"
     }
 
     signingConfigs {
