@@ -32,6 +32,16 @@
   font-size: 15px;
 }
 .overlay-head > b { grid-column: 2; min-width: 0; text-align: center; }
+/* ikon panel tetap menempel di kiri, judul tetap di tengah */
+.overlay-ico {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+}
 .overlay-head > .icon-btn,
 .overlay-head > .overlay-head-actions { grid-column: 3; justify-self: end; }
 .overlay-head-actions { display: flex; align-items: center; gap: 8px; }

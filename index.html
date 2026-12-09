@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261209-22">
-<link rel="stylesheet" href="css/layout.css?v=20261209-22">
-<link rel="stylesheet" href="css/components.css?v=20261209-22">
-<link rel="stylesheet" href="css/responsive.css?v=20261209-22">
+<link rel="stylesheet" href="css/base.css?v=20261209-23">
+<link rel="stylesheet" href="css/layout.css?v=20261209-23">
+<link rel="stylesheet" href="css/components.css?v=20261209-23">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-23">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -150,7 +150,7 @@
   <div class="overlay drawer-right hidden" id="menu-overlay" aria-hidden="true">
     <div class="overlay-card menu-card">
       <div class="overlay-head">
-        <b>☰ <span data-i18n="menu">Menu</span></b>
+        <span class="overlay-ico" aria-hidden="true">☰</span><b><span data-i18n="menu">Menu</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button>
       </div>
       <div class="overlay-body">
@@ -175,7 +175,7 @@
   <div class="overlay hidden" id="mic-panel-overlay" aria-hidden="true">
     <div class="overlay-card mic-panel-card">
       <div class="overlay-head">
-        <b>🎚 <span data-i18n="micPanel">Panel Mic</span></b>
+        <span class="overlay-ico" aria-hidden="true">🎚</span><b><span data-i18n="micPanel">Panel Mic</span></b>
         <div class="overlay-head-actions">
           <span class="chip" data-panel-mic-count>0/3</span>
           <button class="icon-btn" data-overlay-close type="button">✕</button>
@@ -247,7 +247,7 @@
   <div class="overlay hidden qr-panel-overlay" id="qr-panel-overlay" aria-hidden="true">
     <div class="overlay-card mic-panel-card qr-panel-card">
       <div class="overlay-head">
-        <b>▦ <span data-i18n="qrPanel">Panel QR</span></b>
+        <span class="overlay-ico" aria-hidden="true">▦</span><b><span data-i18n="qrPanel">Panel QR</span></b>
         <div class="overlay-head-actions">
           <span class="chip" data-panel-mic-count>0/3</span>
           <button class="icon-btn" data-overlay-close type="button">✕</button>
@@ -290,7 +290,7 @@
   <!-- ══════════════ PANEL: CARI LAGU ══════════════ -->
   <div class="overlay hidden" id="search-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card search-card">
-      <div class="overlay-head"><b>🔍 Cari Lagu</b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🔍</span><b>Cari Lagu</b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint">Hasil pencarian akan mengisi daftar putar.</p>
@@ -305,7 +305,7 @@
   <!-- ══════════════ SHEET: BUKA URL ══════════════ -->
   <div class="overlay hidden" id="url-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card">
-      <div class="overlay-head"><b>🔗 <span data-i18n="openUrl">Buka URL</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🔗</span><b><span data-i18n="openUrl">Buka URL</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint" data-i18n="urlHint">Tempel tautan YouTube atau URL media, lalu Enter.</p>
@@ -321,7 +321,7 @@
   <!-- ══════════════ SHEET: PANDUAN ══════════════ -->
   <div class="overlay hidden" id="guide-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card guide-card">
-      <div class="overlay-head"><b>📖 <span data-i18n="guide">Panduan</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">📖</span><b><span data-i18n="guide">Panduan</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <iframe class="guide-frame" data-guide-frame src="about:blank" title="Panduan"></iframe>
     </div>
@@ -330,7 +330,7 @@
   <!-- ══════════════ SHEET: ABOUT ══════════════ -->
   <div class="overlay hidden" id="about-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card">
-      <div class="overlay-head"><b>ℹ️ About</b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">ℹ️</span><b>About</b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body about-body">
         <div class="about-logo">🎤</div>
@@ -345,7 +345,7 @@
   <!-- ══════════════ SHEET: TEMA ══════════════ -->
   <div class="overlay hidden" id="theme-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card settings-card">
-      <div class="overlay-head"><b>🎨 <span data-i18n="theme">Tema</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🎨</span><b><span data-i18n="theme">Tema</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint" data-i18n="themeHint">Pilih warna tampilan aplikasi.</p>
@@ -361,7 +361,7 @@
   <!-- ══════════════ SHEET: BAHASA ══════════════ -->
   <div class="overlay hidden" id="lang-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card settings-card">
-      <div class="overlay-head"><b>🌐 <span data-i18n="language">Bahasa</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🌐</span><b><span data-i18n="language">Bahasa</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint" data-i18n="langHint">Pilih bahasa antarmuka.</p>
@@ -376,7 +376,7 @@
   <!-- ══════════════ SHEET: JENIS KONEKSI ══════════════ -->
   <div class="overlay hidden" id="conn-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card settings-card">
-      <div class="overlay-head"><b>📶 <span data-i18n="connType">Jenis Koneksi</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">📶</span><b><span data-i18n="connType">Jenis Koneksi</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint" data-i18n="connHint">Otomatis memilih jalur tercepat. LAN hanya tersedia di aplikasi.</p>
@@ -392,7 +392,7 @@
   <!-- ══════════════ SHEET: KONEKSI & KODE ROOM (halaman mic) ══════════════ -->
   <div class="overlay hidden" id="mic-room-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card settings-card">
-      <div class="overlay-head"><b>🌐 <span data-i18n="micRoom">Koneksi &amp; Kode Room</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🌐</span><b><span data-i18n="micRoom">Koneksi &amp; Kode Room</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint" data-i18n="micRoomHint">Pilih jenis koneksi, lalu masukkan kode room dari layar.</p>
@@ -416,7 +416,7 @@
   <!-- ══════════════ SHEET: VOLUME & EFEK (halaman mic) ══════════════ -->
   <div class="overlay hidden" id="mic-fx-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card settings-card">
-      <div class="overlay-head"><b>🎚 <span data-i18n="micFx">Volume &amp; Efek</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🎚</span><b><span data-i18n="micFx">Volume &amp; Efek</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <p class="sheet-hint" data-i18n="micFxHint">Atur volume dan efek suara mikrofon.</p>
@@ -440,7 +440,7 @@
   <!-- ══════════════ SHEET: PENGATURAN MIC (halaman mic) ══════════════ -->
   <div class="overlay drawer-right hidden" id="mic-sheet" aria-hidden="true">
     <div class="overlay-card menu-card">
-      <div class="overlay-head"><b>⚙ <span data-i18n="micSettings">Pengaturan Mic</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">⚙</span><b><span data-i18n="micSettings">Pengaturan Mic</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
         <button class="menu-item" data-menu="home" type="button"><span class="menu-ico">⌂</span><span>Beranda</span></button>
@@ -457,7 +457,7 @@
   <!-- ══════════════ OVERLAY: SCAN QR ══════════════ -->
   <div class="overlay scan-overlay hidden" id="scan-overlay" aria-hidden="true">
     <div class="overlay-card scan-card">
-      <div class="overlay-head"><b>▦ <span data-i18n="scanQr">Scan QR</span></b>
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">▦</span><b><span data-i18n="scanQr">Scan QR</span></b>
         <button class="icon-btn" data-scan-close type="button">✕</button></div>
       <video class="scan-video" data-scan-video playsinline muted></video>
       <p class="scan-hint" data-i18n="scanHint">Arahkan kamera ke QR MIC di layar</p>
@@ -470,17 +470,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261209-22"></script>
-<script src="scripts/vendor/qrcode.js?v=20261209-22"></script>
-<script src="scripts/vendor/jsqr.js?v=20261209-22"></script>
-<script src="js/state.js?v=20261209-22"></script>
-<script src="js/i18n.js?v=20261209-22"></script>
-<script src="js/youtube.js?v=20261209-22"></script>
-<script src="js/audio.js?v=20261209-22"></script>
-<script src="js/playlist.js?v=20261209-22"></script>
-<script src="js/peer.js?v=20261209-22"></script>
-<script src="js/mic-panel.js?v=20261209-22"></script>
-<script src="js/ui.js?v=20261209-22"></script>
-<script src="js/main.js?v=20261209-22"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261209-23"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-23"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-23"></script>
+<script src="js/state.js?v=20261209-23"></script>
+<script src="js/i18n.js?v=20261209-23"></script>
+<script src="js/youtube.js?v=20261209-23"></script>
+<script src="js/audio.js?v=20261209-23"></script>
+<script src="js/playlist.js?v=20261209-23"></script>
+<script src="js/peer.js?v=20261209-23"></script>
+<script src="js/mic-panel.js?v=20261209-23"></script>
+<script src="js/ui.js?v=20261209-23"></script>
+<script src="js/main.js?v=20261209-23"></script>
 </body>
 </html>
