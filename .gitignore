@@ -12,4 +12,7 @@ android-app/.kotlin/
 android-app/build/
 android-app/app/build/
 android-app/local.properties
+# aset web disalin dari root saat build
+android-app/app/src/main/assets/web/
+windows-app/web/
 secrets/

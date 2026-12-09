@@ -471,7 +471,13 @@
     $$('.seg[data-group="lang"] button').forEach((b) =>
       b.addEventListener("click", () => i18n.setLang(b.dataset.value))
     );
-    const lanAvailable = !!window.RKLAN;
+    const lanAvailable = window.RK.lanAvailable();
+    const lanHostRow = $("[data-lan-host-row]");
+    const lanHostInput = $("[data-lan-host-input]");
+    const syncLanRow = () => {
+      if (lanHostInput && !lanHostInput.value) lanHostInput.value = state.lanHost || window.RK.lanHostDefault() || "";
+      if (lanHostRow) lanHostRow.hidden = !(lanAvailable && state.connMode !== "internet");
+    };
     $$('.seg[data-group="conn"] button, .seg[data-group="conn-mic"] button').forEach((b) => {
       if (b.dataset.value === "lan" && !lanAvailable) {
         b.disabled = true;
@@ -484,8 +490,31 @@
         syncSeg("conn", state.connMode);
         syncSeg("conn-mic", state.connMode);
         updateMenuMeta();
+        syncLanRow();
       });
     });
+    if (lanHostInput) {
+      lanHostInput.value = state.lanHost || window.RK.lanHostDefault() || "";
+      lanHostInput.addEventListener("change", () => {
+        state.lanHost = lanHostInput.value.trim();
+        window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
+      });
+    }
+    const lanConnect = $("[data-lan-connect]");
+    if (lanConnect) lanConnect.addEventListener("click", () => {
+      const host = (lanHostInput ? lanHostInput.value : "").trim() || window.RK.lanHostDefault();
+      state.lanHost = host;
+      window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
+      state.connMode = "lan";
+      window.RK.savePref(window.RK.KEYS.conn, state.connMode);
+      syncSeg("conn", "lan");
+      syncSeg("conn-mic", "lan");
+      updateMenuMeta();
+      syncLanRow();
+      const code = normalizeRoomCode(($("[data-room-input]")?.value || state.mic.code || ""));
+      activateMic(code || state.mic.code || state.roomCode || "", state.mic.channel || 1);
+    });
+    syncLanRow();
 
     updateMenuMeta();
   }

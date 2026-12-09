@@ -1,11 +1,11 @@
-/* ═══════════════ peer.js — koneksi WebRTC (PeerJS): layar ↔ 3 mic ═══════════════ */
+/* ��������������� peer.js - koneksi mic layar: PeerJS (internet) + LAN (RKLAN/WS lokal) ��������������� */
 (function () {
   "use strict";
-  const { state, $, toast, ensureRoomCode, normalizeRoomCode, publicBase, randomCode, savePref, KEYS, i18n } = window.RK;
+  const { state, $, toast, ensureRoomCode, normalizeRoomCode, publicBase, randomCode, savePref, KEYS, i18n, LAN_PORT, lanAvailable, lanHostDefault } = window.RK;
   const A = window.RK.audio;
   const SCREEN_ID = window.RK.SCREEN_PEER_PREFIX;
 
-  /* ── ICE: STun + TURN (dari referensi RiaCast/DPR) ── */
+  /* �� ICE: STUN + TURN (internet) �� */
   const STUN = [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -27,13 +27,14 @@
     };
   }
 
-  /* ══════════ UI chips ══════════ */
+  /* ���������� UI chips ���������� */
   function setChip(sel, text) { const el = $(sel); if (el) el.textContent = text; }
   function connectedCount() { return state.micChannels.filter((c) => c.connected).length; }
 
   function updateScreenChips() {
     setChip("[data-room-code]", state.roomCode || "------");
-    const path = (state.connPath && state.connPath !== "—") ? state.connPath : "Belum terhubung";
+    let path = (state.connPath && state.connPath !== "—" && state.connPath !== "-") ? state.connPath : "Belum terhubung";
+    if (state.lan.ip) path += " · LAN " + state.lan.ip;
     setChip("[data-conn-path]", path);
     setChip("[data-mic-count]", connectedCount() + "/3 mic");
     const panelCount = $("[data-panel-mic-count]");
@@ -43,7 +44,7 @@
     const live = state.mic.on && !state.mic.mute;
     setChip("[data-mic-conn]", live ? i18n.t("micOn") : i18n.t("micOff"));
     const path = state.mic.on
-      ? ((state.connPath && state.connPath !== "—") ? state.connPath : "Menyambungkan…")
+      ? ((state.connPath && state.connPath !== "—" && state.connPath !== "-") ? state.connPath : "Menyambungkan…")
       : "Belum terhubung";
     setChip("[data-mic-path]", path);
     const conn = $("[data-mic-conn]");
@@ -60,7 +61,7 @@
     return "Mikrofon tidak dapat diakses.";
   }
 
-  /* ══════════ Deteksi jalur koneksi (WebRTC vs TURN) ══════════ */
+  /* ���������� Deteksi jalur koneksi ���������� */
   function detectPath(pc) {
     if (!pc || !pc.getStats) return Promise.resolve("WebRTC");
     return pc.getStats().then(
@@ -71,8 +72,7 @@
           if (r.type === "candidate-pair") pairs.push(r);
           if (r.type === "candidate" || r.type === "local-candidate" || r.type === "remote-candidate") cands[r.id] = r;
         });
-        const sel = pairs.find((p) => p.state === "succeeded" && p.nominated) ||
-                    pairs.find((p) => p.state === "succeeded");
+        const sel = pairs.find((p) => p.state === "succeeded" && p.nominated) || pairs.find((p) => p.state === "succeeded");
         if (sel) {
           const lc = cands[sel.localCandidateId];
           const rc = cands[sel.remoteCandidateId];
@@ -84,24 +84,25 @@
     );
   }
 
-  /* ══════════════ SISI LAYAR ══════════════ */
+  /* ���������� Kanal layar ���������� */
   const channels = {
-    1: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null },
-    2: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null },
-    3: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null }
+    1: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null },
+    2: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null },
+    3: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null }
   };
   const connChMap = new Map();
   let pingTimer = null;
 
   function panel() { return window.RK.micPanel; }
 
-  function markConnected(ch, stream, call) {
+  function markConnected(ch, stream, call, transport) {
     const c = channels[ch];
     const m = state.micChannels[ch - 1];
     if (m.connected) return false;
     m.connected = true;
-    c.call = call;
+    c.call = call || null;
     c.lastSeen = Date.now();
+    c.transport = transport || c.transport || "internet";
 
     A.ensureMixer();
     A.attachChannel(ch, stream);
@@ -116,16 +117,18 @@
       if (!playing) toast("Tekan “Aktifkan suara mic” di layar untuk mengeluarkan suara.", true, 10000);
     });
 
-    if (call && call.peerConnection) {
+    const pc = call && call.peerConnection ? call.peerConnection : c.pc;
+    if (pc) {
       clearTimeout(c.pathTimer);
       c.pathTimer = setTimeout(() => {
-        detectPath(call.peerConnection).then((p) => {
-          state.connPath = p;
+        detectPath(pc).then((p) => {
+          state.connPath = c.transport === "lan" ? "LAN" : p;
           updateScreenChips();
           updateMicChips();
         });
-      }, 2500);
+      }, c.transport === "lan" ? 400 : 2500);
     }
+    state.connPath = c.transport === "lan" ? "LAN" : (state.connPath || "WebRTC");
     if (panel()) panel().setStatus(ch, "on");
     updateScreenChips();
     toast("MIC " + ch + " " + i18n.t("connected"));
@@ -135,7 +138,7 @@
   function markDisconnected(ch, notify) {
     const c = channels[ch];
     const m = state.micChannels[ch - 1];
-    if (!m.connected && !c.conn && !c.call) return;
+    if (!m.connected && !c.conn && !c.call && !c.pc && !c.ws) return;
     m.connected = false;
     clearTimeout(c.pathTimer);
     if (c.viz) { c.viz.stop(); c.viz = null; }
@@ -143,37 +146,243 @@
     try { c.call && c.call.close(); } catch (_) {}
     const connRef = c.conn;
     try { connRef && connRef.close(); } catch (_) {}
+    try { c.pc && c.pc.close(); } catch (_) {}
+    try { c.ws && c.ws.close && c.ws.close(); } catch (_) {}
     c.conn = null;
     c.call = null;
+    c.pc = null;
+    c.ws = null;
+    c.transport = null;
     if (connRef) connChMap.delete(connRef);
     if (panel()) panel().setStatus(ch, "off");
     updateScreenChips();
     if (notify) toast("MIC " + ch + " terputus", true);
   }
 
+  /* ���������� LAN bridge / WS ���������� */
+  const lan = {
+    bridge: () => window.RKLAN || null,
+    serverReady: false,
+    sockets: new Set(),
+    nativeServerWs: null,
+    micWs: null,
+    micPc: null,
+    micRole: null,
+    pendingIce: [],
+    fallbackTimer: 0
+  };
+
+  function lanSendObj(wsOrBridge, obj) {
+    const text = JSON.stringify(obj);
+    try {
+      const b = lan.bridge();
+      if (b && b.send) { const r = b.send(text); if (r && typeof r.then === "function") r.catch(() => {}); return true; }
+    } catch (_) {}
+    try {
+      if (wsOrBridge && wsOrBridge.readyState === 1) { wsOrBridge.send(text); return true; }
+    } catch (_) {}
+    return false;
+  }
+
+  function lanBroadcast(obj) {
+    const text = JSON.stringify(obj);
+    const b = lan.bridge();
+    if (b && b.send) { try { const r = b.send(text); if (r && typeof r.then === "function") r.catch(() => {}); } catch (_) {} }
+    lan.sockets.forEach((ws) => { try { if (ws.readyState === 1) ws.send(text); } catch (_) {} });
+  }
+
+  function lanReplyToSender(senderWs, obj) {
+    const text = JSON.stringify(obj);
+    const b = lan.bridge();
+    // bridge mode: hanya satu peer; kirim via bridge
+    if (b && b.send && !senderWs) { try { const r = b.send(text); if (r && typeof r.then === "function") r.catch(() => {}); } catch (_) {} return; }
+    try { if (senderWs && senderWs.readyState === 1) senderWs.send(text); } catch (_) {}
+  }
+
+  async function handleLanOfferAsScreen(msg, senderWs) {
+    const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
+    if (state.micChannels[ch - 1].connected) {
+      const free = state.micChannels.findIndex((x) => !x.connected);
+      if (free < 0) return;
+      msg.ch = free + 1;
+      return handleLanOfferAsScreen(msg, senderWs);
+    }
+    const targetCh = msg.ch;
+    const c = channels[targetCh];
+    try { c.pc && c.pc.close(); } catch (_) {}
+    c.ws = senderWs || null;
+    c.transport = "lan";
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    c.pc = pc;
+    c.lastSeen = Date.now();
+    pc.ontrack = (ev) => {
+      const stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+      markConnected(targetCh, stream, null, "lan");
+    };
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) lanReplyToSender(senderWs, { type: "ice", ch: targetCh, candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
+        markDisconnected(targetCh, true);
+      }
+    };
+    await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    lanReplyToSender(senderWs, { type: "answer", ch: targetCh, sdp: pc.localDescription });
+  }
+
+  async function handleLanAnswerAsMic(msg) {
+    if (!lan.micPc) return;
+    try {
+      await lan.micPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      for (const cand of lan.pendingIce.splice(0)) {
+        try { await lan.micPc.addIceCandidate(cand); } catch (_) {}
+      }
+      state.connPath = "LAN";
+      updateMicChips();
+      logMic(i18n.t("micConnectedTo"));
+    } catch (e) { console.warn("lan answer", e); }
+  }
+
+  async function handleLanIce(msg, asScreenCh) {
+    const cand = msg.candidate;
+    if (!cand) return;
+    if (asScreenCh) {
+      const pc = channels[asScreenCh].pc;
+      if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(cand); } catch (_) {} }
+      return;
+    }
+    if (lan.micPc) {
+      if (lan.micPc.remoteDescription) { try { await lan.micPc.addIceCandidate(cand); } catch (_) {} }
+      else lan.pendingIce.push(cand);
+    }
+  }
+
+  async function handleLanMessage(raw, senderWs) {
+    let msg;
+    try { msg = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (_) { return; }
+    if (!msg || !msg.type) return;
+
+    if (state.role === "screen") {
+      if (msg.type === "hello" && msg.role === "mic") {
+        const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
+        channels[ch].lastSeen = Date.now();
+        channels[ch].ws = senderWs || null;
+        lanReplyToSender(senderWs, { type: "hello-ack", room: state.roomCode || "", ch: ch });
+        updateScreenChips();
+      } else if (msg.type === "offer") {
+        await handleLanOfferAsScreen(msg, senderWs);
+      } else if (msg.type === "ice") {
+        const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
+        await handleLanIce(msg, ch);
+      } else if (msg.type === "pong") {
+        const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
+        channels[ch].lastSeen = Date.now();
+      } else if (msg.type === "bye") {
+        const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
+        markDisconnected(ch, true);
+      }
+    } else if (state.role === "mic") {
+      if (msg.type === "hello-ack") {
+        logMic(i18n.t("micWaitScreen"));
+        // screen siap, kirim offer kalau belum
+        if (!lan.micPc && state.mic.on) startLanOffer();
+      } else if (msg.type === "answer") {
+        await handleLanAnswerAsMic(msg);
+      } else if (msg.type === "ice") {
+        await handleLanIce(msg, 0);
+      } else if (msg.type === "ping") {
+        lanSendObj(lan.micWs, { type: "pong", ch: state.mic.channel || 1 });
+      }
+    }
+  }
+
+  function bindLanEvents() {
+    if (lan._bound) return;
+    lan._bound = true;
+    window.addEventListener("rk-lan-open", (ev) => {
+      const detail = ev.detail || {};
+      if (state.role === "mic") {
+        lanSendObj(null, { type: "hello", role: "mic", ch: state.mic.channel || 1, room: state.mic.code || "" });
+      } else if (state.role === "screen") {
+        // client bridge terhubung ke kita; akan kirim hello
+      }
+    });
+    window.addEventListener("rk-lan-message", (ev) => {
+      const d = ev.detail;
+      const msg = (d && typeof d === "object" && "message" in d) ? d.message : d;
+      handleLanMessage(msg, null);
+    });
+    window.addEventListener("rk-lan-close", () => {
+      if (state.role === "mic" && state.mic.on && state.connMode !== "internet") {
+        logMic(i18n.t("disconnected"));
+        scheduleMicRetry();
+      }
+    });
+  }
+
+  async function startLanServer() {
+    const b = lan.bridge();
+    if (!b || lan.serverReady) return lan.serverReady;
+    try {
+      const raw = await Promise.resolve(b.startServer());
+      const info = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (info && (info.ok === true || info.port)) {
+        state.lan.ip = info.ip || "";
+        state.lan.port = info.port || LAN_PORT;
+        lan.serverReady = true;
+        updateScreenChips();
+        return true;
+      }
+    } catch (e) { console.warn("lan server", e); }
+    return false;
+  }
+
+  function stopLanServer() {
+    const b = lan.bridge();
+    try { b && b.stop && b.stop(); } catch (_) {}
+    lan.serverReady = false;
+    state.lan.ip = "";
+  }
+
+  function isLocalLanPage() {
+    try {
+      const h = location.hostname;
+      return location.protocol === "http:" && !!h && h !== "localhost" && h !== "127.0.0.1" && !location.host.endsWith("github.io");
+    } catch (_) { return false; }
+  }
+
+  function connectLanWebSocket(host, port) {
+    return new Promise((resolve, reject) => {
+      let url = "";
+      try { url = "ws://" + host + ":" + (port || LAN_PORT) + "/ws"; } catch (_) { reject(new Error("bad-host")); return; }
+      let ws;
+      try { ws = new WebSocket(url); } catch (e) { reject(e); return; }
+      const timer = setTimeout(() => { try { ws.close(); } catch (_) {} reject(new Error("timeout")); }, 3500);
+      ws.onopen = () => { clearTimeout(timer); resolve(ws); };
+      ws.onerror = () => { clearTimeout(timer); reject(new Error("ws-error")); };
+    });
+  }
+
+  /* ���������� SISI LAYAR (PeerJS internet) ���������� */
   function onScreenCall(call) {
     const md = call.metadata || {};
     if (md.type !== "mic") { try { call.close(); } catch (_) {} return; }
     let ch = parseInt(md.ch, 10);
     if (!(ch >= 1 && ch <= 3)) ch = 1;
     if (state.micChannels[ch - 1].connected) {
-      // slot penuh — cari slot kosong, kalau tidak ada tolak
       const free = state.micChannels.findIndex((x) => !x.connected);
       if (free < 0) { try { call.close(); } catch (_) {} toast(i18n.t("micSlotFull"), true); return; }
       ch = free + 1;
     }
-    // Daftarkan semua event sebelum menjawab panggilan. Pada perangkat yang
-    // terhubung cepat, event "stream" bisa datang tepat setelah answer(); bila
-    // listener dipasang sesudahnya, kanal data tetap tampak tersambung tetapi
-    // audio tidak pernah masuk ke mixer layar.
-    call.on("stream", (stream) => markConnected(ch, stream, call));
+    call.on("stream", (stream) => markConnected(ch, stream, call, "internet"));
     call.on("iceStateChanged", (ice) => {
-      if (ice === "failed") toast("Koneksi audio gagal (ICE). Gunakan mode Auto dan jaringan Internet yang stabil.", true, 8000);
+      if (ice === "failed") toast("Koneksi audio gagal (ICE). Gunakan mode Auto/Internet dan jaringan stabil.", true, 8000);
     });
     call.on("close", () => markDisconnected(ch, true));
     call.on("error", () => markDisconnected(ch, true));
-    // Layar hanya menerima suara. Menjawab tanpa stream balasan menghindari
-    // AudioContext sintetis yang tidak didukung oleh sebagian Android WebView.
     call.answer();
   }
 
@@ -183,7 +392,6 @@
       if (msg.type === "mic-hello") {
         let ch = parseInt(msg.ch, 10);
         if (!(ch >= 1 && ch <= 3)) ch = 1;
-        // jika slot sudah terisi oleh koneksi lain, cari slot kosong
         if (channels[ch].conn && channels[ch].conn !== conn) {
           const free = [1, 2, 3].find((n) => !channels[n].conn);
           if (!free) return;
@@ -220,7 +428,13 @@
           try { c.conn.send({ type: "ping", t: Date.now() }); } catch (_) {}
           if (Date.now() - c.lastSeen > 25000) markDisconnected(ch, true);
         }
+        // LAN keepalive via bridge/ws
+        if (c.transport === "lan" && c.ws && c.ws.readyState === 1) {
+          try { c.ws.send(JSON.stringify({ type: "ping", ch, t: Date.now() })); } catch (_) {}
+          if (Date.now() - c.lastSeen > 25000) markDisconnected(ch, true);
+        }
       });
+      if (lan.serverReady) lanBroadcast({ type: "ping-screen", t: Date.now() });
     }, 10000);
   }
 
@@ -228,21 +442,31 @@
 
   function startScreen() {
     if (state.screenPeer) return;
-    // ID PeerJS harus unik untuk satu sesi layar. Jangan pakai kode sesi
-    // sebelumnya yang mungkin masih terdaftar setelah refresh/penutupan app;
-    // kondisi itu membuat mic hanya menampilkan "Menunggu layar".
     const code = randomCode(6);
     state.roomCode = code;
     savePref(KEYS.room, code);
     state.connPath = "Menyiapkan layar…";
     updateScreenChips();
 
+    bindLanEvents();
+    // Start LAN server in app / local host so LAN mode is real.
+    if (lan.bridge() || isLocalLanPage()) {
+      startLanServer().then((ok) => {
+        if (ok) {
+          state.connPath = "Belum terhubung";
+          updateScreenChips();
+          if (window.RK.micPanel) window.RK.micPanel.renderQr();
+        }
+      });
+    }
+
     const peer = new Peer(SCREEN_ID + code, peerConfig());
     state.screenPeer = peer;
 
     peer.on("open", () => {
       idRetries = 0;
-      state.connPath = state.connMode === "lan" ? "LAN" : "Belum terhubung";
+      if (!state.lan.ip) state.connPath = state.connMode === "lan" ? "LAN" : "Belum terhubung";
+      else state.connPath = "Belum terhubung";
       updateScreenChips();
       if (window.RK.micPanel) window.RK.micPanel.renderQr();
     });
@@ -261,9 +485,11 @@
         setTimeout(startScreen, Math.min(500 * idRetries, 2000));
       } else if (err.type !== "peer-unavailable") {
         console.warn("screen peer error", err.type);
-        state.connPath = "Layar gagal: " + err.type;
-        updateScreenChips();
-        toast("Layar belum siap: " + err.type + ". Periksa koneksi Internet.", true, 8000);
+        if (state.connMode !== "lan") {
+          state.connPath = "Layar gagal: " + err.type;
+          updateScreenChips();
+          toast("Layar belum siap: " + err.type + ". Periksa koneksi Internet.", true, 8000);
+        }
       }
     });
     startPing();
@@ -274,13 +500,18 @@
     if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     if (state.screenPeer) { try { state.screenPeer.destroy(); } catch (_) {} }
     state.screenPeer = null;
+    stopLanServer();
   }
 
   function qrPayload(ch) {
-    return publicBase() + "?mic=" + (state.roomCode || ensureRoomCode()) + "&ch=" + ch;
+    const code = state.roomCode || ensureRoomCode();
+    const base = publicBase() + "?mic=" + code + "&ch=" + ch;
+    // Sertakan IP host LAN agar mic (mode LAN/app) bisa langsung connect ke host.
+    if (state.lan.ip) return base + "&host=" + encodeURIComponent(state.lan.ip);
+    return base;
   }
 
-  /* ══════════════ SISI MIC ══════════════ */
+  /* ���������� SISI MIC ���������� */
   let micRetry = null;
   let micRetries = 0;
 
@@ -304,57 +535,95 @@
     }, delay);
   }
 
-  async function startMic(code, ch, isRetry) {
-    const norm = normalizeRoomCode(code);
-    if (!norm) { toast(i18n.t("roomInvalid"), true); logMic(i18n.t("roomInvalid")); return false; }
-    state.mic.code = norm;
-    state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
-    clearMicRetry();
+  async function startLanOffer() {
+    if (!lan.micWs || !A.micStream()) return;
+    try { lan.micPc && lan.micPc.close(); } catch (_) {}
+    lan.pendingIce = [];
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    lan.micPc = pc;
+    const stream = A.micStream();
+    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) lanSendObj(lan.micWs, { type: "ice", ch: state.mic.channel || 1, candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "connected") {
+        state.connPath = "LAN";
+        updateMicChips();
+        logMic(i18n.t("micConnectedTo"));
+      }
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
+        if (state.mic.on && state.connMode !== "internet") scheduleMicRetry();
+      }
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    lanSendObj(lan.micWs, { type: "offer", ch: state.mic.channel || 1, sdp: pc.localDescription });
+  }
 
-    try {
-      await A.startMic();
-    } catch (e) {
-      const message = micAccessMessage(e);
-      toast(message, true, 8000);
-      logMic(message);
-      state.mic.on = false;
-      updateMicChips();
-      return false;
+  async function startMicViaLan(code, ch) {
+    const host = (state.lanHost || lanHostDefault() || "").trim();
+    const b = lan.bridge();
+    bindLanEvents();
+
+    // 1) Bridge app (RKLAN): pakai koneksi lokal native.
+    if (b) {
+      try {
+        if (!host) return false;
+        if (b.connect) await Promise.resolve(b.connect(host, LAN_PORT));
+        lan.micWs = { readyState: 1, send: (t) => { try { b.send(t); } catch (_) {} }, close: () => {} }; // shim
+        logMic("LAN: mencari layar…");
+        // hello dikirim saat event rk-lan-open; juga coba kirim langsung
+        setTimeout(() => { try { b.send(JSON.stringify({ type: "hello", role: "mic", ch, room: code })); } catch (_) {} }, 600);
+        setTimeout(() => { if (state.mic.on && !lan.micPc && state.connMode !== "internet") startLanOffer(); }, 1400);
+        return true;
+      } catch (e) { console.warn("lan bridge fail", e); }
     }
 
+    // 2) Native WS ke host (halaman lokal / IP diketahui, tanpa app bridge)
+    if (host) {
+      try {
+        const ws = await connectLanWebSocket(host, LAN_PORT);
+        lan.micWs = ws;
+        ws.onmessage = (ev) => handleLanMessage(ev.data, ws);
+        ws.onclose = () => { if (lan.micWs === ws) lan.micWs = null; if (state.mic.on && state.connMode === "lan") { logMic(i18n.t("disconnected")); scheduleMicRetry(); } };
+        ws.onerror = () => {};
+        lanSendObj(ws, { type: "hello", role: "mic", ch, room: code });
+        logMic("LAN: menghubungi " + host + "…");
+        // beri waktu screen merespon hello-ack lalu kirim offer
+        setTimeout(() => { if (state.mic.on && lan.micWs === ws && !lan.micPc) startLanOffer(); }, 700);
+        return true;
+      } catch (e) { console.warn("lan ws fail", e); }
+    }
+
+    return false;
+  }
+
+  async function startMicViaPeer(code, ch, isRetry) {
     if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
     if (!isRetry) micRetries = 0;
 
     updateMicChips();
     logMic(i18n.t("micWaitScreen"));
 
-    const peer = new Peer("rk-mic-" + norm + "-" + state.mic.channel + "-" + randomCode(4), peerConfig());
+    const peer = new Peer("rk-mic-" + code + "-" + ch + "-" + randomCode(4), peerConfig());
     state.micPeer = peer;
 
     peer.on("open", () => {
-      const screenId = SCREEN_ID + norm;
-      const ch2 = state.mic.channel;
-
-      const conn = peer.connect(screenId, { reliable: true, metadata: { role: "mic", ch: ch2 } });
+      const screenId = SCREEN_ID + code;
+      const conn = peer.connect(screenId, { reliable: true, metadata: { role: "mic", ch } });
       state.micConn = conn;
-      conn.on("open", () => {
-        try { conn.send({ type: "mic-hello", ch: ch2 }); } catch (_) {}
-      });
+      conn.on("open", () => { try { conn.send({ type: "mic-hello", ch }); } catch (_) {} });
       conn.on("data", (msg) => {
         if (!msg) return;
         if (msg.type === "ping") { try { conn.send({ type: "pong" }); } catch (_) {} }
         if (msg.type === "screen-hi") logMic(i18n.t("micConnectedTo"));
       });
-      // Kanal data ini hanya dipakai untuk ping/status. Audio memiliki
-      // MediaConnection sendiri, jadi kegagalan kanal data tidak boleh
-      // memutus panggilan audio dan memicu siklus reconnect tanpa henti.
-      const closeStatusChannel = () => {
-        if (state.micConn === conn) state.micConn = null;
-      };
+      const closeStatusChannel = () => { if (state.micConn === conn) state.micConn = null; };
       conn.on("close", closeStatusChannel);
       conn.on("error", closeStatusChannel);
 
-      const call = peer.call(screenId, A.micStream(), { metadata: { type: "mic", ch: ch2 } });
+      const call = peer.call(screenId, A.micStream(), { metadata: { type: "mic", ch } });
       state.micCall = call;
       if (call) {
         call.on("iceStateChanged", (ice) => {
@@ -386,14 +655,81 @@
         logMic("Error: " + err.type);
       }
     });
+  }
+
+  async function startMic(code, ch, isRetry) {
+    const norm = normalizeRoomCode(code);
+    if (!norm) { toast(i18n.t("roomInvalid"), true); logMic(i18n.t("roomInvalid")); return false; }
+    state.mic.code = norm;
+    state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
+    clearMicRetry();
+
+    try {
+      await A.startMic();
+    } catch (e) {
+      const message = micAccessMessage(e);
+      toast(message, true, 8000);
+      logMic(message);
+      state.mic.on = false;
+      updateMicChips();
+      return false;
+    }
+
+    // bersihkan koneksi lama
+    if (state.micConn) { try { state.micConn.close(); } catch (_) {} state.micConn = null; }
+    if (state.micCall) { try { state.micCall.close(); } catch (_) {} state.micCall = null; }
+    if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
+    if (lan.micWs) { try { lan.micWs.close && lan.micWs.close(); } catch (_) {} lan.micWs = null; }
+    if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
+    lan.pendingIce = [];
+
+    if (!isRetry) micRetries = 0;
+    updateMicChips();
+
+    const mode = state.connMode;
+    const lanOk = lanAvailable() || !!lanHostDefault() || !!state.lanHost;
+    const host = (state.lanHost || lanHostDefault() || "").trim();
+
+    if (mode === "lan") {
+      logMic("LAN: menyambungkan…");
+      const ok = await startMicViaLan(norm, state.mic.channel);
+      if (!ok) { logMic("LAN tidak tersedia. Isi Host LAN / gunakan app."); scheduleMicRetry(); }
+      return true;
+    }
+
+    if (mode === "auto" && (lan.bridge() || isLocalLanPage() || host)) {
+      logMic("Mencoba LAN…");
+      const ok = await startMicViaLan(norm, state.mic.channel);
+      if (ok) {
+        // fallback ke PeerJS jika LAN tidak tersambung dalam 5 detik
+        clearTimeout(lan.fallbackTimer);
+        lan.fallbackTimer = setTimeout(() => {
+          if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
+            logMic("LAN tidak merespons, coba Internet…");
+            try { lan.micWs && lan.micWs.close && lan.micWs.close(); } catch (_) {}
+            try { lan.micPc && lan.micPc.close(); } catch (_) {}
+            lan.micWs = null; lan.micPc = null;
+            startMicViaPeer(norm, state.mic.channel, true);
+          }
+        }, 5000);
+        return true;
+      }
+      // tidak bisa mulai LAN, lanjut PeerJS
+    }
+
+    await startMicViaPeer(norm, state.mic.channel, isRetry);
     return true;
   }
 
   function stopMic(full) {
     clearMicRetry();
+    clearTimeout(lan.fallbackTimer);
     if (state.micConn) { try { state.micConn.close(); } catch (_) {} state.micConn = null; }
     if (state.micCall) { try { state.micCall.close(); } catch (_) {} state.micCall = null; }
     if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
+    if (lan.micWs) { try { lan.micWs.send && lan.micWs.send(JSON.stringify({ type: "bye", ch: state.mic.channel || 1 })); } catch (_) {} try { lan.micWs.close && lan.micWs.close(); } catch (_) {} lan.micWs = null; }
+    if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
+    lan.pendingIce = [];
     if (full) { A.stopMic(); state.mic.on = false; }
     state.connPath = "—";
     logMic("");
@@ -408,8 +744,10 @@
     startMic(state.mic.code, ch, false);
   }
 
+  function lanInfo() { return { ip: state.lan.ip, port: state.lan.port, active: lan.serverReady }; }
+
   window.RK.peer = {
     startScreen, stopScreen, qrPayload, updateScreenChips, updateMicChips, logMic,
-    startMic, stopMic, reconnectMic, detectPath, connectedCount
+    startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo
   };
 })();

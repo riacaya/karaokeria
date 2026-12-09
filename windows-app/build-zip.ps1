@@ -26,6 +26,18 @@ foreach ($name in $files) {
 }
 Copy-Item (Join-Path $RootDir "BACA.txt") $Stage -Force
 
+# Halaman web dibundel agar shell Windows bisa jalan offline dan LAN lokal.
+$WebStage = Join-Path $Stage "web"
+New-Item -ItemType Directory -Force -Path $WebStage | Out-Null
+foreach ($f in @('index.html','panduan.html','manifest.webmanifest','version.json')) {
+    $src = Join-Path $AppRoot $f
+    if (Test-Path $src) { Copy-Item $src $WebStage -Force }
+}
+foreach ($d in @('css','js','scripts','assets')) {
+    $src = Join-Path $AppRoot $d
+    if (Test-Path $src) { Copy-Item $src $WebStage -Recurse -Force }
+}
+
 # Setup.exe: pemasang sekali klik (salin ke %LOCALAPPDATA%, buat pintasan, jalankan).
 $Csc = @(
     (Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"),

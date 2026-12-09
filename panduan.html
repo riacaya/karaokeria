@@ -201,7 +201,7 @@
       <li>Jika diminta, izinkan <b>Instal aplikasi tidak dikenal</b> untuk browser atau pengelola file, lalu ketuk <b>Instal</b>.</li>
       <li>Buka <b>Ria Karaoke</b>, lalu izinkan <b>mikrofon</b> dan <b>kamera</b> (kamera hanya untuk Scan QR).</li>
     </ol>
-    <p class="tip">Aplikasi Android memuat UI terbaru dari GitHub Pages, jadi pembaruan aplikasi web otomatis tanpa memasang ulang APK.</p>
+    <p class="tip">Aplikasi Android memakai UI bawaan di dalam APK; versi web di GitHub Pages diperbarui terpisah. Pembaruan UI di dalam APK perlu versi APK baru.</p>
 
     <h3>Windows — langkah pasang</h3>
     <ol class="steps">
@@ -344,7 +344,7 @@
 
   <section id="koneksi">
     <h2><span class="num">9</span> Menghubungkan layar &amp; mic</h2>
-    <p>Koneksi memakai WebRTC (PeerJS) dengan server STUN/TURN. Perangkat tidak harus satu Wi-Fi, tetapi jaringan yang stabil sangat membantu.</p>
+    <p>Koneksi memakai WebRTC. Perangkat tidak harus satu Wi-Fi untuk mode Internet/Auto, tetapi jaringan yang stabil sangat membantu. Mode LAN menjadikan perangkat layar (APK/Windows) sebagai host di jaringan Wi-Fi lokal yang sama.</p>
     <ol class="steps">
       <li>Di perangkat layar, pastikan halaman <b>🎬 LAYAR</b> terbuka. Kode room tampil di header dan Panel QR.</li>
       <li>Di HP mic, pilih <b>📱 MIC</b> → <b>▦ Scan QR</b>, atau buka <b>⚙ → 🌐 Koneksi &amp; Kode Room</b> lalu masukkan kode 6 karakter dan tekan <b>Hubungkan</b>.</li>
@@ -364,11 +364,18 @@
     <ul>
       <li><b>🎨 Tema</b> — <b>Senja</b> (oranye hangat, default), <b>Dark</b> (biru malam), <b>Elegan</b> (emas). Tema juga dipakai halaman panduan ini.</li>
       <li><b>🌐 Bahasa</b> — <b>Indonesia</b> atau <b>English</b>. Berlaku untuk antarmuka aplikasi.</li>
-      <li><b>📶 Jenis Koneksi</b> — <b>Otomatis</b> (disarankan), <b>Internet</b> (selalu pakai STUN/TURN), atau <b>LAN</b> (khusus aplikasi; tanpa STUN/TURN). Jika tombol LAN nonaktif di browser, gunakan <b>Otomatis</b>.</li>
+      <li><b>📶 Jenis Koneksi</b> — <b>Otomatis</b> (disarankan; di app mencoba LAN lebih dulu lalu Internet), <b>Internet</b> (PeerJS + STUN/TURN), atau <b>LAN</b> (khusus aplikasi; signaling &amp; audio di Wi-Fi lokal tanpa STUN/TURN). Jika tombol LAN nonaktif di browser, gunakan <b>Otomatis</b>.</li>
     </ul>
     <div class="callout warn">
       Jika koneksi mic sering putus: pilih <b>Jenis Koneksi → Otomatis</b>, dekatkan HP ke router, hindari VPN, lalu tekan <b>↻</b> di halaman mic.
     </div>
+    <h3>Mode LAN (khusus APK / Windows)</h3>
+    <p>Di aplikasi (Android APK / Windows EXE) perangkat layar otomatis menyalakan host lokal; di Windows 10/11 diizinkan jaringan kalau muncul permintaan. Mic mengisi <b>Host LAN</b> dengan IP perangkat layar (tertera di header layar, mis. <code>192.168.1.10</code>), atau scan QR Mic dari layar kalau QR sudah memuat IP host.</p>
+    <ul>
+      <li>Pilih <b>Jenis Koneksi → LAN</b>, kode room sama, Host LAN = IP layar, lalu <b>Hubungkan</b>.</li>
+      <li>Semua perangkat harus di Wi-Fi/jaringan yang sama; kalau jaringan memblokir perangkat saling kirim (client isolation), pakai <b>Internet</b>/<b>Otomatis</b>.</li>
+      <li>Mode <b>Otomatis</b> di aplikasi mencoba LAN lebih dulu lalu jatuh ke Internet.</li>
+    </ul>
   </section>
 
   <section id="masalah">
@@ -401,8 +408,9 @@
     <h2><span class="num">12</span> Pembaruan versi</h2>
     <p>Aplikasi memeriksa <code>version.json</code> setiap menit. Jika versi di server lebih baru, muncul pemberitahuan untuk menutup/membuka ulang aplikasi.</p>
     <ul>
-      <li><b>Web &amp; APK &amp; Windows</b> memuat UI terbaru dari GitHub Pages; pembaruan aplikasi web tidak perlu memasang ulang.</li>
-      <li>APK perlu dipasang ulang hanya bila pembungkus Android berubah (mis. izin atau perilaku WebView).</li>
+      <li><b>Web</b> memuat versi terbaru dari GitHub Pages; muat ulang halaman / tutup buka lagi.</li>
+      <li><b>APK / Windows</b> memakai UI bawaan di dalam paket; pembaruan web saja diperbarui di GitHub Pages, pembaruan UI di dalam app perlu versi APK/Windows baru.</li>
+      <li>Pembaruan pembungkus (izin, perilaku WebView, fitur native, LAN) juga perlu paket APK/Windows baru.</li>
       <li>Versi aplikasi terbaru tertera di halaman <b>About</b> dan halaman <a href="download/" target="_blank" rel="noopener">Unduh</a>.</li>
     </ul>
   </section>
@@ -413,7 +421,7 @@
       <span>Telp: +62 812-0000-0000</span>
       <span>Email: riacaya@example.com</span>
     </div>
-    <span class="ver">Ria Karaoke · v2026.12.09.26</span>
+    <span class="ver">Ria Karaoke · v2026.12.09.29</span>
   </footer>
 </div>
 </body>

@@ -14,7 +14,11 @@
       const res = await fetch(url.href, { cache: "no-store" });
       const info = await res.json();
       if (info && info.version && info.version !== APP_VERSION) {
-        toast("Pembaruan tersedia. Tutup lalu buka ulang aplikasi / refresh halaman.", true, 12000);
+        const nativeApp = !!window.RKLAN || /RiaKaraokeApp/i.test(navigator.userAgent || "");
+        const message = nativeApp
+          ? "Pembaruan tersedia. Unduh / pasang versi APK atau Windows terbaru."
+          : "Pembaruan tersedia. Tutup lalu buka ulang aplikasi / refresh halaman.";
+        toast(message, true, 12000);
       }
     } catch (_) {}
   }
@@ -25,12 +29,26 @@
     const micParam = params.get("mic");
     if (!micParam) return;
     const code = normalizeRoomCode(micParam);
+    const hostParam = (params.get("host") || "").trim();
     try { history.replaceState(null, "", location.pathname); } catch (_) {}
     if (!code) { toast(i18n.t("roomInvalid"), true); return; }
 
     state.mic.code = code;
     const ch = parseInt(params.get("ch"), 10);
     state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
+    if (hostParam) {
+      state.lanHost = hostParam;
+      window.RK.savePref(window.RK.KEYS.lanHost, hostParam);
+      const hostInput = $("[data-lan-host-input]");
+      if (hostInput) hostInput.value = hostParam;
+      // Jika di app / ada bridge, pakai LAN otomatis.
+      if (window.RK.lanAvailable()) {
+        state.connMode = "lan";
+        window.RK.savePref(window.RK.KEYS.conn, "lan");
+        window.RK.syncSeg("conn", "lan");
+        window.RK.syncSeg("conn-mic", "lan");
+      }
+    }
     const input = $("[data-room-input]");
     if (input) input.value = code;
 

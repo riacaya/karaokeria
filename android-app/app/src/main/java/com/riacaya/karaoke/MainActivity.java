@@ -17,14 +17,18 @@ import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.webkit.WebViewAssetLoader;
+
 public class MainActivity extends Activity {
 
     private static final String APP_BASE = "https://riacaya.github.io/karaokeria/";
+    private static final String LOCAL_URL = "https://appassets.androidplatform.net/assets/web/index.html";
     private static final int REQ_PERMISSIONS = 71;
     private static final int REQ_FILE = 72;
 
@@ -33,6 +37,8 @@ public class MainActivity extends Activity {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<Uri[]> fileCallback;
+    private WebViewAssetLoader assetLoader;
+    private LanBridge lanBridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,12 +54,16 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
@@ -63,7 +73,19 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " RiaKaraokeApp/1.0");
 
+        lanBridge = new LanBridge(this, web);
+        web.addJavascriptInterface(lanBridge, "RKLAN");
+
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                try {
+                    WebResourceResponse r = assetLoader.shouldInterceptRequest(request.getUrl());
+                    if (r != null) return r;
+                } catch (Exception ignored) {}
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return handleUrl(request.getUrl());
@@ -81,9 +103,10 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
                     String origin = request.getOrigin() == null ? "" : request.getOrigin().toString();
-                    boolean allowed = origin.startsWith("https://riacaya.github.io/")
-                            && request.getResources() != null;
-                    if (allowed) request.grant(request.getResources());
+                    boolean allowed = origin.startsWith("https://appassets.androidplatform.net/")
+                            || origin.startsWith("https://riacaya.github.io/")
+                            || origin.startsWith("http://");
+                    if (allowed && request.getResources() != null) request.grant(request.getResources());
                     else request.deny();
                 });
             }
@@ -131,17 +154,27 @@ public class MainActivity extends Activity {
         });
 
         askMediaPermissions();
-        web.loadUrl(APP_BASE);
+        web.loadUrl(localUrl(getIntent()));
+    }
+
+    private String localUrl(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null) return LOCAL_URL;
+        String qs = data.getEncodedQuery();
+        if (qs == null || qs.isEmpty()) return LOCAL_URL;
+        return LOCAL_URL + "?" + qs;
     }
 
     private boolean handleUrl(Uri uri) {
         if (uri == null) return false;
         String u = uri.toString();
+        if (u.startsWith(LOCAL_URL) || u.startsWith("https://appassets.androidplatform.net/")) return false;
         if (u.startsWith(APP_BASE) || u.startsWith("about:")) return false;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (Exception ignored) { }
-        return true;
+        if (u.startsWith("http://") || u.startsWith("https://")) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) { }
+            return true;
+        }
+        return false;
     }
 
     private void askMediaPermissions() {

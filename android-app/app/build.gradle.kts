@@ -46,3 +46,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    implementation("androidx.webkit:webkit:1.11.0")
+    implementation("org.java-websocket:Java-WebSocket:1.5.7")
+}

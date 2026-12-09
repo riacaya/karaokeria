@@ -13,12 +13,14 @@
     micFx: "rk-mic-fx",
     chFx: "rk-channel-fx",
     masterFx: "rk-master-fx",
-    playlist: "rk-playlist"
+    playlist: "rk-playlist",
+    lanHost: "rk-lan-host"
   };
-  const APP_VERSION = "2026.12.09.26";
+  const APP_VERSION = "2026.12.09.29";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
+  const LAN_PORT = 8765;
 
   const state = {
     view: "role",
@@ -26,6 +28,7 @@
     theme: "senja",
     lang: "id",
     connMode: "auto",           // 'auto' | 'internet' | 'lan'
+    lanHost: "",                // host/IP LAN (manual / terdeteksi)
     roomCode: null,             // kode room layar (6 char)
 
     // layar
@@ -60,7 +63,8 @@
     screenPeer: null,
     micPeer: null,
     micConn: null,              // DataConnection ke layar
-    connPath: "—"
+    connPath: "-",
+    lan: { server: false, ip: "", port: LAN_PORT }
   };
 
   /* ── preferensi ── */
@@ -69,6 +73,7 @@
       state.theme = localStorage.getItem(KEYS.theme) || "senja";
       state.lang = localStorage.getItem(KEYS.lang) || "id";
       state.connMode = localStorage.getItem(KEYS.conn) || "auto";
+      state.lanHost = localStorage.getItem(KEYS.lanHost) || "";
       state.roomCode = localStorage.getItem(KEYS.room) || null;
       const fx = JSON.parse(localStorage.getItem(KEYS.micFx) || "null");
       if (fx) Object.assign(state.mic, fx);
@@ -171,10 +176,26 @@
     return location.origin + location.pathname;
   }
 
+  function lanAvailable() {
+    if (window.RKLAN) return true;
+    try {
+      const h = location.hostname;
+      return location.protocol === "http:" && !!h && h !== "localhost" && h !== "127.0.0.1" && !location.host.endsWith("github.io");
+    } catch (_) { return false; }
+  }
+
+  function lanHostDefault() {
+    try {
+      const h = location.hostname;
+      if (location.protocol === "http:" && h && h !== "localhost" && h !== "127.0.0.1" && !location.host.endsWith("github.io")) return h;
+    } catch (_) {}
+    return state.lanHost || "";
+  }
+
   window.RK = {
-    $, $$, KEYS, APP_VERSION, ROOM_ALPHABET, SCREEN_PEER_PREFIX,
+    $, $$, KEYS, APP_VERSION, ROOM_ALPHABET, SCREEN_PEER_PREFIX, LAN_PORT,
     state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
-    toast, fmtTime, publicBase
+    toast, fmtTime, publicBase, lanAvailable, lanHostDefault
   };
 })();
