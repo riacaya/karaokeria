@@ -258,13 +258,13 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "head" "eq" "ctrl";
 }
-.master-eq { min-height: 142px; }
+.master-eq { min-height: 124px; }
 .master-vertical-controls {
   grid-area: ctrl;
   display: flex;
   justify-content: space-around;
   gap: 10px;
-  min-height: 182px;
+  min-height: 128px;
 }
 .master-vertical-controls label {
   display: grid;
@@ -280,9 +280,9 @@
      konsisten. Rotasi mempertahankan range horizontal native + area sentuh. */
   appearance: none;
   -webkit-appearance: none;
-  width: 150px;
+  width: 108px;
   height: 28px;
-  margin: 61px -61px;
+  margin: 40px -40px;
   transform: rotate(-90deg);
   transform-origin: center;
   accent-color: var(--accent);
