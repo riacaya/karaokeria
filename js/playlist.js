@@ -26,6 +26,14 @@
   let ytPlayer = null;
   let ytLoading = null;
   let scrubbing = false;
+  let musicSyncMs = 0;      // output sync adjustment, -500..+500 ms
+
+  function clampSync(v) {
+    const n = parseInt(v, 10);
+    if (!isFinite(n)) return 0;
+    return Math.max(-500, Math.min(500, Math.round(n / 10) * 10));
+  }
+  try { musicSyncMs = clampSync(localStorage.getItem(KEYS.syncDelay) || 0); } catch (_) {}
 
   /* ── Muat YouTube IFrame API on-demand ── */
   function loadYtApi() {
@@ -299,6 +307,29 @@
     if (mode === "yt" && ytPlayer) ytPlayer.seekTo(t, true);
     else if (mode === "el") els.video.currentTime = t;
   }
+
+  function renderSync() {
+    const val = $("[data-music-sync-value]");
+    const input = $("[data-music-sync]");
+    if (val) val.textContent = (musicSyncMs > 0 ? "+" : "") + musicSyncMs + " ms";
+    if (input) input.value = String(musicSyncMs);
+  }
+
+  function setMusicSync(ms) {
+    const next = clampSync(ms);
+    const prev = musicSyncMs;
+    musicSyncMs = next;
+    savePref(KEYS.syncDelay, next);
+    if (mode && prev !== next) {
+      // Geser fase output relatif mic. + = output music/video ditunda/digeser.
+      const cur = currentTime();
+      seekTo(cur - ((next - prev) / 1000));
+    }
+    renderSync();
+  }
+
+  function musicSync() { return musicSyncMs; }
+
   function setVolume(v) {
     const n = Math.max(0, Math.min(100, v));
     if (mode === "el") els.video.volume = n / 100;
@@ -335,6 +366,16 @@
     });
     const save = $("[data-pl-save]");
     if (save) save.addEventListener("click", downloadPlaylist);
+
+    const syncInput = $("[data-music-sync]");
+    if (syncInput) {
+      syncInput.value = String(musicSyncMs);
+      syncInput.addEventListener("input", () => setMusicSync(+syncInput.value));
+      syncInput.addEventListener("change", () => setMusicSync(+syncInput.value));
+    }
+    const syncReset = $("[data-music-sync-reset]");
+    if (syncReset) syncReset.addEventListener("click", () => setMusicSync(0));
+    renderSync();
 
     els.seek.addEventListener("pointerdown", () => { scrubbing = true; });
     els.seek.addEventListener("input", () => {
@@ -408,6 +449,6 @@
 
   window.RK.playlist = {
     add, replace, removeAt, clearAll, downloadPlaylist, render, playIndex, toggle, goNext, goPrev, stop,
-    bindControls, loadSaved, setVolume
+    bindControls, loadSaved, setVolume, setMusicSync, musicSync
   };
 })();

@@ -14,9 +14,10 @@
     chFx: "rk-channel-fx",
     masterFx: "rk-master-fx",
     playlist: "rk-playlist",
-    lanHost: "rk-lan-host"
+    lanHost: "rk-lan-host",
+    syncDelay: "rk-music-sync-ms"
   };
-  const APP_VERSION = "2026.12.09.29";
+  const APP_VERSION = "2026.12.09.30";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";

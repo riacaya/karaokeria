@@ -169,7 +169,8 @@
     micPc: null,
     micRole: null,
     pendingIce: [],
-    fallbackTimer: 0
+    fallbackTimer: 0,
+    switchingToInternet: false
   };
 
   function lanSendObj(wsOrBridge, obj) {
@@ -526,7 +527,7 @@
   }
 
   function scheduleMicRetry() {
-    if (!state.mic.on || micRetry) return;
+    if (!state.mic.on || micRetry || lan.switchingToInternet) return;
     micRetries++;
     const delay = Math.min(2000 * Math.min(micRetries, 4), 8000);
     micRetry = setTimeout(() => {
@@ -548,11 +549,14 @@
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "connected") {
+        clearTimeout(lan.fallbackTimer);
+        lan.switchingToInternet = false;
         state.connPath = "LAN";
         updateMicChips();
         logMic(i18n.t("micConnectedTo"));
       }
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
+        if (lan.switchingToInternet || lan.micPc !== pc) return;
         if (state.mic.on && state.connMode !== "internet") scheduleMicRetry();
       }
     };
@@ -600,6 +604,11 @@
   }
 
   async function startMicViaPeer(code, ch, isRetry) {
+    // Hentikan percobaan LAN dulu sebelum pindah Internet.
+    if (lan.micWs) { try { lan.micWs.send && lan.micWs.send(JSON.stringify({ type: "bye", ch: ch || 1 })); } catch (_) {} try { lan.micWs.close && lan.micWs.close(); } catch (_) {} lan.micWs = null; }
+    if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
+    try { const b = lan.bridge(); if (b && b.stop) b.stop(); } catch (_) {}
+    lan.pendingIce = [];
     if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
     if (!isRetry) micRetries = 0;
 
@@ -687,7 +696,6 @@
     updateMicChips();
 
     const mode = state.connMode;
-    const lanOk = lanAvailable() || !!lanHostDefault() || !!state.lanHost;
     const host = (state.lanHost || lanHostDefault() || "").trim();
 
     if (mode === "lan") {
@@ -703,13 +711,13 @@
       if (ok) {
         // fallback ke PeerJS jika LAN tidak tersambung dalam 5 detik
         clearTimeout(lan.fallbackTimer);
+        lan.switchingToInternet = false;
         lan.fallbackTimer = setTimeout(() => {
           if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
             logMic("LAN tidak merespons, coba Internet…");
-            try { lan.micWs && lan.micWs.close && lan.micWs.close(); } catch (_) {}
-            try { lan.micPc && lan.micPc.close(); } catch (_) {}
-            lan.micWs = null; lan.micPc = null;
-            startMicViaPeer(norm, state.mic.channel, true);
+            lan.switchingToInternet = true;
+            clearMicRetry();
+            startMicViaPeer(norm, state.mic.channel, true).finally(() => { lan.switchingToInternet = false; });
           }
         }, 5000);
         return true;
