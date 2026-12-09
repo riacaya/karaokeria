@@ -82,6 +82,25 @@
     if (c.output) c.output.gain.value = 1;
   }
 
+  function startSpeakerFallback() {
+    if (!mixer || !mixer.speaker) return Promise.resolve(false);
+    if (!mixer.speakerFallback) {
+      const audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.style.display = "none";
+      audio.srcObject = mixer.speaker.stream;
+      document.body.appendChild(audio);
+      mixer.speakerFallback = audio;
+    }
+    return mixer.speakerFallback.play().then(() => {
+      // Audio tag menerima hasil akhir mixer, bukan stream mic mentah.
+      // Hindari suara ganda dari keluaran AudioContext langsung.
+      mixer.deviceOut.gain.value = 0;
+      return true;
+    }, () => false);
+  }
+
   function startFallback(c) {
     if (!c || !c.stream || c.isLocal) return Promise.resolve(false);
     // Jalur native mengikuti pola yang dipakai Dual Phone Recorder. Ini lebih
@@ -128,9 +147,13 @@
     trebleFilter.type = "highshelf";
     trebleFilter.frequency.value = 3200;
     trebleFilter.gain.value = ((state.masterTreble || 0) / 100) * 12;
+    const deviceOut = ac.createGain();
+    const speaker = ac.createMediaStreamDestination();
     master.connect(bassFilter);
     bassFilter.connect(trebleFilter);
-    trebleFilter.connect(ac.destination);
+    trebleFilter.connect(deviceOut);
+    deviceOut.connect(ac.destination);
+    trebleFilter.connect(speaker);
 
     const channels = {};
     const masterAnalyser = ac.createAnalyser();
@@ -172,7 +195,7 @@
 
       channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, output, stream: null, viz: null, fallback: null, nativeOutput: false };
     }
-    mixer = { ac, master, bassFilter, trebleFilter, masterAnalyser, channels };
+    mixer = { ac, master, bassFilter, trebleFilter, deviceOut, speaker, speakerFallback: null, masterAnalyser, channels };
     ac.addEventListener("statechange", syncFallbacks);
     return mixer;
   }
@@ -269,10 +292,13 @@
   function mixerState() { return mixer ? mixer.ac.state : "closed"; }
   function enableNativeOutput() {
     if (!mixer) return Promise.resolve(false);
-    // Stream WebRTC lebih andal keluar lewat elemen audio native pada beberapa
-    // Chrome/Windows. Mixer tetap dipakai untuk visualisasi dan kontrol FX.
-    return Promise.all(Object.keys(mixer.channels).map((key) => startFallback(mixer.channels[key])))
-      .then((results) => results.some(Boolean));
+    // Keluaran native menerima gabungan hasil mixer agar Echo/Reverb/EQ tetap aktif.
+    return mixer.ac.resume().catch(() => {}).then(() => startSpeakerFallback()).then((ok) => {
+      if (ok) return true;
+      // Cadangan terakhir untuk browser lama yang menolak stream hasil mixer.
+      return Promise.all(Object.keys(mixer.channels).map((key) => startFallback(mixer.channels[key])))
+        .then((results) => results.some(Boolean));
+    });
   }
 
   /* ══════════ FX MIC (halaman mic) ══════════ */
