@@ -329,7 +329,7 @@
     const b = lan.bridge();
     if (!b || lan.serverReady) return lan.serverReady;
     try {
-      const raw = await Promise.resolve(b.startServer());
+      const raw = await Promise.resolve(b.startServer(state.roomCode || ""));
       const info = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (info && (info.ok === true || info.port)) {
         state.lan.ip = info.ip || "";
@@ -755,6 +755,44 @@
 
   function lanInfo() { return { ip: state.lan.ip, port: state.lan.port, active: lan.serverReady }; }
 
+  /* Cari host Ria Karaoke di LAN tanpa scan QR. */
+  async function findLanScreen(timeoutMs) {
+    const b = lan.bridge();
+    if (!b || !b.discover) return null;
+    const wait = Math.max(1000, timeoutMs || 5000);
+    return new Promise((resolve) => {
+      let done = false;
+      let timer = 0;
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener("rk-lan-discovered", onDiscovered);
+        try { if (b.stopDiscovery) b.stopDiscovery(); } catch (_) {}
+        resolve(value || null);
+      };
+      const onDiscovered = (ev) => {
+        let d = ev.detail || {};
+        if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
+        if (d.app && d.app !== "ria-karaoke") return;
+        if (d.role && d.role !== "screen") return;
+        const host = String(d.host || d.ip || "").trim();
+        const room = normalizeRoomCode(String(d.room || d.roomCode || d.code || ""));
+        if (!host || !room) return;
+        finish({
+          host,
+          ip: host,
+          port: parseInt(d.port, 10) || LAN_PORT,
+          room,
+          name: d.name || d.appName || "Ria Karaoke"
+        });
+      };
+      window.addEventListener("rk-lan-discovered", onDiscovered);
+      timer = setTimeout(() => finish(null), wait);
+      Promise.resolve().then(() => b.discover()).catch(() => finish(null));
+    });
+  }
+
   /* Estimasi latency mic masuk dari WebRTC stats (RTT/2 + jitter buffer). */
   async function estimateSync(ch) {
     const channel = (ch >= 1 && ch <= 3) ? ch : 1;
@@ -787,6 +825,6 @@
 
   window.RK.peer = {
     startScreen, stopScreen, qrPayload, updateScreenChips, updateMicChips, logMic,
-    startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo, estimateSync
+    startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo, estimateSync, findLanScreen
   };
 })();

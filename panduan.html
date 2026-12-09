@@ -348,7 +348,8 @@
     <p>Koneksi memakai WebRTC. Perangkat tidak harus satu Wi-Fi untuk mode Internet/Auto, tetapi jaringan yang stabil sangat membantu. Mode LAN menjadikan perangkat layar (APK/Windows) sebagai host di jaringan Wi-Fi lokal yang sama.</p>
     <ol class="steps">
       <li>Di perangkat layar, pastikan halaman <b>🎬 LAYAR</b> terbuka. Kode room tampil di header dan Panel QR.</li>
-      <li>Di HP mic, pilih <b>📱 MIC</b> → <b>▦ Scan QR</b>, atau buka <b>⚙ → 🌐 Koneksi &amp; Kode Room</b> lalu masukkan kode 6 karakter dan tekan <b>Hubungkan</b>.</li>
+      <li><b>Auto LAN (APK/Windows, Wi-Fi sama):</b> pilih peran <b>MIC</b> dengan Jenis Koneksi <b>Otomatis</b> atau <b>LAN</b>. Layar mengiklankan host + kode room + IP di LAN; mic otomatis menemukan, mengisi kode/host, lalu menyambung — <b>tidak perlu scan QR</b>.</li>
+      <li><b>Cadangan:</b> di HP mic pilih <b>📱 MIC</b> → <b>▦ Scan QR</b>, atau buka <b>⚙ → 🌐 Koneksi &amp; Kode Room</b> lalu masukkan kode 6 karakter + Host LAN + tekan <b>Hubungkan</b>.</li>
       <li>Tunggu status berubah menjadi <b>tersambung</b> di layar dan <b>Tersambung ke layar ✓</b> di HP.</li>
       <li>Ulangi untuk mic kedua dan ketiga. Slot yang sudah terisi akan dilewati; bila semua penuh, mic baru ditolak.</li>
     </ol>
@@ -371,11 +372,13 @@
       Jika koneksi mic sering putus: pilih <b>Jenis Koneksi → Otomatis</b>, dekatkan HP ke router, hindari VPN, lalu tekan <b>↻</b> di halaman mic.
     </div>
     <h3>Mode LAN (khusus APK / Windows)</h3>
-    <p>Di aplikasi (Android APK / Windows EXE) perangkat layar otomatis menyalakan host lokal; di Windows 10/11 diizinkan jaringan kalau muncul permintaan. Mic mengisi <b>Host LAN</b> dengan IP perangkat layar (tertera di header layar, mis. <code>192.168.1.10</code>), atau scan QR Mic dari layar kalau QR sudah memuat IP host.</p>
+    <p>Di aplikasi (Android APK / Windows EXE) perangkat layar otomatis menyalakan host lokal; di Windows 10/11 izinkan jaringan kalau muncul permintaan. Saat peran <b>MIC</b> dipilih di Wi-Fi yang sama, aplikasi menemukan perangkat layar sendiri lewat <b>discovery LAN</b>, mengambil kode room + IP host, lalu menyambung otomatis.</p>
     <ul>
-      <li>Pilih <b>Jenis Koneksi → LAN</b>, kode room sama, Host LAN = IP layar, lalu <b>Hubungkan</b>.</li>
-      <li>Semua perangkat harus di Wi-Fi/jaringan yang sama; kalau jaringan memblokir perangkat saling kirim (client isolation), pakai <b>Internet</b>/<b>Otomatis</b>.</li>
-      <li>Mode <b>Otomatis</b> di aplikasi mencoba LAN lebih dulu lalu jatuh ke Internet.</li>
+      <li><b>Otomatis / LAN:</b> buka layar + mic, pilih peran <b>MIC</b>. Tidak perlu scan QR kalau discovery berhasil.</li>
+      <li><b>Manual (cadangan):</b> Pilih <b>Jenis Koneksi → LAN</b>, kode room sama, Host LAN = IP layar, lalu <b>Hubungkan</b>; Host LAN mis. <code>192.168.1.10</code>.</li>
+      <li><b>Scan QR (cadangan):</b> scan QR Mic dari layar kalau QR sudah memuat IP host + kode + kanal.</li>
+      <li>Semua perangkat harus di Wi-Fi/jaringan yang sama. Pastikan Windows Firewall / router mengizinkan <b>jaringan pribadi</b>, port lokal <code>8765</code> (WS) + <code>8766</code> (discovery); kalau <b>client isolation</b>, pakai <b>Internet</b>.</li>
+      <li>Mode <b>Otomatis</b> mencoba LAN lebih dulu lalu jatuh ke Internet (<b>PeerJS + STUN/TURN</b>).</li>
     </ul>
   </section>
 
@@ -422,7 +425,7 @@
       <span>Telp: +62 812-0000-0000</span>
       <span>Email: riacaya@example.com</span>
     </div>
-    <span class="ver">Ria Karaoke · v2026.12.09.32</span>
+    <span class="ver">Ria Karaoke · v2026.12.09.33</span>
   </footer>
 </div>
 </body>

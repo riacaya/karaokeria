@@ -115,6 +115,57 @@
     return ok;
   }
 
+  /* Layar + mic app di Wi-Fi sama: discovery LAN lalu langsung connect, tanpa scan. */
+  let micAutoConnecting = false;
+  async function maybeAutoConnectLan() {
+    if (micAutoConnecting || state.mic.on) return false;
+    if (!window.RK.lanAvailable()) return false;
+    if (state.connMode === "internet") return false;
+    if (!window.RK.peer || !window.RK.peer.findLanScreen) return false;
+    micAutoConnecting = true;
+    try {
+      window.RK.peer.logMic("Mencari layar LAN…");
+      const savedCode = normalizeRoomCode(state.mic.code || "");
+      const savedHost = (state.lanHost || window.RK.lanHostDefault() || "").trim();
+      let target = null;
+
+      if (window.RK.peer.findLanScreen) {
+        const found = await window.RK.peer.findLanScreen(4500);
+        if (found) {
+          target = { code: found.room, host: found.host, ch: state.mic.channel || 1 };
+        }
+      }
+      if (!target && savedCode && savedHost) target = { code: savedCode, host: savedHost, ch: state.mic.channel || 1 };
+      if (!target || !target.code || !target.host) {
+        window.RK.peer.logMic("Belum menemukan layar LAN. Coba lagi, scan QR, atau isi Host LAN.");
+        return false;
+      }
+
+      state.lanHost = target.host;
+      window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
+      const hostInput = $("[data-lan-host-input]");
+      if (hostInput) hostInput.value = state.lanHost;
+      state.mic.code = target.code;
+      const roomInput = $("[data-room-input]");
+      if (roomInput) roomInput.value = target.code;
+
+      // Pastikan auto mode mencoba LAN dulu lalu Internet.
+      if (state.connMode !== "lan" && state.connMode !== "auto") {
+        state.connMode = "auto";
+        window.RK.savePref(window.RK.KEYS.conn, state.connMode);
+      }
+      window.RK.syncSeg("conn", state.connMode);
+      window.RK.syncSeg("conn-mic", state.connMode);
+      updateMenuMeta();
+      window.RK.peer.logMic("Layar LAN ditemukan. Menyambungkan…");
+      return await activateMic(target.code, target.ch || 1);
+    } catch (_) {
+      return false;
+    } finally {
+      micAutoConnecting = false;
+    }
+  }
+
   async function toggleMic() {
     if (!state.mic.on) {
       // Tombol tengah tidak memulai koneksi atau membuka pengaturan. Koneksi
@@ -523,7 +574,14 @@
   function bind() {
     // kartu peran
     $$("[data-role]").forEach((b) =>
-      b.addEventListener("click", () => showView(b.dataset.role === "mic" ? "mic" : "screen"))
+      b.addEventListener("click", () => {
+        if (b.dataset.role === "mic") {
+          showView("mic");
+          void maybeAutoConnectLan();
+        } else {
+          showView("screen");
+        }
+      })
     );
     $("[data-guide-open]").addEventListener("click", () => openOverlay("guide-overlay"));
     const audioUnlock = $("[data-audio-unlock]");
@@ -570,5 +628,5 @@
     });
   }
 
-  window.RK.ui = { showView, openOverlay, closeOverlay, bind, syncMicOrb, activateMic };
+  window.RK.ui = { showView, openOverlay, closeOverlay, bind, syncMicOrb, activateMic, maybeAutoConnectLan };
 })();

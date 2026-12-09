@@ -13,10 +13,13 @@ import org.java_websocket.handshake.ServerHandshake;
 import org.java_websocket.server.WebSocketServer;
 import org.json.JSONObject;
 
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -34,6 +37,7 @@ import java.util.Map;
 public class LanBridge {
     private static final String TAG = "RKLAN";
     private static final int PORT = 8765;
+    private static final int DISCOVERY_PORT = 8766;
 
     private final Context context;
     private final WebView webView;
@@ -42,6 +46,13 @@ public class LanBridge {
     private final LinkedHashMap<Integer, WebSocket> peersByCh = new LinkedHashMap<>();
     private final LinkedHashSet<WebSocket> peers = new LinkedHashSet<>();
     private WifiManager.MulticastLock multicastLock;
+    private volatile boolean broadcasting = false;
+    private volatile boolean discovering = false;
+    private DatagramSocket broadcastSocket;
+    private DatagramSocket discoverySocket;
+    private Thread broadcastThread;
+    private Thread discoveryThread;
+    private volatile String roomCode = "";
 
     public LanBridge(Context context, WebView webView) {
         this.context = context;
@@ -103,9 +114,11 @@ public class LanBridge {
     public boolean available() { return true; }
 
     @JavascriptInterface
-    public String startServer() {
+    public String startServer(String roomCodeArg) {
         String ip = localIp();
+        roomCode = roomCodeArg == null ? "" : roomCodeArg;
         if (server != null) {
+            startBroadcast(ip);
             return "{\"ok\":true,\"port\":" + PORT + ",\"ip\":" + JSONObject.quote(ip) + "}";
         }
         WebSocketServer wsServer = new WebSocketServer(new InetSocketAddress("0.0.0.0", PORT)) {
@@ -147,13 +160,115 @@ public class LanBridge {
         server = wsServer;
         wsServer.start();
         acquireMulticastLock();
+        startBroadcast(ip);
         return "{\"ok\":true,\"port\":" + PORT + ",\"ip\":" + JSONObject.quote(ip) + "}";
+    }
+
+    private String presencePayload(String ip) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("app", "ria-karaoke");
+            obj.put("role", "screen");
+            obj.put("room", roomCode == null ? "" : roomCode);
+            obj.put("host", ip == null ? "" : ip);
+            obj.put("ip", ip == null ? "" : ip);
+            obj.put("port", PORT);
+            obj.put("name", "Ria Karaoke");
+            return obj.toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    private void startBroadcast(String ip) {
+        if (broadcasting) return;
+        broadcasting = true;
+        broadcastThread = new Thread(() -> {
+            DatagramSocket socket = null;
+            try {
+                socket = new DatagramSocket();
+                socket.setBroadcast(true);
+                broadcastSocket = socket;
+                InetAddress target = InetAddress.getByName("255.255.255.255");
+                while (broadcasting) {
+                    try {
+                        byte[] data = presencePayload(ip).getBytes("UTF-8");
+                        DatagramPacket packet = new DatagramPacket(data, data.length, target, DISCOVERY_PORT);
+                        socket.send(packet);
+                    } catch (Exception ignored) {}
+                    try { Thread.sleep(1000); } catch (InterruptedException e) { break; }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "broadcast gagal", e);
+            } finally {
+                if (socket != null) { try { socket.close(); } catch (Exception ignored) {} }
+                if (broadcastSocket == socket) broadcastSocket = null;
+            }
+        });
+        broadcastThread.setDaemon(true);
+        broadcastThread.start();
+    }
+
+    private void stopBroadcast() {
+        broadcasting = false;
+        try { if (broadcastSocket != null) broadcastSocket.close(); } catch (Exception ignored) {}
+        broadcastSocket = null;
+        try { if (broadcastThread != null) broadcastThread.interrupt(); } catch (Exception ignored) {}
+        broadcastThread = null;
     }
 
     @JavascriptInterface
     public boolean discover() {
-        // Manual IP di UI; discovery otomatis tidak diperlukan.
-        return false;
+        return startDiscovery();
+    }
+
+    private boolean startDiscovery() {
+        if (discovering) return true;
+        discovering = true;
+        discoveryThread = new Thread(() -> {
+            DatagramSocket socket = null;
+            try {
+                socket = new DatagramSocket(DISCOVERY_PORT);
+                socket.setBroadcast(true);
+                socket.setSoTimeout(1000);
+                discoverySocket = socket;
+                byte[] buf = new byte[8192];
+                while (discovering) {
+                    try {
+                        DatagramPacket packet = new DatagramPacket(buf, buf.length);
+                        socket.receive(packet);
+                        String message = new String(packet.getData(), packet.getOffset(), packet.getLength(), "UTF-8");
+                        JSONObject obj = new JSONObject(message);
+                        if (!"ria-karaoke".equals(obj.optString("app"))) continue;
+                        String role = obj.optString("role", "screen");
+                        if (!role.isEmpty() && !"screen".equals(role)) continue;
+                        String host = obj.optString("host", obj.optString("ip", ""));
+                        if (host.isEmpty() && packet.getAddress() != null) host = packet.getAddress().getHostAddress();
+                        if (!obj.optString("room").isEmpty()) {
+                            obj.put("host", host);
+                            obj.put("ip", host);
+                            dispatch("rk-lan-discovered", obj.toString());
+                        }
+                    } catch (SocketTimeoutException timeout) {
+                    } catch (Exception ignored) {}
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "discover gagal", e);
+            } finally {
+                if (socket != null) { try { socket.close(); } catch (Exception ignored) {} }
+                if (discoverySocket == socket) discoverySocket = null;
+            }
+        });
+        discoveryThread.setDaemon(true);
+        discoveryThread.start();
+        return true;
+    }
+
+    @JavascriptInterface
+    public void stopDiscovery() {
+        discovering = false;
+        try { if (discoverySocket != null) discoverySocket.close(); } catch (Exception ignored) {}
+        discoverySocket = null;
+        try { if (discoveryThread != null) discoveryThread.interrupt(); } catch (Exception ignored) {}
+        discoveryThread = null;
     }
 
     @JavascriptInterface
@@ -222,6 +337,8 @@ public class LanBridge {
 
     @JavascriptInterface
     public void stop() {
+        stopBroadcast();
+        stopDiscovery();
         try { if (server != null) server.stop(); } catch (Exception ignored) {}
         server = null;
         synchronized (peersByCh) { peers.clear(); peersByCh.clear(); }

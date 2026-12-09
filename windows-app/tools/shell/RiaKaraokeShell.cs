@@ -73,9 +73,10 @@ namespace RiaKaraokeShell
         private readonly MainForm _form;
         public LanHost(MainForm form) { _form = form; }
         public string available() { return "true"; }
-        public string startServer() { return _form.StartServer(); }
+        public string startServer(string roomCode) { return _form.StartServer(roomCode); }
         public string send(string message) { return _form.SendToPeer(message) ? "true" : "false"; }
-        public string discover() { return "false"; }
+        public string discover() { return _form.Discover() ? "true" : "false"; }
+        public string stopDiscovery() { _form.StopDiscovery(); return "true"; }
         public string connect(string host, int port) { return _form.ConnectPeer(host, port) ? "true" : "false"; }
         public string stop() { _form.StopLan(); return "true"; }
     }
@@ -85,6 +86,13 @@ namespace RiaKaraokeShell
         private WebView2 _web;
         private LanServer _lan;
         private ClientWebSocket _client;
+        private const int DiscoveryPort = 8766;
+        private volatile bool _broadcasting = false;
+        private volatile bool _discovering = false;
+        private Thread _broadcastThread;
+        private Thread _discoveryThread;
+        private UdpClient _broadcastUdp;
+        private UdpClient _discoveryUdp;
 
         public MainForm()
         {
@@ -165,7 +173,7 @@ namespace RiaKaraokeShell
             }
         }
 
-        public string StartServer()
+        public string StartServer(string roomCode)
         {
             try
             {
@@ -177,6 +185,7 @@ namespace RiaKaraokeShell
                 }
                 _lan.Start(Program.LanPort);
                 string ip = LocalIp();
+                StartBroadcast(roomCode ?? "", ip, Program.LanPort);
                 Program.Log("LAN server: " + ip + ":" + Program.LanPort);
                 return "{\"ok\":true,\"ip\":" + JsonQuote(ip) + ",\"port\":" + Program.LanPort + "}";
             }
@@ -185,6 +194,106 @@ namespace RiaKaraokeShell
                 Program.Log("startServer gagal: " + ex.Message);
                 return "{\"ok\":false}";
             }
+        }
+
+        private void StartBroadcast(string roomCode, string ip, int port)
+        {
+            StopBroadcast();
+            _broadcasting = true;
+            _broadcastThread = new Thread(delegate ()
+            {
+                UdpClient udp = null;
+                try
+                {
+                    udp = new UdpClient();
+                    udp.EnableBroadcast = true;
+                    _broadcastUdp = udp;
+                    var remote = new IPEndPoint(IPAddress.Broadcast, DiscoveryPort);
+                    string json =
+                        "{\"app\":\"ria-karaoke\",\"role\":\"screen\"," +
+                        "\"room\":" + JsonQuote(roomCode) + "," +
+                        "\"host\":" + JsonQuote(ip) + ",\"ip\":" + JsonQuote(ip) + "," +
+                        "\"port\":" + port + ",\"name\":\"Ria Karaoke\"}";
+                    byte[] data = Encoding.UTF8.GetBytes(json);
+                    while (_broadcasting)
+                    {
+                        try { udp.Send(data, data.Length, remote); } catch { }
+                        Thread.Sleep(1000);
+                    }
+                }
+                catch (Exception ex) { Program.Log("broadcast gagal: " + ex.Message); }
+                finally
+                {
+                    try { if (udp != null) udp.Close(); } catch { }
+                    _broadcastUdp = null;
+                }
+            });
+            _broadcastThread.IsBackground = true;
+            _broadcastThread.Start();
+        }
+
+        private void StopBroadcast()
+        {
+            _broadcasting = false;
+            try { if (_broadcastUdp != null) _broadcastUdp.Close(); } catch { }
+            _broadcastUdp = null;
+            _broadcastThread = null;
+        }
+
+        public bool Discover()
+        {
+            return StartDiscovery();
+        }
+
+        private bool StartDiscovery()
+        {
+            if (_discovering) return true;
+            _discovering = true;
+            _discoveryThread = new Thread(delegate ()
+            {
+                UdpClient udp = null;
+                try
+                {
+                    udp = new UdpClient(DiscoveryPort);
+                    udp.EnableBroadcast = true;
+                    udp.Client.ReceiveTimeout = 1000;
+                    _discoveryUdp = udp;
+                    var remote = new IPEndPoint(IPAddress.Any, 0);
+                    while (_discovering)
+                    {
+                        try
+                        {
+                            byte[] data = udp.Receive(ref remote);
+                            string message = Encoding.UTF8.GetString(data);
+                            if (message.IndexOf("\"app\":\"ria-karaoke\"", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            if (message.IndexOf("\"room\":\"\"", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                            Post("rk-lan-discovered", message);
+                        }
+                        catch (SocketException)
+                        {
+                            // timeout
+                        }
+                        catch { }
+                    }
+                }
+                catch (Exception ex) { Program.Log("discover gagal: " + ex.Message); }
+                finally
+                {
+                    try { if (udp != null) udp.Close(); } catch { }
+                    _discoveryUdp = null;
+                }
+            });
+            _discoveryThread.IsBackground = true;
+            _discoveryThread.Start();
+            return true;
+        }
+
+        public void StopDiscovery()
+        {
+            _discovering = false;
+            try { if (_discoveryUdp != null) _discoveryUdp.Close(); } catch { }
+            _discoveryUdp = null;
+            _discoveryThread = null;
         }
 
         public bool SendToPeer(string message)
@@ -240,6 +349,8 @@ namespace RiaKaraokeShell
 
         public void StopLan()
         {
+            StopBroadcast();
+            StopDiscovery();
             try { if (_lan != null) _lan.Stop(); } catch { }
             _lan = null;
             try { if (_client != null) _client.Dispose(); } catch { }
@@ -313,9 +424,10 @@ namespace RiaKaraokeShell
   function fire(p){ if(p&&p.then)p.then(null,function(){}); return p; }
   window.RKLAN={
     available:function(){return true;},
-    startServer:function(){return host.startServer();},
+    startServer:function(room){return host.startServer(room || "");},
     send:function(m){try{fire(host.send(m));}catch(e){}return true;},
     discover:function(){try{return host.discover();}catch(e){return false;}},
+    stopDiscovery:function(){try{fire(host.stopDiscovery());}catch(e){}return true;},
     connect:function(h,p){try{fire(host.connect(h,p));}catch(e){}return true;},
     stop:function(){try{fire(host.stop());}catch(e){}}
   };
