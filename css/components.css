@@ -415,3 +415,25 @@
 
 .mic-sync-actions { display: inline-flex; gap: 5px; }
 .mic-sync-actions .mini-btn { padding: 3px 7px; min-width: 30px; }
+
+
+/* ── Test Delay panel ── */
+.delay-card { width: min(560px, 94vw); }
+.delay-panel { display: grid; gap: 12px; }
+.delay-source-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(110px,.6fr) auto; gap: 8px; align-items: center; }
+.delay-source-row .field { width: 100%; }
+.delay-metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.delay-metric { border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); padding: 9px 10px; min-width: 0; }
+.delay-metric span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+.delay-metric output { display: block; font-variant-numeric: tabular-nums; font-size: 13px; overflow-wrap: anywhere; }
+.delay-metric-main { border-color: var(--accent); background: var(--accent-soft); }
+.delay-apply, .delay-apply + .btn-ghost { width: 100%; }
+.delay-apply + .btn-ghost { margin-top: -4px; }
+.delay-calib { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; background: var(--surface-2); }
+.delay-calib summary { cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.delay-calib ol { margin: 8px 0 0; padding-left: 20px; }
+.delay-calib li { font-size: 12.5px; margin: 4px 0; }
+@media (max-width: 640px) {
+  .delay-source-row { grid-template-columns: 1fr; }
+  .delay-metrics { grid-template-columns: 1fr; }
+}

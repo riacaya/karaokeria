@@ -268,6 +268,16 @@
     c.isLocal = false;
   }
   function mixerState() { return mixer ? mixer.ac.state : "closed"; }
+  function outputStats() {
+    if (!mixer) return { mixerState: "closed", baseLatencyMs: null, outputLatencyMs: null, sampleRate: null };
+    const ac = mixer.ac;
+    return {
+      mixerState: ac.state,
+      baseLatencyMs: typeof ac.baseLatency === "number" ? Math.round(ac.baseLatency * 1000 * 10) / 10 : null,
+      outputLatencyMs: typeof ac.outputLatency === "number" ? Math.round(ac.outputLatency * 1000 * 10) / 10 : null,
+      sampleRate: ac.sampleRate || null
+    };
+  }
   function enableNativeOutput() {
     if (!mixer) return Promise.resolve(false);
     // Jalur native per-stream terbukti kompatibel untuk Chrome/Windows pada perangkat ini.
@@ -389,7 +399,7 @@
     setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute,
     setMasterBass, setMasterTreble, channelAnalyser, masterAnalyser,
     startScreenMic, stopScreenMic,
-    mixerState,
+    mixerState, outputStats,
     enableNativeOutput,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,

@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261209-34">
-<link rel="stylesheet" href="css/layout.css?v=20261209-34">
-<link rel="stylesheet" href="css/components.css?v=20261209-34">
-<link rel="stylesheet" href="css/responsive.css?v=20261209-34">
+<link rel="stylesheet" href="css/base.css?v=20261209-35">
+<link rel="stylesheet" href="css/layout.css?v=20261209-35">
+<link rel="stylesheet" href="css/components.css?v=20261209-35">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-35">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -164,6 +164,7 @@
         <button class="menu-item" data-menu="playlist" type="button"><span class="menu-ico">📋</span><span data-i18n="openPlaylist">Buka Playlist</span></button>
         <button class="menu-item" data-menu="url" type="button"><span class="menu-ico">🔗</span><span data-i18n="openUrl">Buka URL</span></button>
         <button class="menu-item" data-menu="mic" type="button"><span class="menu-ico">🎚</span><span data-i18n="micSettings">Pengaturan Mic</span></button>
+        <button class="menu-item" data-menu="delay-test" type="button"><span class="menu-ico">🕒</span><span>Test Delay</span></button>
         <button class="menu-item" data-menu="qr" type="button"><span class="menu-ico">▦</span><span data-i18n="qrPanel">Panel QR</span></button>
         <div class="menu-divider"></div>
         <button class="menu-item" data-menu="theme" type="button"><span class="menu-ico">🎨</span><span data-i18n="theme">Tema</span><span class="menu-meta" data-menu-theme-value>Senja</span></button>
@@ -172,6 +173,52 @@
         <div class="menu-divider"></div>
         <button class="menu-item" data-menu="guide" type="button"><span class="menu-ico">📖</span><span data-i18n="guide">Panduan</span></button>
         <button class="menu-item" data-menu="about" type="button"><span class="menu-ico">ℹ️</span><span data-i18n="about">About</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ PANEL: TEST DELAY ══════════════ -->
+  <div class="overlay hidden" id="delay-overlay" aria-hidden="true">
+    <div class="overlay-card sheet-card settings-card delay-card">
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🕒</span><b>Test Delay</b>
+        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
+      <div class="overlay-body delay-panel">
+        <p class="sheet-hint">Cek koneksi mic + estimasi kelambatan. <b>Tap→speaker total</b> perlu rekaman kedua / pengukuran akustik; panel ini membaca statistik WebRTC + audio output.</p>
+
+        <div class="delay-source-row">
+          <label class="seg-label" for="delay-channel">Mic sumber</label>
+          <select class="field" id="delay-channel" data-delay-channel>
+            <option value="1">MIC 1</option>
+            <option value="2">MIC 2</option>
+            <option value="3">MIC 3</option>
+          </select>
+          <button class="btn-primary" data-delay-run type="button">Cek Latency</button>
+        </div>
+
+        <div class="delay-metrics" data-delay-metrics>
+          <div class="delay-metric"><span>Status</span><output data-delay-status>Belum diuji</output></div>
+          <div class="delay-metric"><span>Jalur</span><output data-delay-path>—</output></div>
+          <div class="delay-metric"><span>RTT</span><output data-delay-rtt>—</output></div>
+          <div class="delay-metric"><span>Jitter buffer</span><output data-delay-jitter>—</output></div>
+          <div class="delay-metric delay-metric-main"><span>RTT/2 + jitter</span><output data-delay-estimate>—</output></div>
+          <div class="delay-metric"><span>Audio output latency</span><output data-delay-audio-latency>—</output></div>
+          <div class="delay-metric"><span>Audio base latency</span><output data-delay-audio-base>—</output></div>
+        </div>
+
+        <button class="btn-primary delay-apply" data-delay-apply type="button">Pakai perkiraan ke Sync Delay</button>
+        <button class="btn-ghost" data-delay-reset type="button">Reset Sync Delay</button>
+
+        <details class="delay-calib">
+          <summary>Test tap → speaker PC (rekaman kedua)</summary>
+          <ol>
+            <li>Persiapkan rekaman kedua (HP kedua / rekorder / FFmpeg + mic PC) dan arahkan ke speaker PC + titik tap di HP.</li>
+            <li>Tekan <b>Cek Latency</b> untuk lihat perkiraan jaringan, lalu ketuk HP satu kali keras.</li>
+            <li>Pada waveform rekaman kedua, ukur dari <b>puncak tap asli</b> ke <b>puncak output speaker PC</b>: <code>ms = sampel_selisih / sample_rate × 1000</code>.</li>
+            <li>Ulangi 3–5 kali, ambil median. <b>Pakai perkiraan</b> hanya memakai RTT/2 + jitter, bukan total tap→speaker.</li>
+          </ol>
+        </details>
+
+        <p class="sheet-hint" data-delay-note></p>
       </div>
     </div>
   </div>
@@ -496,17 +543,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261209-34"></script>
-<script src="scripts/vendor/qrcode.js?v=20261209-34"></script>
-<script src="scripts/vendor/jsqr.js?v=20261209-34"></script>
-<script src="js/state.js?v=20261209-34"></script>
-<script src="js/i18n.js?v=20261209-34"></script>
-<script src="js/youtube.js?v=20261209-34"></script>
-<script src="js/audio.js?v=20261209-34"></script>
-<script src="js/playlist.js?v=20261209-34"></script>
-<script src="js/peer.js?v=20261209-34"></script>
-<script src="js/mic-panel.js?v=20261209-34"></script>
-<script src="js/ui.js?v=20261209-34"></script>
-<script src="js/main.js?v=20261209-34"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261209-35"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-35"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-35"></script>
+<script src="js/state.js?v=20261209-35"></script>
+<script src="js/i18n.js?v=20261209-35"></script>
+<script src="js/youtube.js?v=20261209-35"></script>
+<script src="js/audio.js?v=20261209-35"></script>
+<script src="js/playlist.js?v=20261209-35"></script>
+<script src="js/peer.js?v=20261209-35"></script>
+<script src="js/mic-panel.js?v=20261209-35"></script>
+<script src="js/ui.js?v=20261209-35"></script>
+<script src="js/main.js?v=20261209-35"></script>
 </body>
 </html>
