@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="id" data-theme="senja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Panduan — Ria Karaoke</title>
+<script>
+  try { document.documentElement.dataset.theme = localStorage.getItem("rk-theme") || "senja"; } catch (_) {}
+</script>
+<style>
+  :root {
+    --bg:#14110f; --surface:#1c1917; --surface-2:#241f1c; --line:#3a322d;
+    --ink:#f6efe8; --muted:#ab9d92; --accent:#ff7a59; --accent-soft:rgba(255,122,89,.16);
+    --ok:#4ade80; --warn:#fbbf24; --danger:#f87171;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0f1115; --surface:#171a20; --surface-2:#1e222a; --line:#2c313b;
+    --ink:#e9edf3; --muted:#8f98a8; --accent:#4da3ff; --accent-soft:rgba(77,163,255,.16);
+  }
+  :root[data-theme="elegan"] {
+    --bg:#14130f; --surface:#1d1b14; --surface-2:#26231a; --line:#3d3826;
+    --ink:#f5f1e2; --muted:#a9a184; --accent:#f2c200; --accent-soft:rgba(242,194,0,.15);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; padding: 22px 18px 46px;
+    font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.62;
+    background-image:
+      radial-gradient(900px 460px at 15% -8%, var(--accent-soft), transparent 62%),
+      radial-gradient(760px 420px at 100% 108%, rgba(255,196,92,.08), transparent 58%);
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  h1 {
+    font-family: "Space Grotesk", "DM Sans", sans-serif;
+    font-size: 25px; margin: 0 0 5px; letter-spacing: .01em;
+  }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; }
+  .badge {
+    padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 11.5px;
+  }
+  .badge b { color: var(--accent); }
+
+  .toc {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 16px; margin-bottom: 16px;
+  }
+  .toc b { display: block; font-size: 12px; letter-spacing: .08em; margin-bottom: 6px; color: var(--muted); }
+  .toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 22px; }
+  .toc li { font-size: 13px; margin: 2px 0; break-inside: avoid; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { color: var(--accent); }
+
+  section {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  h2 { font-size: 16.5px; margin: 0 0 8px; display: flex; gap: 9px; align-items: center; }
+  h2 .num {
+    display: inline-grid; place-items: center; width: 27px; height: 27px; flex: none;
+    border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; font-weight: 700;
+  }
+  h3 { font-size: 14px; margin: 14px 0 5px; color: var(--accent); }
+  p, li { font-size: 13.8px; color: var(--ink); }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  code, .k {
+    font-family: ui-monospace, "Cascadia Mono", monospace; font-size: 12.5px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 1px 6px; color: var(--accent); white-space: nowrap;
+  }
+  a { color: var(--accent); }
+  .tip { color: var(--muted); font-size: 12.5px; }
+  .steps { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li {
+    position: relative; padding-left: 34px; margin: 7px 0; font-size: 13.8px;
+  }
+  .steps li::before {
+    counter-increment: s; content: counter(s);
+    position: absolute; left: 0; top: 1px;
+    width: 23px; height: 23px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-size: 11.5px; font-weight: 700;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px; margin-top: 10px;
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface-2); padding: 11px 12px;
+  }
+  .card .ico { font-size: 20px; }
+  .card b { display: block; font-size: 12.5px; margin: 3px 0 2px; }
+  .card span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .card a { font-size: 11.5px; font-weight: 600; text-decoration: none; }
+  .callout {
+    border-left: 3px solid var(--accent); border-radius: 8px;
+    background: var(--accent-soft); padding: 9px 12px; margin: 10px 0;
+    font-size: 13px;
+  }
+  .callout.warn { border-left-color: var(--warn); background: rgba(251,191,36,.11); }
+  .callout.ok { border-left-color: var(--ok); background: rgba(74,222,128,.10); }
+  table { width: 100%; border-collapse: collapse; margin-top: 9px; table-layout: fixed; }
+  th, td {
+    text-align: left; vertical-align: top; padding: 8px 9px;
+    border-bottom: 1px solid var(--line); font-size: 12.8px;
+    overflow-wrap: anywhere;
+  }
+  th { color: var(--accent); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { width: 38%; }
+  .contact {
+    display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center;
+    color: var(--muted); font-size: 12px;
+  }
+  footer {
+    margin-top: 22px; display: grid; gap: 6px;
+    text-align: center; color: var(--muted); font-size: 12px;
+  }
+  footer .ver { font-size: 11px; opacity: .8; }
+  @media (max-width: 560px) {
+    body { padding: 16px 12px 40px; }
+    .toc ol { columns: 1; }
+    .grid { grid-template-columns: 1fr; }
+    td:first-child { width: 42%; }
+    h1 { font-size: 22px; }
+  }
+  /* Tampilan HP: sembunyikan scrollbar, gulir sentuh tetap jalan */
+  @media (max-width: 640px) {
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    code, .k { white-space: normal; overflow-wrap: anywhere; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📖 Panduan Ria Karaoke</h1>
+  <p class="sub">Karaoke nirkabel — satu perangkat layar, hingga tiga HP sebagai mikrofon, plus mic bawaan layar.</p>
+  <div class="badges">
+    <span class="badge">🌐 Web</span>
+    <span class="badge">🤖 Android <b>APK</b></span>
+    <span class="badge">🪟 Windows <b>ZIP</b></span>
+    <span class="badge">🎤 3 mic + mic layar</span>
+  </div>
+
+  <nav class="toc" aria-label="Daftar isi">
+    <b>DAFTAR ISI</b>
+    <ol>
+      <li><a href="#pasang">Memasang aplikasi</a></li>
+      <li><a href="#mulai">Mulai cepat</a></li>
+      <li><a href="#peran">Memilih &amp; mengganti peran</a></li>
+      <li><a href="#layar">Halaman Layar</a></li>
+      <li><a href="#menu">Menu layar</a></li>
+      <li><a href="#panel-mic">Panel Mic</a></li>
+      <li><a href="#panel-qr">Panel QR</a></li>
+      <li><a href="#mic">Halaman Mic</a></li>
+      <li><a href="#koneksi">Menghubungkan layar &amp; mic</a></li>
+      <li><a href="#tampilan">Tema, bahasa, koneksi</a></li>
+      <li><a href="#masalah">Tips &amp; pemecahan masalah</a></li>
+      <li><a href="#update">Pembaruan versi</a></li>
+    </ol>
+  </nav>
+
+  <section id="pasang">
+    <h2><span class="num">1</span> Memasang aplikasi</h2>
+    <p>Ria Karaoke bisa dipakai langsung dari browser, atau dipasang sebagai aplikasi Android / Windows.</p>
+    <div class="grid">
+      <div class="card">
+        <span class="ico">🌐</span>
+        <b>Web</b>
+        <span>Tanpa pasang. Buka halaman aplikasi di browser modern.</span>
+        <a href="https://riacaya.github.io/karaokeria/" target="_blank" rel="noopener">Buka aplikasi →</a>
+      </div>
+      <div class="card">
+        <span class="ico">🤖</span>
+        <b>Android (APK)</b>
+        <span>Android 8.0+. Unduh APK, izinkan instal, beri izin mic &amp; kamera.</span>
+        <a href="download/RiaKaraoke.apk" download>Unduh APK →</a>
+      </div>
+      <div class="card">
+        <span class="ico">🪟</span>
+        <b>Windows (ZIP)</b>
+        <span>Windows 10/11. Ekstrak ZIP lalu jalankan Setup.exe.</span>
+        <a href="download/RiaKaraoke-Windows.zip" download>Unduh ZIP →</a>
+      </div>
+    </div>
+
+    <h3>Android — langkah pasang</h3>
+    <ol class="steps">
+      <li>Buka <a href="download/" target="_blank" rel="noopener">halaman Unduh</a>, ketuk <b>Unduh APK</b>.</li>
+      <li>Buka file APK dari notifikasi / folder <code>Download</code>.</li>
+      <li>Jika diminta, izinkan <b>Instal aplikasi tidak dikenal</b> untuk browser atau pengelola file, lalu ketuk <b>Instal</b>.</li>
+      <li>Buka <b>Ria Karaoke</b>, lalu izinkan <b>mikrofon</b> dan <b>kamera</b> (kamera hanya untuk Scan QR).</li>
+    </ol>
+    <p class="tip">Aplikasi Android memakai UI bawaan di dalam APK; versi web di GitHub Pages diperbarui terpisah. Pembaruan UI di dalam APK perlu versi APK baru.</p>
+
+    <h3>Windows — langkah pasang</h3>
+    <ol class="steps">
+      <li>Unduh <b>RiaKaraoke-Windows.zip</b>, lalu ekstrak ke folder mana saja.</li>
+      <li>Klik dua kali <b>Setup.exe</b>. Pemasang menyalin aplikasi ke <code>%LOCALAPPDATA%\Programs\RiaKaraoke</code> dan membuat pintasan <b>Ria Karaoke</b> di Desktop &amp; Start Menu.</li>
+      <li>Jawab <code>Y</code> bila ingin langsung menjalankan aplikasi.</li>
+    </ol>
+    <div class="callout warn">
+      <b>Windows SmartScreen:</b> jika muncul “Windows protected your PC”, pilih <b>More info → Run anyway</b>.
+      Jika aplikasi kosong/putih, pasang <a href="https://developer.microsoft.com/microsoft-edge/webview2/" target="_blank" rel="noopener">Microsoft Edge WebView2 Runtime</a>.
+    </div>
+    <p class="tip">Copot di Windows: hapus folder <code>%LOCALAPPDATA%\Programs\RiaKaraoke</code> dan pintasan “Ria Karaoke”.</p>
+  </section>
+
+  <section id="mulai">
+    <h2><span class="num">2</span> Mulai cepat</h2>
+    <ol class="steps">
+      <li><b>Perangkat layar</b> (TV/laptop/PC): buka aplikasi → pilih <b>🎬 LAYAR</b> → cari lagu YouTube atau buka file.</li>
+      <li><b>HP mic</b>: buka aplikasi yang sama → pilih <b>📱 MIC</b>.</li>
+      <li>Di HP mic, ketuk <b>▦ Scan QR</b>, arahkan kamera ke QR <b>MIC 1/2/3</b> di Panel QR layar.</li>
+      <li>Bicara — suara mic otomatis bercampur dengan lagu dan keluar dari speaker layar.</li>
+    </ol>
+    <div class="callout ok">
+      <b>Penting:</b> layar dan mic harus memakai <b>kode room yang sama</b>. Kode tampil di header halaman layar
+      dan di tiap kartu QR. QR sudah membawa kode + nomor mic, jadi pemindaian langsung menyambungkan.
+    </div>
+  </section>
+
+  <section id="peran">
+    <h2><span class="num">3</span> Memilih &amp; mengganti peran</h2>
+    <ul>
+      <li><b>🎬 LAYAR</b> — memutar video karaoke, mengelola daftar putar, dan menjadi pusat koneksi mic.</li>
+      <li><b>📱 MIC</b> — mengirim suara mikrofon HP ke perangkat layar.</li>
+    </ul>
+    <p>Untuk kembali ke pemilih peran: buka <b>☰ Menu</b> (layar) atau <b>⚙ Pengaturan Mic</b> (mic) → <b>⌂ Beranda</b>.</p>
+    <p class="tip">Tombol <code>?</code> di pojok kanan atas halaman awal membuka panduan ini. Di layar, panduan juga ada di <b>☰ Menu → 📖 Panduan</b>.</p>
+  </section>
+
+  <section id="layar">
+    <h2><span class="num">4</span> Halaman Layar</h2>
+    <h3>Header</h3>
+    <ul>
+      <li><b>Status koneksi</b> — jalur aktif (mis. <code>WebRTC</code> / <code>WebRTC / TURN</code>) dan jumlah mic, mis. <code>2/3 mic</code>.</li>
+      <li><b>Kotak pencarian</b> — ketik judul lagu lalu <b>Enter</b> atau tombol 🔍.</li>
+      <li><b>🎤 Panel Mic</b>, <b>▦ Panel QR</b>, <b>☰ Menu</b> — membuka panel dari sisi kanan.</li>
+    </ul>
+
+    <h3>Panggung video</h3>
+    <ul>
+      <li>Memutar video YouTube atau file audio/video lokal.</li>
+      <li>Kontrol: <b>⏮ sebelumnya</b>, <b>▶/⏸ putar-jeda</b>, <b>⏭ berikutnya</b>, geser posisi lagu, volume, dan <b>⛶ layar penuh</b>.</li>
+      <li>Jika belum ada lagu, panggung menampilkan ajakan mencari lagu atau membuka file.</li>
+    </ul>
+
+    <h3>Daftar putar (bilah kanan)</h3>
+    <ul>
+      <li>Hasil pencarian YouTube langsung mengisi daftar putar (±15 hasil). Klik satu item untuk memutar.</li>
+      <li>Tombol <b>🗑</b> pada item menghapus lagu tersebut; <b>🗑</b> di kepala daftar mengosongkan semua.</li>
+      <li><b>💾</b> menyimpan daftar putar ke file <code>ria-karaoke-playlist.json</code> di folder Download.</li>
+      <li>Daftar putar tersimpan otomatis di perangkat dan dimuat lagi saat aplikasi dibuka.</li>
+    </ul>
+    <p class="tip">File lokal yang ditambahkan lewat <b>Buka File</b> tidak ikut tersimpan permanen (tautan sementaranya hilang setelah halaman ditutup).</p>
+  </section>
+
+  <section id="menu">
+    <h2><span class="num">5</span> Menu layar (☰)</h2>
+    <ul>
+      <li>⌂ <b>Beranda</b> — kembali ke pemilih peran Layar/Mic.</li>
+      <li>📂 <b>Buka File</b> — pilih satu atau beberapa file audio/video dari perangkat. File pertama langsung diputar bila daftar masih kosong.</li>
+      <li>📋 <b>Buka Playlist</b> — impor <code>.m3u</code>, <code>.m3u8</code>, <code>.json</code>, atau daftar tautan <code>.txt</code>.</li>
+      <li>🔗 <b>Buka URL</b> — tempel tautan YouTube atau URL media langsung, lalu <b>Putar</b>. Judul YouTube diambil otomatis.</li>
+      <li>🎚 <b>Pengaturan Mic</b> - membuka <a href="#panel-mic">Panel Mic</a>.</li>
+      <li>🕒 <b>Test Delay</b> - membuka panel pengukuran: pilih MIC 1/2/3, tekan <b>Cek Latency</b>, lihat <code>RTT</code>, <code>jitter buffer</code>, <code>RTT/2 + jitter</code>, perkiraan output + instruksi test akustik. <b>Pakai perkiraan ke Sync Delay</b> mengisi sync, <b>Reset Sync Delay</b> menolak ke 0. Total tap→speaker perlu rekaman kedua; panel belum auto-kalibrasi akustik.</li>
+      <li>▦ <b>Panel QR</b> - membuka <a href="#panel-qr">Panel QR</a>.</li>
+      <li>🎨 <b>Tema</b> — Senja, Dark, atau Elegan.</li>
+      <li>🌐 <b>Bahasa</b> — Indonesia / English.</li>
+      <li>📶 <b>Jenis Koneksi</b> — Otomatis, Internet, atau LAN (lihat <a href="#tampilan">bagian 10</a>).</li>
+      <li>📖 <b>Panduan</b> — halaman ini.</li>
+      <li>ℹ️ <b>About</b> — info aplikasi dan versi.</li>
+    </ul>
+    <p class="tip">Semua panel terbuka meluncur dari kanan. Tutup dengan <b>✕</b>, klik area gelap di luar panel, atau tekan <code>Esc</code>.</p>
+  </section>
+
+  <section id="panel-mic">
+    <h2><span class="num">6</span> Panel Mic</h2>
+    <p>Panel ini mengatur campuran suara semua mikrofon di perangkat layar.</p>
+    <ul>
+      <li><b>MIC 1, MIC 2, MIC 3</b> — satu kartu per HP mic. Tiap kartu punya grafik EQ langsung dan slider <b>Volume</b> (0–200%).</li>
+      <li><b>MIC LAYAR</b> — memakai mikrofon bawaan perangkat layar (mis. mic laptop). Nyalakan lewat sakelar di kartunya, lalu atur volumenya.</li>
+      <li><b>MASTER</b> - volume total (0-150%), <b>Bass</b> dan <b>Treble</b> (−100% s/d +100%).</li>
+      <li><b>SYNC MIC → Sync Delay</b> - penyesuaian output timing <b>−500 s/d +500 ms</b>. Kalau vokal tertinggal coba arah +; kalau berlawanan geser balik; tombol 0 reset. <b>Auto</b> memperkirakan `RTT/2 + jitter` dari statistik WebRTC mic (`inbound-rtp`, `remote-inbound-rtp`, jitter buffer) lalu mengisi Sync Delay. Ini menggeser fase output music/video, <b>bukan memperlambat tempo</b>. Untuk YouTube penyesuaian dilakukan lewat posisi output; kalau jeda konstan masih ada, kurangi latency mic/jaringan.</li>
+      <li><b>Bisukan semua</b> - membisukan seluruh mic sekaligus.</li>
+      <li>Status tiap kanal: <b>menunggu</b> (belum ada mic) → <b>terhubung</b> (hijau).</li>
+    </ul>
+    <div class="callout">
+      Jika muncul tombol <b>🔊 Aktifkan suara mic</b> di bawah panggung, ketuk tombol itu. Browser sering memblokir audio otomatis
+      sampai ada interaksi pengguna.
+    </div>
+  </section>
+
+  <section id="panel-qr">
+    <h2><span class="num">7</span> Panel QR</h2>
+    <ul>
+      <li>Memiliki tiga tab: <b>MIC 1</b>, <b>MIC 2</b>, <b>MIC 3</b> — satu QR untuk tiap slot.</li>
+      <li>Tiap kartu menampilkan <b>kode room</b> 6 karakter dan tombol <b>Salin tautan</b> (isinya <code>…?mic=KODE&amp;ch=N</code>).</li>
+      <li>Pindai QR dari HP yang akan dijadikan mic; nomor saluran otomatis mengikuti tab QR yang dipindai.</li>
+      <li>QR juga bisa dibuka sebagai tautan di browser HP — aplikasi langsung masuk ke halaman Mic dan menyambung.</li>
+    </ul>
+    <p class="tip">Kode room dibuat ulang saat halaman layar dimuat ulang. Jika kode berubah, pindai QR lagi atau masukkan kode baru di HP mic.</p>
+  </section>
+
+  <section id="mic">
+    <h2><span class="num">8</span> Halaman Mic</h2>
+    <h3>Status &amp; tombol utama</h3>
+    <ul>
+      <li><b>MIC OFF / MIC ON</b> — status mikrofon. <b>MIC ON</b> berwarna hijau saat aktif.</li>
+      <li><b>Jalur koneksi</b> — <code>Menunggu layar…</code>, <code>WebRTC</code>, atau <code>WebRTC / TURN</code>.</li>
+      <li><b>Orb 🎤</b> — setelah tersambung, ketuk untuk <b>bisu / aktif</b> mikrofon. Sebelum tersambung, orb mengingatkan untuk Scan QR.</li>
+      <li><b>↻</b> — sambung ulang tanpa mengubah status bisu.</li>
+      <li><b>▦</b> — Scan QR dari layar.</li>
+      <li><b>🎚</b> di header — buka <b>Volume &amp; Efek</b>.</li>
+      <li><b>⚙</b> di header — buka menu <b>Pengaturan Mic</b>.</li>
+    </ul>
+
+    <h3>Pengaturan Mic (⚙)</h3>
+    <ul>
+      <li><b>🌐 Koneksi &amp; Kode Room</b> — pilih jenis koneksi, masukkan kode room dari layar, lalu <b>Hubungkan</b>.</li>
+      <li><b>▦ Scan QR</b> — membuka kamera untuk memindai QR mic.</li>
+      <li><b>🎚 Volume &amp; Efek</b> — <b>Volume</b> (0–200%), <b>Echo</b>, <b>Reverb</b>, <b>AGC</b>, dan <b>Limiter</b>.</li>
+      <li><b>ℹ️ About</b> — info aplikasi.</li>
+    </ul>
+
+    <h3>Efek suara</h3>
+    <ul>
+      <li><b>Echo</b> — pantulan suara berulang, cocok untuk lagu ballad.</li>
+      <li><b>Reverb</b> — kesan ruangan/gedung.</li>
+      <li><b>AGC</b> — menyeimbangkan volume suara otomatis; biarkan aktif.</li>
+      <li><b>Limiter</b> — mencegah suara pecah saat terlalu keras; biarkan aktif.</li>
+    </ul>
+    <p class="tip">Pengaturan volume/efek tersimpan di perangkat dan dipakai lagi saat mic dinyalakan berikutnya.</p>
+  </section>
+
+  <section id="koneksi">
+    <h2><span class="num">9</span> Menghubungkan layar &amp; mic</h2>
+    <p>Koneksi memakai WebRTC. Perangkat tidak harus satu Wi-Fi untuk mode Internet/Auto, tetapi jaringan yang stabil sangat membantu. Mode LAN menjadikan perangkat layar (APK/Windows) sebagai host di jaringan Wi-Fi lokal yang sama.</p>
+    <ol class="steps">
+      <li>Di perangkat layar, pastikan halaman <b>🎬 LAYAR</b> terbuka. Kode room tampil di header dan Panel QR.</li>
+      <li><b>Auto LAN (APK/Windows, Wi-Fi sama):</b> pilih peran <b>MIC</b> dengan Jenis Koneksi <b>Otomatis</b> atau <b>LAN</b>. Layar mengiklankan host + kode room + IP di LAN; mic otomatis menemukan, mengisi kode/host, lalu menyambung — <b>tidak perlu scan QR</b>.</li>
+      <li><b>Cadangan:</b> di HP mic pilih <b>📱 MIC</b> → <b>▦ Scan QR</b>, atau buka <b>⚙ → 🌐 Koneksi &amp; Kode Room</b> lalu masukkan kode 6 karakter + Host LAN + tekan <b>Hubungkan</b>.</li>
+      <li>Tunggu status berubah menjadi <b>tersambung</b> di layar dan <b>Tersambung ke layar ✓</b> di HP.</li>
+      <li>Ulangi untuk mic kedua dan ketiga. Slot yang sudah terisi akan dilewati; bila semua penuh, mic baru ditolak.</li>
+    </ol>
+    <div class="callout">
+      <b>Nomor mic:</b> QR menentukan slot awal (MIC 1/2/3). Jika slot itu sudah dipakai, layar otomatis menempatkan mic di slot kosong terdekat.
+      Nama “MIC 1/2/3” di Panel Mic mengikuti slot, bukan urutan HP.
+    </div>
+    <p><b>Mic layar:</b> jika perangkat layar punya mikrofon (laptop/PC), nyalakan <b>MIC LAYAR</b> di Panel Mic — tidak perlu HP tambahan.</p>
+    <p class="tip">Audio mic tidak direkam oleh aplikasi. Suara dikirim langsung ke perangkat layar (terkadang lewat server relay TURN bila jaringan membatasi koneksi langsung).</p>
+  </section>
+
+  <section id="tampilan">
+    <h2><span class="num">10</span> Tema, bahasa, jenis koneksi</h2>
+    <ul>
+      <li><b>🎨 Tema</b> — <b>Senja</b> (oranye hangat, default), <b>Dark</b> (biru malam), <b>Elegan</b> (emas). Tema juga dipakai halaman panduan ini.</li>
+      <li><b>🌐 Bahasa</b> — <b>Indonesia</b> atau <b>English</b>. Berlaku untuk antarmuka aplikasi.</li>
+      <li><b>📶 Jenis Koneksi</b> — <b>Otomatis</b> (disarankan; di app mencoba LAN lebih dulu lalu Internet), <b>Internet</b> (PeerJS + STUN/TURN), atau <b>LAN</b> (khusus aplikasi; signaling &amp; audio di Wi-Fi lokal tanpa STUN/TURN). Jika tombol LAN nonaktif di browser, gunakan <b>Otomatis</b>.</li>
+    </ul>
+    <div class="callout warn">
+      Jika koneksi mic sering putus: pilih <b>Jenis Koneksi → Otomatis</b>, dekatkan HP ke router, hindari VPN, lalu tekan <b>↻</b> di halaman mic.
+    </div>
+    <h3>Mode LAN (khusus APK / Windows)</h3>
+    <p>Di aplikasi (Android APK / Windows EXE) perangkat layar otomatis menyalakan host lokal; di Windows 10/11 izinkan jaringan kalau muncul permintaan. Saat peran <b>MIC</b> dipilih di Wi-Fi yang sama, aplikasi menemukan perangkat layar sendiri lewat <b>discovery LAN</b>, mengambil kode room + IP host, lalu menyambung otomatis.</p>
+    <ul>
+      <li><b>Otomatis / LAN:</b> buka layar + mic, pilih peran <b>MIC</b>. Tidak perlu scan QR kalau discovery berhasil.</li>
+      <li><b>Manual (cadangan):</b> Pilih <b>Jenis Koneksi → LAN</b>, kode room sama, Host LAN = IP layar, lalu <b>Hubungkan</b>; Host LAN mis. <code>192.168.1.10</code>.</li>
+      <li><b>Scan QR (cadangan):</b> scan QR Mic dari layar kalau QR sudah memuat IP host + kode + kanal.</li>
+      <li>Semua perangkat harus di Wi-Fi/jaringan yang sama. Pastikan Windows Firewall / router mengizinkan <b>jaringan pribadi</b>, port lokal <code>8765</code> (WS) + <code>8766</code> (discovery); kalau <b>client isolation</b>, pakai <b>Internet</b>.</li>
+      <li>Mode <b>Otomatis</b> mencoba LAN lebih dulu lalu jatuh ke Internet (<b>PeerJS + STUN/TURN</b>).</li>
+    </ul>
+  </section>
+
+  <section id="masalah">
+    <h2><span class="num">11</span> Tips &amp; pemecahan masalah</h2>
+    <table>
+      <thead><tr><th>Gejala</th><th>Solusi</th></tr></thead>
+      <tbody>
+        <tr><td>Mic terus “Menunggu layar…”</td><td>Pastikan halaman <b>LAYAR</b> masih terbuka dan kode room sama. Muat ulang layar, lalu pindai QR lagi. Periksa internet.</td></tr>
+        <tr><td>“Izin mikrofon diblokir”</td><td>Buka pengaturan situs/aplikasi → izinkan Mikrofon (dan Kamera untuk Scan QR), lalu muat ulang.</td></tr>
+        <tr><td>Suara mic tidak keluar</td><td>Ketuk <b>🔊 Aktifkan suara mic</b>, cek orb tidak bisu, volume mic &amp; MASTER tidak 0, dan <b>Bisukan semua</b> tidak aktif.</td></tr>
+        <tr><td>QR tidak terbaca</td><td>Terangi layar, dekatkan kamera, tahan sebentar. Jika tetap gagal, masukkan kode room manual lewat ⚙.</td></tr>
+        <tr><td>“Koneksi audio gagal (ICE)”</td><td>Pilih mode <b>Otomatis</b>, gunakan internet stabil, matikan VPN, lalu <b>↻</b>. Coba jaringan/Wi-Fi lain.</td></tr>
+        <tr><td>Echo / suara berputar</td><td>Gunakan headset di perangkat layar, jauhkan mic dari speaker, kecilkan volume monitor, atau kurangi Echo/Reverb.</td></tr>
+        <tr><td>Video YouTube tidak bisa diputar</td><td>Periksa internet dan batasan video (usia/region). Coba lagu lain atau file lokal.</td></tr>
+        <tr><td>Halaman Windows putih</td><td>Pasang WebView2 Runtime, lalu buka ulang. Lihat log di <code>%LOCALAPPDATA%\RiaKaraoke\ria-karaoke-shell.log</code>.</td></tr>
+        <tr><td>APK tidak mau dipasang</td><td>Aktifkan “Instal aplikasi tidak dikenal” untuk browser/pengelola file, lalu coba lagi.</td></tr>
+        <tr><td>Muncul “Pembaruan tersedia”</td><td>Tutup lalu buka ulang aplikasi, atau muat ulang halaman (Ctrl+R / tarik ke bawah).</td></tr>
+      </tbody>
+    </table>
+    <h3>Tips tampilan</h3>
+    <ul>
+      <li>Di HP, scrollbar disembunyikan agar tampilan bersih — gulir tetap bisa dengan sentuhan.</li>
+      <li>Panel menu &amp; pengaturan muncul dari kanan dan tidak menutup seluruh layar; ketuk sisi kiri untuk menutup.</li>
+      <li>Gunakan <b>⛶ layar penuh</b> saat karaoke agar kontrol video tersembunyi otomatis.</li>
+      <li>Simpan daftar putar lewat <b>💾</b> sebelum menutup aplikasi bila daftar penting.</li>
+    </ul>
+  </section>
+
+  <section id="update">
+    <h2><span class="num">12</span> Pembaruan versi</h2>
+    <p>Aplikasi memeriksa <code>version.json</code> setiap menit. Jika versi di server lebih baru, muncul pemberitahuan untuk menutup/membuka ulang aplikasi.</p>
+    <ul>
+      <li><b>Web</b> memuat versi terbaru dari GitHub Pages; muat ulang halaman / tutup buka lagi.</li>
+      <li><b>APK / Windows</b> memakai UI bawaan di dalam paket; pembaruan web saja diperbarui di GitHub Pages, pembaruan UI di dalam app perlu versi APK/Windows baru.</li>
+      <li>Pembaruan pembungkus (izin, perilaku WebView, fitur native, LAN) juga perlu paket APK/Windows baru.</li>
+      <li>Versi aplikasi terbaru tertera di halaman <b>About</b> dan halaman <a href="download/" target="_blank" rel="noopener">Unduh</a>.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div class="contact">
+      <span>RiaCaya</span>
+      <span>Telp: +62 812-0000-0000</span>
+      <span>Email: riacaya@example.com</span>
+    </div>
+    <span class="ver">Ria Karaoke · v2026.12.09.35</span>
+  </footer>
+</div>
+</body>
+</html>

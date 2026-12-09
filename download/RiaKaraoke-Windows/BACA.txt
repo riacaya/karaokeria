@@ -1,0 +1,27 @@
+RIA KARAOKE - Windows
+
+Isi paket:
+  RiaKaraoke.exe
+  Microsoft.Web.WebView2.*.dll
+  WebView2Loader.dll
+  ria-karaoke.ico
+  Setup.exe
+  web\ (aset aplikasi lokal)
+
+CARA PASANG
+1. Ekstrak file ZIP ini ke folder mana saja.
+2. Jalankan Setup.exe (klik dua kali).
+3. Pintasan "Ria Karaoke" akan muncul di Desktop dan Start Menu.
+
+SYARAT
+- Windows 10/11
+- Microsoft Edge WebView2 Runtime (biasanya sudah terpasang di Windows 10/11)
+  Jika belum: https://developer.microsoft.com/microsoft-edge/webview2/
+- Internet untuk mode Internet/Auto. Mode LAN bisa dipakai di jaringan Wi-Fi lokal yang sama (host layar menjalankan aplikasi).
+
+CATATAN
+- Aplikasi memuat UI lokal (folder web); kalau folder web tidak ada, jatuh ke GitHub Pages.
+- Mode LAN: buka Pengaturan Mic -> Jenis Koneksi LAN, isi Host LAN (IP layar) lalu Hubungkan. Host layar menampilkan IP LAN di header.
+- Log: %LOCALAPPDATA%\RiaKaraoke\ria-karaoke-shell.log
+- Lokasi pemasangan: %LOCALAPPDATA%\Programs\RiaKaraoke
+- Copot: hapus folder pemasangan + pintasan "Ria Karaoke".

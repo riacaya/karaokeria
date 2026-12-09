@@ -258,6 +258,7 @@
       if (ev.candidate) lanReplyToSender(senderWs, { type: "ice", ch: targetCh, candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
     };
     pc.onconnectionstatechange = () => {
+      if (channels[targetCh].pc !== pc) return;
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
         markDisconnected(targetCh, true);
       }
@@ -413,12 +414,13 @@
       if (free < 0) { try { call.close(); } catch (_) {} toast(i18n.t("micSlotFull"), true); return; }
       ch = free + 1;
     }
-    call.on("stream", (stream) => markConnected(ch, stream, call, "internet"));
+    call.on("stream", (stream) => { if (channels[ch].call === call) markConnected(ch, stream, call, "internet"); });
     call.on("iceStateChanged", (ice) => {
-      if (ice === "failed") toast("Koneksi audio gagal (ICE). Gunakan mode Auto/Internet dan jaringan stabil.", true, 8000);
+      if (ice === "failed" && channels[ch].call === call) toast("Koneksi audio gagal (ICE). Gunakan mode Auto/Internet dan jaringan stabil.", true, 8000);
     });
-    call.on("close", () => markDisconnected(ch, true));
-    call.on("error", () => markDisconnected(ch, true));
+    call.on("close", () => { if (channels[ch].call === call) markDisconnected(ch, true); });
+    call.on("error", () => { if (channels[ch].call === call) markDisconnected(ch, true); });
+    channels[ch].call = call;
     call.answer();
   }
 
@@ -555,8 +557,11 @@
     if (micRetry) { clearTimeout(micRetry); micRetry = null; }
   }
 
-  function onMicClose() {
+  function onMicClose(source) {
     if (!state.mic.on) return;
+    // Event close/error koneksi lama tidak boleh mematikan / me-retry koneksi baru.
+    if (source && state.micCall && state.micCall !== source) return;
+    if (lan.switchingToInternet) return;
     logMic(i18n.t("disconnected"));
     scheduleMicRetry();
   }
@@ -682,8 +687,8 @@
             updateScreenChips();
           });
         });
-        call.on("close", onMicClose);
-        call.on("error", onMicClose);
+        call.on("close", () => onMicClose(call));
+        call.on("error", () => onMicClose(call));
       }
     });
 
@@ -726,6 +731,7 @@
     if (lan.micWs) { try { lan.micWs.close && lan.micWs.close(); } catch (_) {} lan.micWs = null; }
     if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
     lan.pendingIce = [];
+    clearMicRetry();   // event close koneksi lama tidak boleh memicu retry tambahan
 
     if (!isRetry) micRetries = 0;
     updateMicChips();
