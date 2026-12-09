@@ -156,7 +156,8 @@
       dry.gain.value = 1;
       wet.gain.value = 0;
       rev.buffer = createImpulse(ac, 1.1, 2.2);
-      revWet.gain.value = ((settings.reverb || 0) / 100) * 0.5;
+      // Echo/Reverb dimiliki laman Mic; layar hanya menerima stream yang sudah diproses.
+      revWet.gain.value = 0;
       vol.gain.value = (settings.volume || 100) / 100;
 
       // input → vol → (dry | echo | reverb) → mix → analyser → master → speaker
@@ -363,10 +364,8 @@
     mic = null;
   }
 
-  // Kirim track asli ke WebRTC. Beberapa Android WebView dapat menganalisis
-  // AudioContext, tetapi tidak meneruskan track dari MediaStreamDestination
-  // ke koneksi WebRTC. Efek per-channel tetap diproses di perangkat layar.
-  function micStream() { return mic ? mic.stream : null; }
+  // Kirim stream hasil rantai FX (gain → limiter → echo/reverb), seperti referensi.
+  function micStream() { return mic ? mic.dest.stream : null; }
   function micAnalyser() { return mic ? mic.analyser : null; }
 
   function setMicVolume(v) { if (mic) mic.gain.gain.value = Math.max(0, Math.min(2, v / 100)); }
