@@ -44,6 +44,9 @@
     ensureRoomCode();
 
     i18n.apply();
+    document.querySelectorAll("[data-app-version]").forEach((el) => {
+      el.textContent = "v" + APP_VERSION + " · Web / APK / Windows";
+    });
     syncSeg("theme", state.theme);
     syncSeg("lang", state.lang);
     syncSeg("conn", state.connMode);

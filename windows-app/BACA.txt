@@ -1,0 +1,25 @@
+RIA KARAOKE - Windows
+
+Isi paket:
+  RiaKaraoke.exe
+  Microsoft.Web.WebView2.*.dll
+  WebView2Loader.dll
+  ria-karaoke.ico
+  Setup.exe
+
+CARA PASANG
+1. Ekstrak file ZIP ini ke folder mana saja.
+2. Jalankan Setup.exe (klik dua kali).
+3. Pintasan "Ria Karaoke" akan muncul di Desktop dan Start Menu.
+
+SYARAT
+- Windows 10/11
+- Microsoft Edge WebView2 Runtime (biasanya sudah terpasang di Windows 10/11)
+  Jika belum: https://developer.microsoft.com/microsoft-edge/webview2/
+- Internet, karena aplikasi memuat https://riacaya.github.io/karaokeria/
+
+CATATAN
+- Aplikasi selalu memuat versi terbaru dari GitHub Pages.
+- Log: %LOCALAPPDATA%\RiaKaraoke\ria-karaoke-shell.log
+- Lokasi pemasangan: %LOCALAPPDATA%\Programs\RiaKaraoke
+- Copot: hapus folder pemasangan + pintasan "Ria Karaoke".

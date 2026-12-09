@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id" data-theme="senja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Unduh — Ria Karaoke</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/icon-192.png">
+<script>
+  try { document.documentElement.dataset.theme = localStorage.getItem("rk-theme") || "senja"; } catch (_) {}
+</script>
+<style>
+  :root {
+    --bg:#14110f; --surface:#1c1917; --surface-2:#241f1c; --line:#3a322d;
+    --ink:#f6efe8; --muted:#ab9d92; --accent:#ff7a59; --accent-deep:#e2542f;
+    --accent-soft:rgba(255,122,89,.16); --ok:#4ade80; --ok-deep:#1f8f57;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0f1115; --surface:#171a20; --surface-2:#1e222a; --line:#2c313b;
+    --ink:#e9edf3; --muted:#8f98a8; --accent:#4da3ff; --accent-deep:#2b7fe0;
+    --accent-soft:rgba(77,163,255,.16); --ok:#4da3ff; --ok-deep:#2b7fe0;
+  }
+  :root[data-theme="elegan"] {
+    --bg:#14130f; --surface:#1d1b14; --surface-2:#26231a; --line:#3d3826;
+    --ink:#f5f1e2; --muted:#a9a184; --accent:#f2c200; --accent-deep:#c99f00;
+    --accent-soft:rgba(242,194,0,.15); --ok:#f2c200; --ok-deep:#c99f00;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; padding: 18px; display: grid; place-items: center;
+    font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(120% 70% at 50% 0%, rgba(255,122,89,.14), transparent 58%),
+      var(--bg);
+  }
+  main {
+    width: min(380px, 100%);
+    padding: 22px 18px 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: linear-gradient(155deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+    box-shadow: 0 22px 60px rgba(0,0,0,.38);
+    text-align: center;
+  }
+  .logo {
+    display: block; width: 76px; height: 76px; margin: 0 auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--line), 0 14px 30px rgba(0,0,0,.45);
+  }
+  h1 {
+    margin: 12px 0 3px; font-family: "Space Grotesk", sans-serif;
+    font-size: 19px; letter-spacing: .1em;
+  }
+  .sub { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
+  .platform {
+    padding: 13px 0 12px; border-top: 1px solid var(--line); text-align: left;
+  }
+  .platform h2 {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+    font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .platform h2 .ico { font-size: 16px; }
+  .platform h2 .tag {
+    margin-left: auto; padding: 2px 7px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 10px; letter-spacing: .04em; text-transform: none;
+  }
+  a.btn {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 12px 14px; border-radius: 12px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+    color: #1b0b05; font-weight: 800; font-size: 13.5px; text-decoration: none;
+    box-shadow: 0 10px 24px rgba(0,0,0,.32);
+  }
+  a.btn:active { transform: scale(.985); }
+  a.btn.win {
+    background: linear-gradient(180deg, var(--ok), var(--ok-deep));
+    color: #062015;
+  }
+  a.btn .size { margin-left: auto; font-weight: 700; font-size: 11px; opacity: .75; }
+  p.note { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+  .web { padding: 12px 0 10px; border-top: 1px solid var(--line); }
+  .web a {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--accent); font-size: 12.5px; font-weight: 600;
+    text-decoration: none;
+  }
+  .web a:hover { text-decoration: underline; }
+  .links {
+    display: flex; justify-content: center; gap: 14px;
+    padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 11.5px;
+  }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover { color: var(--accent); }
+  .credit { margin: 10px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
+  /* Tampilan HP: sembunyikan scrollbar */
+  @media (max-width: 640px) {
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="../assets/icon-192.png" alt="Ria Karaoke">
+  <h1>RIA KARAOKE</h1>
+  <p class="sub">Satu layar, hingga tiga HP sebagai mikrofon</p>
+
+  <section class="platform">
+    <h2><span class="ico">🤖</span> Android <span class="tag">APK</span></h2>
+    <a class="btn" href="RiaKaraoke.apk" download="RiaKaraoke.apk">
+      ⬇ Unduh APK <span class="size">18 KB</span>
+    </a>
+    <p class="note">Buka APK, izinkan instal dari sumber ini, lalu beri izin mikrofon &amp; kamera. Android 8.0+.</p>
+  </section>
+
+  <section class="platform">
+    <h2><span class="ico">🪟</span> Windows <span class="tag">ZIP</span></h2>
+    <a class="btn win" href="RiaKaraoke-Windows.zip" download="RiaKaraoke-Windows.zip">
+      ⬇ Unduh ZIP <span class="size">265 KB</span>
+    </a>
+    <p class="note">Ekstrak ZIP, lalu jalankan <b>Setup.exe</b>. Membuat pintasan Desktop &amp; Start Menu. Windows 10/11 + WebView2.</p>
+  </section>
+
+  <div class="web">
+    <a href="../index.html">🌐 Buka aplikasi versi web →</a>
+  </div>
+
+  <div class="links">
+    <a href="../panduan.html">📖 Panduan</a>
+    <a href="../index.html">🎤 Aplikasi</a>
+    <a href="https://github.com/riacaya/karaokeria" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  <p class="credit">By RiaCaya · v2026.12.09.25</p>
+</main>
+</body>
+</html>

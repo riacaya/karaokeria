@@ -5,3 +5,11 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Build caches (dihasilkan ulang)
+android-app/.gradle/
+android-app/.kotlin/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+secrets/
