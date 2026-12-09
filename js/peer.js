@@ -287,7 +287,8 @@
       }
     } else if (state.role === "mic") {
       if (msg.type === "hello-ack") {
-        logMic(i18n.t("micWaitScreen"));
+        // Jangan reset pesan "Tersambung" kalau koneksi audio sudah siap.
+        if (!(lan.micPc && lan.micPc.connectionState === "connected")) logMic(i18n.t("micWaitScreen"));
         // screen siap, kirim offer kalau belum
         if (!lan.micPc && state.mic.on) startLanOffer();
       } else if (msg.type === "answer") {
