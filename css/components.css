@@ -22,30 +22,42 @@
   max-height: 100%;
 }
 .overlay-head {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: 13px 16px;
   border-bottom: 1px solid var(--line);
   font-size: 15px;
 }
+.overlay-head > b { grid-column: 2; min-width: 0; text-align: center; }
+.overlay-head > .icon-btn,
+.overlay-head > .overlay-head-actions { grid-column: 3; justify-self: end; }
 .overlay-head-actions { display: flex; align-items: center; gap: 8px; }
 .overlay-body { padding: 14px 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .sheet-hint { margin: 0; color: var(--muted); font-size: 13px; }
 .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; }
 .sheet-contact { margin: 8px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
 
-/* Drawer dari kanan (menu) */
-.drawer-right { justify-content: flex-end; }
+/* Drawer dari kanan (menu & pengaturan mic) — meluncur masuk dari kanan */
+.drawer-right {
+  justify-content: flex-end;
+  background: rgba(0,0,0,.35);
+  backdrop-filter: blur(8px);
+}
 .drawer-right .overlay-card {
   width: min(360px, 92vw);
   height: 100%;
   border-radius: 0;
   border-top: 0; border-bottom: 0; border-right: 0;
-  animation: slide-in .2s ease;
+  box-shadow: -18px 0 44px rgba(0,0,0,.34);
+  animation: drawer-in .28s cubic-bezier(.4, 0, .2, 1);
 }
-@keyframes slide-in { from { transform: translateX(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes drawer-in {
+  from { transform: translateX(100%); opacity: .65; }
+  to { transform: translateX(0); opacity: 1; }
+}
 
 /* ── Menu ── */
 .menu-card .overlay-body { gap: 8px; }

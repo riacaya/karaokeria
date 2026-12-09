@@ -100,3 +100,9 @@
   .role-inner { gap: 18px; padding: 18px; }
   .role-logo { width: 58px; height: 58px; font-size: 28px; }
 }
+
+/* HP: sembunyikan semua scrollbar, gulir tetap jalan lewat sentuh */
+@media (max-width: 640px) {
+  * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+  *::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+}
