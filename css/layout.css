@@ -343,7 +343,7 @@
   gap: 1px;
   max-width: 100%;
 }
-.view-mic .mic-settings-button { margin-left: auto; }
+.view-mic .mic-header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .mic-status-line { display: flex; align-items: center; justify-content: center; line-height: 1.2; }
 .mic-status-info .chip {
   min-height: 0;

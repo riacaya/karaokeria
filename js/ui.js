@@ -420,6 +420,8 @@
     $("[data-mic-panel-open]").addEventListener("click", () => openOverlay("mic-panel-overlay"));
     $("[data-qr-panel-open]").addEventListener("click", () => openOverlay("qr-panel-overlay"));
     $("[data-mic-settings]").addEventListener("click", () => openOverlay("mic-sheet"));
+    const micFxOpen = $("[data-mic-fx-open]");
+    if (micFxOpen) micFxOpen.addEventListener("click", () => openOverlay("mic-fx-overlay"));
 
     $$("[data-menu]").forEach((b) =>
       b.addEventListener("click", () => {
