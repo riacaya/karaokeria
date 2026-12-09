@@ -296,7 +296,9 @@
 .master-rules {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 10px;
+  min-height: 90px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
