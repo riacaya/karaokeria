@@ -67,7 +67,8 @@
   .pl-del { opacity: 1; align-self: center; padding: 8px; }
 
   .overlay { position: fixed; }
-  .drawer-right .overlay-card { width: 100vw; }
+  /* drawer kanan tidak full layar: sisa ~20% area overlay di kiri (referensi CallMe) */
+  .drawer-right .overlay-card { width: min(300px, 86vw); max-width: 86vw; }
   .sheet-card, .mic-panel-card { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
   .settings-card { width: min(420px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); border-radius: var(--radius); }
   .qr-panel-card { width: min(430px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); border-radius: var(--radius); }
