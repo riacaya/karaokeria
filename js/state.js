@@ -15,7 +15,7 @@
     masterFx: "rk-master-fx",
     playlist: "rk-playlist"
   };
-  const APP_VERSION = "2026.12.09.20";
+  const APP_VERSION = "2026.12.09.21";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";

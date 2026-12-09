@@ -441,6 +441,7 @@
         }
         else if (key === "qr") { closeOverlay("menu-overlay"); openOverlay("qr-panel-overlay"); }
         else if (key === "mic-room") { closeOverlay("mic-sheet"); closeOverlay("mic-fx-overlay"); openOverlay("mic-room-overlay"); }
+        else if (key === "mic-scan") { closeOverlay("mic-sheet"); startScan(); }
         else if (key === "mic-fx") { closeOverlay("mic-sheet"); closeOverlay("mic-room-overlay"); openOverlay("mic-fx-overlay"); }
         else if (key === "theme") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("theme-overlay"); }
         else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
