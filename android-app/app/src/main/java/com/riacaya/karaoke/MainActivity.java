@@ -4,12 +4,14 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -38,7 +40,9 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         root = new FrameLayout(this);
+        root.setId(View.generateViewId());
         setContentView(root);
+        applyEdgeToEdgeInsets();
 
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(
@@ -149,6 +153,21 @@ public class MainActivity extends Activity {
                     Manifest.permission.CAMERA
             }, REQ_PERMISSIONS);
         }
+    }
+
+    /**
+     * Android 11+ (dan wajib di Android 15/targetSdk 35): konten bisa mengalir
+     * di belakang bar status & navigasi. Beri padding sesuai inset sistem agar
+     * UI tidak menabrak bar atas/bawah.
+     */
+    private void applyEdgeToEdgeInsets() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        getWindow().setDecorFitsSystemWindows(false);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
     }
 
     @Override
