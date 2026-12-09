@@ -5,6 +5,17 @@
   const A = window.RK.audio;
   const t = i18n.t;
 
+  const THEME_LABELS = { senja: "Senja", dark: "Dark", elegan: "Elegan" };
+  const LANG_LABELS = { id: "🇮🇩 Indonesia", en: "🇬🇧 English" };
+
+  /* nilai ringkas di pintasan menu */
+  function updateMenuMeta() {
+    const set = (sel, text) => { const el = $(sel); if (el) el.textContent = text; };
+    set("[data-menu-theme-value]", THEME_LABELS[state.theme] || THEME_LABELS.senja);
+    set("[data-menu-lang-value]", LANG_LABELS[state.lang] || LANG_LABELS.id);
+    set("[data-menu-conn-value]", t(state.connMode === "internet" ? "connInternet" : state.connMode === "lan" ? "connLan" : "connAuto"));
+  }
+
   let micViz = null;
   let scan = { stream: null, timer: null, video: null };
 
@@ -426,6 +437,9 @@
           else openOverlay("mic-panel-overlay");
         }
         else if (key === "qr") { closeOverlay("menu-overlay"); openOverlay("qr-panel-overlay"); }
+        else if (key === "theme") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("theme-overlay"); }
+        else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
+        else if (key === "conn") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("conn-overlay"); }
         else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
         else if (key === "about") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("about-overlay"); }
       })
@@ -446,7 +460,7 @@
 
     // seg tema / bahasa / koneksi
     $$('.seg[data-group="theme"] button').forEach((b) =>
-      b.addEventListener("click", () => applyTheme(b.dataset.value))
+      b.addEventListener("click", () => { applyTheme(b.dataset.value); updateMenuMeta(); })
     );
     $$('.seg[data-group="lang"] button').forEach((b) =>
       b.addEventListener("click", () => i18n.setLang(b.dataset.value))
@@ -463,9 +477,11 @@
         window.RK.savePref(window.RK.KEYS.conn, state.connMode);
         syncSeg("conn", state.connMode);
         syncSeg("conn-mic", state.connMode);
+        updateMenuMeta();
       });
     });
 
+    updateMenuMeta();
   }
 
   /* ══════════ Bind halaman ══════════ */
@@ -515,6 +531,7 @@
       window.RK.playlist.render();
       syncMicOrb();
       window.RK.micPanel.refreshStatuses();
+      updateMenuMeta();
     });
   }
 

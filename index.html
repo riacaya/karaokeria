@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261209-17">
-<link rel="stylesheet" href="css/layout.css?v=20261209-17">
-<link rel="stylesheet" href="css/components.css?v=20261209-17">
-<link rel="stylesheet" href="css/responsive.css?v=20261209-17">
+<link rel="stylesheet" href="css/base.css?v=20261209-18">
+<link rel="stylesheet" href="css/layout.css?v=20261209-18">
+<link rel="stylesheet" href="css/components.css?v=20261209-18">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-18">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -159,25 +159,9 @@
         <button class="menu-item" data-menu="mic" type="button"><span class="menu-ico">🎚</span><span data-i18n="micSettings">Pengaturan Mic</span></button>
         <button class="menu-item" data-menu="qr" type="button"><span class="menu-ico">▦</span><span data-i18n="qrPanel">Panel QR</span></button>
         <div class="menu-divider"></div>
-        <div class="menu-group-label" data-i18n="theme">Tema</div>
-        <div class="seg" data-group="theme">
-          <button data-value="senja" type="button">Senja</button>
-          <button data-value="dark" type="button">Dark</button>
-          <button data-value="elegan" type="button">Elegan</button>
-        </div>
-        <div class="menu-divider"></div>
-        <div class="menu-group-label" data-i18n="language">Bahasa</div>
-        <div class="seg" data-group="lang">
-          <button data-value="id" type="button">🇮🇩 Indonesia</button>
-          <button data-value="en" type="button">🇬🇧 English</button>
-        </div>
-        <div class="menu-divider"></div>
-        <div class="menu-group-label" data-i18n="connType">Jenis Koneksi</div>
-        <div class="seg" data-group="conn">
-          <button data-value="auto" type="button" data-i18n="connAuto">Otomatis</button>
-          <button data-value="internet" type="button" data-i18n="connInternet">Internet</button>
-          <button data-value="lan" type="button" data-i18n="connLan">LAN</button>
-        </div>
+        <button class="menu-item" data-menu="theme" type="button"><span class="menu-ico">🎨</span><span data-i18n="theme">Tema</span><span class="menu-meta" data-menu-theme-value>Senja</span></button>
+        <button class="menu-item" data-menu="lang" type="button"><span class="menu-ico">🌐</span><span data-i18n="language">Bahasa</span><span class="menu-meta" data-menu-lang-value>Indonesia</span></button>
+        <button class="menu-item" data-menu="conn" type="button"><span class="menu-ico">📶</span><span data-i18n="connType">Jenis Koneksi</span><span class="menu-meta" data-menu-conn-value>Otomatis</span></button>
         <div class="menu-divider"></div>
         <button class="menu-item" data-menu="about" type="button"><span class="menu-ico">ℹ️</span><span data-i18n="about">About</span></button>
       </div>
@@ -355,6 +339,53 @@
     </div>
   </div>
 
+  <!-- ══════════════ SHEET: TEMA ══════════════ -->
+  <div class="overlay hidden" id="theme-overlay" aria-hidden="true">
+    <div class="overlay-card sheet-card settings-card">
+      <div class="overlay-head"><b>🎨 <span data-i18n="theme">Tema</span></b>
+        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
+      <div class="overlay-body">
+        <p class="sheet-hint" data-i18n="themeHint">Pilih warna tampilan aplikasi.</p>
+        <div class="seg seg-stack" data-group="theme">
+          <button data-value="senja" type="button"><span class="seg-emoji">🌇</span>Senja</button>
+          <button data-value="dark" type="button"><span class="seg-emoji">🌙</span>Dark</button>
+          <button data-value="elegan" type="button"><span class="seg-emoji">✨</span>Elegan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ SHEET: BAHASA ══════════════ -->
+  <div class="overlay hidden" id="lang-overlay" aria-hidden="true">
+    <div class="overlay-card sheet-card settings-card">
+      <div class="overlay-head"><b>🌐 <span data-i18n="language">Bahasa</span></b>
+        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
+      <div class="overlay-body">
+        <p class="sheet-hint" data-i18n="langHint">Pilih bahasa antarmuka.</p>
+        <div class="seg seg-stack" data-group="lang">
+          <button data-value="id" type="button"><span class="seg-emoji">🇮🇩</span>Indonesia</button>
+          <button data-value="en" type="button"><span class="seg-emoji">🇬🇧</span>English</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ SHEET: JENIS KONEKSI ══════════════ -->
+  <div class="overlay hidden" id="conn-overlay" aria-hidden="true">
+    <div class="overlay-card sheet-card settings-card">
+      <div class="overlay-head"><b>📶 <span data-i18n="connType">Jenis Koneksi</span></b>
+        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
+      <div class="overlay-body">
+        <p class="sheet-hint" data-i18n="connHint">Otomatis memilih jalur tercepat. LAN hanya tersedia di aplikasi.</p>
+        <div class="seg seg-stack" data-group="conn">
+          <button data-value="auto" type="button"><span class="seg-emoji">⚡</span><span data-i18n="connAuto">Otomatis</span></button>
+          <button data-value="internet" type="button"><span class="seg-emoji">🌍</span><span data-i18n="connInternet">Internet</span></button>
+          <button data-value="lan" type="button"><span class="seg-emoji">🛜</span><span data-i18n="connLan">LAN</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ SHEET: PENGATURAN MIC (halaman mic) ══════════════ -->
   <div class="overlay drawer-right hidden" id="mic-sheet" aria-hidden="true">
     <div class="overlay-card menu-card">
@@ -410,17 +441,17 @@
   <div class="toast hidden" data-toast></div>
 </div>
 
-<script src="scripts/vendor/peerjs-adapter.js?v=20261209-17"></script>
-<script src="scripts/vendor/qrcode.js?v=20261209-17"></script>
-<script src="scripts/vendor/jsqr.js?v=20261209-17"></script>
-<script src="js/state.js?v=20261209-17"></script>
-<script src="js/i18n.js?v=20261209-17"></script>
-<script src="js/youtube.js?v=20261209-17"></script>
-<script src="js/audio.js?v=20261209-17"></script>
-<script src="js/playlist.js?v=20261209-17"></script>
-<script src="js/peer.js?v=20261209-17"></script>
-<script src="js/mic-panel.js?v=20261209-17"></script>
-<script src="js/ui.js?v=20261209-17"></script>
-<script src="js/main.js?v=20261209-17"></script>
+<script src="scripts/vendor/peerjs-adapter.js?v=20261209-18"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-18"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-18"></script>
+<script src="js/state.js?v=20261209-18"></script>
+<script src="js/i18n.js?v=20261209-18"></script>
+<script src="js/youtube.js?v=20261209-18"></script>
+<script src="js/audio.js?v=20261209-18"></script>
+<script src="js/playlist.js?v=20261209-18"></script>
+<script src="js/peer.js?v=20261209-18"></script>
+<script src="js/mic-panel.js?v=20261209-18"></script>
+<script src="js/ui.js?v=20261209-18"></script>
+<script src="js/main.js?v=20261209-18"></script>
 </body>
 </html>

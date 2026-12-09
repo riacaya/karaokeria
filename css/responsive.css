@@ -69,6 +69,7 @@
   .overlay { position: fixed; }
   .drawer-right .overlay-card { width: 100vw; }
   .sheet-card, .mic-panel-card { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .settings-card { width: min(420px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); border-radius: var(--radius); }
   .qr-panel-card { width: min(430px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); border-radius: var(--radius); }
   .guide-card { width: 100vw; height: 100dvh; }
   .mic-panel-grid { padding: 10px; grid-template-columns: minmax(0, 1fr); }
