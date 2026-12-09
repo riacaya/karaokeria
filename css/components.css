@@ -411,3 +411,7 @@
 .sync-control output { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .sync-control input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
 .mic-sync-card .mini-btn { min-width: 30px; padding: 3px 7px; }
+
+
+.mic-sync-actions { display: inline-flex; gap: 5px; }
+.mic-sync-actions .mini-btn { padding: 3px 7px; min-width: 30px; }

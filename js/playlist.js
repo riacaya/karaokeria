@@ -375,6 +375,32 @@
     }
     const syncReset = $("[data-music-sync-reset]");
     if (syncReset) syncReset.addEventListener("click", () => setMusicSync(0));
+    const syncAuto = $("[data-music-sync-auto]");
+    if (syncAuto) syncAuto.addEventListener("click", async () => {
+      const measure = $("[data-music-sync-measure]");
+      syncAuto.disabled = true;
+      syncAuto.textContent = "…";
+      try {
+        const peer = window.RK.peer;
+        const result = peer && peer.estimateSync ? await peer.estimateSync(1) : { estimateMs: 0, source: "none" };
+        const estimate = clampSync(result.estimateMs || 0);
+        if (result.source === "none") {
+          if (measure) measure.textContent = "Belum ada data mic terhubung.";
+        } else {
+          setMusicSync(estimate);
+          if (measure) {
+            const rtt = Math.round(result.rttMs || 0);
+            const jitter = Math.round(result.jitterMs || 0);
+            measure.textContent = "RTT/2 + jitter = " + estimate + " ms (RTT " + rtt + ", jitter " + jitter + (result.source === "lan" ? ", LAN" : "") + ")";
+          }
+        }
+      } catch (_) {
+        if (measure) measure.textContent = "Gagal membaca statistik koneksi.";
+      } finally {
+        syncAuto.disabled = false;
+        syncAuto.textContent = "Auto";
+      }
+    });
     renderSync();
 
     els.seek.addEventListener("pointerdown", () => { scrubbing = true; });

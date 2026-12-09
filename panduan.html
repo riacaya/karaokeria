@@ -291,7 +291,7 @@
       <li><b>MIC 1, MIC 2, MIC 3</b> — satu kartu per HP mic. Tiap kartu punya grafik EQ langsung dan slider <b>Volume</b> (0–200%).</li>
       <li><b>MIC LAYAR</b> — memakai mikrofon bawaan perangkat layar (mis. mic laptop). Nyalakan lewat sakelar di kartunya, lalu atur volumenya.</li>
       <li><b>MASTER</b> - volume total (0-150%), <b>Bass</b> dan <b>Treble</b> (−100% s/d +100%).</li>
-      <li><b>SYNC MIC → Sync Delay</b> - penyesuaian output timing <b>−500 s/d +500 ms</b>. Kalau vokal tertinggal coba arah +; kalau berlawanan geser balik; tombol 0 reset. Ini menggeser fase output music/video, <b>bukan memperlambat tempo</b>. Untuk YouTube penyesuaian dilakukan lewat posisi output; kalau jeda konstan masih ada, kurangi latency mic/jaringan.</li>
+      <li><b>SYNC MIC → Sync Delay</b> - penyesuaian output timing <b>−500 s/d +500 ms</b>. Kalau vokal tertinggal coba arah +; kalau berlawanan geser balik; tombol 0 reset. <b>Auto</b> memperkirakan `RTT/2 + jitter` dari statistik WebRTC mic (`inbound-rtp`, `remote-inbound-rtp`, jitter buffer) lalu mengisi Sync Delay. Ini menggeser fase output music/video, <b>bukan memperlambat tempo</b>. Untuk YouTube penyesuaian dilakukan lewat posisi output; kalau jeda konstan masih ada, kurangi latency mic/jaringan.</li>
       <li><b>Bisukan semua</b> - membisukan seluruh mic sekaligus.</li>
       <li>Status tiap kanal: <b>menunggu</b> (belum ada mic) → <b>terhubung</b> (hijau).</li>
     </ul>
@@ -422,7 +422,7 @@
       <span>Telp: +62 812-0000-0000</span>
       <span>Email: riacaya@example.com</span>
     </div>
-    <span class="ver">Ria Karaoke · v2026.12.09.31</span>
+    <span class="ver">Ria Karaoke · v2026.12.09.32</span>
   </footer>
 </div>
 </body>

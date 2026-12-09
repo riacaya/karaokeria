@@ -755,8 +755,38 @@
 
   function lanInfo() { return { ip: state.lan.ip, port: state.lan.port, active: lan.serverReady }; }
 
+  /* Estimasi latency mic masuk dari WebRTC stats (RTT/2 + jitter buffer). */
+  async function estimateSync(ch) {
+    const channel = (ch >= 1 && ch <= 3) ? ch : 1;
+    const c = channels[channel];
+    const pc = (c && c.call && c.call.peerConnection) ? c.call.peerConnection : (c && c.pc ? c.pc : null);
+    const result = { estimateMs: 0, rttMs: 0, jitterMs: 0, source: pc ? "webrtc" : (c && c.transport === "lan" ? "lan" : "none") };
+    if (c && c.transport === "lan") result.source = "lan";
+    if (!pc || !pc.getStats) return result;
+
+    let rtt = 0;
+    let jitter = 0;
+    try {
+      const stats = await pc.getStats();
+      stats.forEach((report) => {
+        const kind = report.kind || report.mediaType || "";
+        if (kind && kind !== "audio") return;
+        if (report.type === "remote-inbound-rtp" && typeof report.roundTripTime === "number") {
+          rtt = Math.max(rtt, report.roundTripTime * 1000);
+        }
+        if (report.type === "inbound-rtp" && report.jitterBufferDelay && report.jitterBufferEmittedCount) {
+          jitter = Math.max(jitter, (report.jitterBufferDelay / report.jitterBufferEmittedCount) * 1000);
+        }
+      });
+    } catch (_) {}
+    result.rttMs = Math.round(rtt);
+    result.jitterMs = Math.round(jitter);
+    result.estimateMs = Math.round(Math.min(500, Math.max(0, rtt / 2 + jitter)));
+    return result;
+  }
+
   window.RK.peer = {
     startScreen, stopScreen, qrPayload, updateScreenChips, updateMicChips, logMic,
-    startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo
+    startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo, estimateSync
   };
 })();
