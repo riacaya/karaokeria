@@ -17,7 +17,7 @@
     lanHost: "rk-lan-host",
     syncDelay: "rk-music-sync-ms"
   };
-  const APP_VERSION = "2026.12.09.33";
+  const APP_VERSION = "2026.12.09.34";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
@@ -177,8 +177,16 @@
     return location.origin + location.pathname;
   }
 
+  function nativeRkLanHost() {
+    try {
+      const wv = window.chrome && window.chrome.webview;
+      return wv && wv.hostObjects ? wv.hostObjects.RKLAN : null;
+    } catch (_) { return null; }
+  }
+
   function lanAvailable() {
     if (window.RKLAN) return true;
+    if (nativeRkLanHost()) return true;
     try {
       const h = location.hostname;
       return location.protocol === "http:" && !!h && h !== "localhost" && h !== "127.0.0.1" && !location.host.endsWith("github.io");

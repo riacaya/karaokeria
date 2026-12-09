@@ -160,8 +160,42 @@
   }
 
   /* ���������� LAN bridge / WS ���������� */
+  function fireLan(p) { if (p && typeof p.then === "function") p.then(null, function(){}); return p; }
+
+  /* Fallback shim: WebView2 host object tersedia tapi shim shell tidak terlanjur menyuntik RKLAN. */
+  function installNativeBridgeShim() {
+    if (window.RKLAN) return window.RKLAN;
+    let host = null;
+    try {
+      const wv = window.chrome && window.chrome.webview;
+      host = wv && wv.hostObjects ? wv.hostObjects.RKLAN : null;
+    } catch (_) { host = null; }
+    if (!host) return null;
+
+    window.RKLAN = {
+      available: function(){ return true; },
+      startServer: function(room){ return host.startServer(room || ""); },
+      send: function(m){ try { fireLan(host.send(m)); } catch (_) {} return true; },
+      discover: function(){ try { return host.discover(); } catch (_) { return false; } },
+      stopDiscovery: function(){ try { fireLan(host.stopDiscovery()); } catch (_) {} return true; },
+      connect: function(h,p){ try { fireLan(host.connect(h,p)); } catch (_) {} return true; },
+      stop: function(){ try { fireLan(host.stop()); } catch (_) {} }
+    };
+
+    try {
+      window.chrome.webview.addEventListener("message", function(event) {
+        try {
+          var data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+          if (!data || !data.event) return;
+          window.dispatchEvent(new CustomEvent(data.event, { detail: data.detail }));
+        } catch (_) {}
+      });
+    } catch (_) {}
+    return window.RKLAN;
+  }
+
   const lan = {
-    bridge: () => window.RKLAN || null,
+    bridge: () => installNativeBridgeShim(),
     serverReady: false,
     sockets: new Set(),
     nativeServerWs: null,
