@@ -70,8 +70,9 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setUserAgentString(s.getUserAgentString() + " RiaKaraokeApp/1.0");
+        web.clearCache(true);
 
         lanBridge = new LanBridge(this, web);
         web.addJavascriptInterface(lanBridge, "RKLAN");
