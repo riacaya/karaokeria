@@ -404,6 +404,7 @@
       const code = normalizeRoomCode(input.value);
       if (!code) { toast(t("roomInvalid"), true); return; }
       closeOverlay("mic-sheet");
+      closeOverlay("mic-room-overlay");
       activateMic(code, state.mic.channel || 1);
     });
     $("[data-room-input]").addEventListener("keydown", (e) => {
@@ -437,6 +438,8 @@
           else openOverlay("mic-panel-overlay");
         }
         else if (key === "qr") { closeOverlay("menu-overlay"); openOverlay("qr-panel-overlay"); }
+        else if (key === "mic-room") { closeOverlay("mic-sheet"); closeOverlay("mic-fx-overlay"); openOverlay("mic-room-overlay"); }
+        else if (key === "mic-fx") { closeOverlay("mic-sheet"); closeOverlay("mic-room-overlay"); openOverlay("mic-fx-overlay"); }
         else if (key === "theme") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("theme-overlay"); }
         else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
         else if (key === "conn") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("conn-overlay"); }

@@ -43,6 +43,10 @@
       openPlaylist: "Buka Playlist",
       openUrl: "Buka URL",
       micSettings: "Pengaturan Mic",
+      micRoom: "Koneksi & Kode Room",
+      micFx: "Volume & Efek",
+      micRoomHint: "Pilih jenis koneksi, lalu masukkan kode room dari layar.",
+      micFxHint: "Atur volume dan efek suara mikrofon.",
       guide: "Panduan",
       about: "About",
 
@@ -131,6 +135,10 @@
       openPlaylist: "Open Playlist",
       openUrl: "Open URL",
       micSettings: "Mic Settings",
+      micRoom: "Connection & Room Code",
+      micFx: "Volume & Effects",
+      micRoomHint: "Pick a connection type, then enter the room code from the screen.",
+      micFxHint: "Adjust microphone volume and sound effects.",
       guide: "Guide",
       about: "About",
 
