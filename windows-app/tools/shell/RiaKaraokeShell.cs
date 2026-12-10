@@ -15,6 +15,9 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Windows.Devices.Enumeration;
+using Windows.Devices.WiFiDirect;
+using Windows.Networking;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -79,6 +82,8 @@ namespace RiaKaraokeShell
         public string stopDiscovery() { _form.StopDiscovery(); return "true"; }
         public string connect(string host, int port) { return _form.ConnectPeer(host, port) ? "true" : "false"; }
         public string stop() { _form.StopLan(); return "true"; }
+        public string startWifiDirect(string role) { return _form.StartWifiDirect(role) ? "true" : "false"; }
+        public string stopWifiDirect() { _form.StopWifiDirect(); return "true"; }
     }
 
     public class MainForm : Form
@@ -93,6 +98,13 @@ namespace RiaKaraokeShell
         private Thread _discoveryThread;
         private UdpClient _broadcastUdp;
         private UdpClient _discoveryUdp;
+
+        /* Wi-Fi Direct native P2P; transport lokal tetap LAN + WebRTC, PeerJS/TURN di web fallback. */
+        private WiFiDirectAdvertisementPublisher _wifiDirectPublisher;
+        private WiFiDirectConnectionListener _wifiDirectListener;
+        private WiFiDirectDevice _wifiDirectDevice;
+        private volatile bool _wifiDirectActive = false;
+        private volatile string _wifiDirectRole = "";
 
         public MainForm()
         {
@@ -296,6 +308,255 @@ namespace RiaKaraokeShell
             _discoveryThread = null;
         }
 
+        /* ──────────────────── Windows Wi-Fi Direct ──────────────────── */
+        public bool StartWifiDirect(string role)
+        {
+            string selectedRole = (role ?? "").Trim().ToLowerInvariant();
+            if (selectedRole != "screen" && selectedRole != "mic")
+            {
+                DispatchP2pError(selectedRole, "bad-role");
+                return false;
+            }
+
+            try
+            {
+                StopWifiDirect();
+                _wifiDirectActive = true;
+                _wifiDirectRole = selectedRole;
+                if (selectedRole == "screen") return StartWifiDirectScreen();
+
+                var micTask = StartWifiDirectMicAsync(); // async; JS menunggu event rk-p2p-ready / rk-p2p-error
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Program.Log("wifi-direct start gagal: " + ex.Message);
+                DispatchP2pError(selectedRole, ex.Message);
+                _wifiDirectActive = false;
+                _wifiDirectRole = "";
+                return false;
+            }
+        }
+
+        private bool StartWifiDirectScreen()
+        {
+            _wifiDirectPublisher = new WiFiDirectAdvertisementPublisher();
+            _wifiDirectPublisher.Advertisement.IsAutonomousGroupOwnerEnabled = true;
+
+            _wifiDirectListener = new WiFiDirectConnectionListener();
+            _wifiDirectListener.ConnectionRequested += OnWifiDirectConnectionRequested;
+
+            _wifiDirectPublisher.Start();
+            var screenTask = PollWifiDirectScreenAsync(30); // jangan tunggu peer; QR/discovery tetap bisa disiapkan
+            return true;
+        }
+
+        private async Task PollWifiDirectScreenAsync(int attempts)
+        {
+            while (_wifiDirectActive && _wifiDirectRole == "screen" && attempts-- > 0)
+            {
+                string screenIp = DeviceEndpointIp(_wifiDirectDevice, false);
+                if (string.IsNullOrEmpty(screenIp)) screenIp = LocalP2pIp();
+                if (!string.IsNullOrEmpty(screenIp))
+                {
+                    DispatchP2pReady("screen", screenIp);
+                    return;
+                }
+                await Task.Delay(500);
+            }
+        }
+
+        private async void OnWifiDirectConnectionRequested(WiFiDirectConnectionListener sender, WiFiDirectConnectionRequestedEventArgs args)
+        {
+            var request = args.GetConnectionRequest();
+            try
+            {
+                if (!_wifiDirectActive || _wifiDirectRole != "screen") return;
+                var peer = await WiFiDirectDevice.FromIdAsync(request.DeviceInformation.Id);
+                if (!_wifiDirectActive || _wifiDirectRole != "screen") { try { peer.Dispose(); } catch { } return; }
+
+                if (_wifiDirectDevice != null) { try { _wifiDirectDevice.Dispose(); } catch { } }
+                _wifiDirectDevice = peer;
+                string screenIp = DeviceEndpointIp(peer, false);
+                if (string.IsNullOrEmpty(screenIp)) screenIp = LocalP2pIp();
+                if (string.IsNullOrEmpty(screenIp)) screenIp = LocalIp();
+                DispatchP2pReady("screen", screenIp);
+            }
+            catch (Exception ex)
+            {
+                Program.Log("wifi-direct incoming gagal: " + ex.Message);
+                DispatchP2pError("screen", ex.Message);
+            }
+            finally
+            {
+                try { request.Dispose(); } catch { }
+            }
+        }
+
+        private async Task StartWifiDirectMicAsync()
+        {
+            int attempts = 24;
+            string lastError = "";
+            while (_wifiDirectActive && _wifiDirectRole == "mic" && attempts-- > 0)
+            {
+                try
+                {
+                    var devices = await DeviceInformation.FindAllAsync(WiFiDirectDevice.GetDeviceSelector());
+                    if (_wifiDirectDevice != null) return; // event / attempt lain sudah terhubung
+
+                    foreach (var info in devices)
+                    {
+                        if (info == null || string.IsNullOrEmpty(info.Id)) continue;
+                        WiFiDirectDevice candidate = null;
+                        try
+                        {
+                            candidate = await WiFiDirectDevice.FromIdAsync(info.Id);
+                            if (!_wifiDirectActive || _wifiDirectRole != "mic") { candidate.Dispose(); return; }
+
+                            string screenIp = DeviceEndpointIp(candidate, true);
+                            if (!string.IsNullOrEmpty(screenIp))
+                            {
+                                _wifiDirectDevice = candidate;
+                                candidate = null; // ownership pindah; di-dispose StopWifiDirect
+                                DispatchP2pReady("mic", screenIp);
+                                return;
+                            }
+                        }
+                        catch (Exception ex) { lastError = ex.Message; }
+                        finally { if (candidate != null) { try { candidate.Dispose(); } catch { } } }
+                    }
+                }
+                catch (Exception ex) { lastError = ex.Message; }
+
+                await Task.Delay(500);
+            }
+
+            if (_wifiDirectActive && _wifiDirectRole == "mic" && _wifiDirectDevice == null)
+            {
+                Program.Log("wifi-direct no-peers: " + lastError);
+                DispatchP2pError("mic", string.IsNullOrEmpty(lastError) ? "no-peers" : lastError);
+            }
+        }
+
+        private string DeviceEndpointIp(WiFiDirectDevice device, bool remote)
+        {
+            if (device == null) return "";
+            try
+            {
+                foreach (var pair in device.GetConnectionEndpointPairs())
+                {
+                    HostName host = remote ? pair.RemoteHostName : pair.LocalHostName;
+                    string ip = HostNameIp(host);
+                    if (!string.IsNullOrEmpty(ip)) return ip;
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        private string HostNameIp(HostName host)
+        {
+            if (host == null) return "";
+            string value = host.DisplayName ?? "";
+            IPAddress parsed;
+            if (IPAddress.TryParse(value, out parsed) && parsed.AddressFamily == AddressFamily.InterNetwork) return value;
+            value = host.CanonicalName ?? "";
+            if (IPAddress.TryParse(value, out parsed) && parsed.AddressFamily == AddressFamily.InterNetwork) return value;
+            return "";
+        }
+
+        private string LocalP2pIp()
+        {
+            var upInterfaces = new List<NetworkInterface>();
+            try
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    upInterfaces.Add(ni);
+                }
+            }
+            catch { return ""; }
+
+            // Nama interface P2P / Wi-Fi Direct lebih dipercaya daripada IPv4 pertama.
+            foreach (var ni in upInterfaces)
+            {
+                string name = ((ni.Name ?? "") + " " + (ni.Description ?? "")).ToLowerInvariant();
+                bool namedP2p = name.IndexOf("p2p", StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("wi-fi direct", StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("wifi direct", StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("wireless direct", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!namedP2p) continue;
+                string ip = FirstIpv4(ni);
+                if (!string.IsNullOrEmpty(ip)) return ip;
+            }
+
+            // Prefix umum Windows Mobile Hotspot / Wi-Fi Direct; daftar ini hanya fallback.
+            string[] knownPrefixes = { "192.168.49.", "192.168.137.", "192.168.173." };
+            foreach (var ni in upInterfaces)
+            {
+                string ip = FirstIpv4(ni);
+                if (string.IsNullOrEmpty(ip)) continue;
+                foreach (string prefix in knownPrefixes) if (ip.StartsWith(prefix)) return ip;
+            }
+            return "";
+        }
+
+        private string FirstIpv4(NetworkInterface ni)
+        {
+            try
+            {
+                foreach (var addr in ni.GetIPProperties().UnicastAddresses)
+                {
+                    if (addr.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(addr.Address))
+                        return addr.Address.ToString();
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        private void DispatchP2pReady(string role, string screenIp)
+        {
+            if (string.IsNullOrEmpty(screenIp)) return;
+            string payload =
+                "{\"role\":" + JsonQuote(role) +
+                ",\"screenIp\":" + JsonQuote(screenIp) +
+                ",\"host\":" + JsonQuote(screenIp) +
+                ",\"ip\":" + JsonQuote(screenIp) +
+                ",\"port\":" + Program.LanPort + "}";
+            Post("rk-p2p-ready", payload);
+        }
+
+        private void DispatchP2pError(string role, string reason)
+        {
+            string payload = "{\"role\":" + JsonQuote(role ?? "") + ",\"reason\":" + JsonQuote(reason ?? "unknown") + ",\"message\":" + JsonQuote(reason ?? "unknown") + "}";
+            Post("rk-p2p-error", payload);
+        }
+
+        public void StopWifiDirect()
+        {
+            _wifiDirectActive = false;
+            _wifiDirectRole = "";
+
+            if (_wifiDirectPublisher != null)
+            {
+                try { _wifiDirectPublisher.Stop(); } catch { }
+                _wifiDirectPublisher = null;
+            }
+            if (_wifiDirectListener != null)
+            {
+                try { _wifiDirectListener.ConnectionRequested -= OnWifiDirectConnectionRequested; } catch { }
+                _wifiDirectListener = null;
+            }
+            if (_wifiDirectDevice != null)
+            {
+                try { _wifiDirectDevice.Dispose(); } catch { }
+                _wifiDirectDevice = null;
+            }
+        }
+
         public bool SendToPeer(string message)
         {
             if (_lan != null && _lan.Send(message)) return true;
@@ -349,6 +610,7 @@ namespace RiaKaraokeShell
 
         public void StopLan()
         {
+            StopWifiDirect();
             StopBroadcast();
             StopDiscovery();
             try { if (_lan != null) _lan.Stop(); } catch { }
@@ -424,12 +686,14 @@ namespace RiaKaraokeShell
   function fire(p){ if(p&&p.then)p.then(null,function(){}); return p; }
   window.RKLAN={
     available:function(){return true;},
-    startServer:function(room){return host.startServer(room || "");},
+    startServer:function(room){return host.startServer(room || """");},
     send:function(m){try{fire(host.send(m));}catch(e){}return true;},
     discover:function(){try{return host.discover();}catch(e){return false;}},
     stopDiscovery:function(){try{fire(host.stopDiscovery());}catch(e){}return true;},
     connect:function(h,p){try{fire(host.connect(h,p));}catch(e){}return true;},
-    stop:function(){try{fire(host.stop());}catch(e){}}
+    stop:function(){try{fire(host.stop());}catch(e){}},
+    startWifiDirect:function(role){try{return host.startWifiDirect(role || """");}catch(e){return ""false"";}},
+    stopWifiDirect:function(){try{fire(host.stopWifiDirect());}catch(e){}return true;}
   };
   window.chrome.webview.addEventListener('message',function(event){
     try{

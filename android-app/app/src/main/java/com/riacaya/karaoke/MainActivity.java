@@ -180,12 +180,21 @@ public class MainActivity extends Activity {
 
     private void askMediaPermissions() {
         if (Build.VERSION.SDK_INT < 23) return;
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
-                || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{
-                    Manifest.permission.RECORD_AUDIO,
-                    Manifest.permission.CAMERA
-            }, REQ_PERMISSIONS);
+        java.util.List<String> permissions = new java.util.ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            permissions.add(Manifest.permission.RECORD_AUDIO);
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+            permissions.add(Manifest.permission.CAMERA);
+
+        // Wi-Fi Direct discovery; koneksi LAN/PeerJS tetap bisa jalan tanpa izin ini.
+        String p2pPermission = Build.VERSION.SDK_INT >= 33
+                ? Manifest.permission.NEARBY_WIFI_DEVICES
+                : Manifest.permission.ACCESS_FINE_LOCATION;
+        if (checkSelfPermission(p2pPermission) != PackageManager.PERMISSION_GRANTED)
+            permissions.add(p2pPermission);
+
+        if (!permissions.isEmpty()) {
+            requestPermissions(permissions.toArray(new String[0]), REQ_PERMISSIONS);
         }
     }
 

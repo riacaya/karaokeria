@@ -204,7 +204,8 @@
     micRole: null,
     pendingIce: [],
     fallbackTimer: 0,
-    switchingToInternet: false
+    switchingToInternet: false,
+    forceInternet: false
   };
 
   function lanSendObj(wsOrBridge, obj) {
@@ -336,6 +337,153 @@
     }
   }
 
+  /* ──────────────────── Wi-Fi Direct / P2P native ────────────────────
+   * Native hanya membuat grup + mencari peer. Transport karaoke tetap
+   * WebSocket + WebRTC lokal; PeerJS + STUN/TURN tetap fallback Internet.
+   */
+  function p2pDetail(ev) {
+    let d = ev && ev.detail ? ev.detail : ev;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
+    return d && typeof d === "object" ? d : {};
+  }
+
+  function p2pIp(d) {
+    return String(d.screenIp || d.host || d.ip || d.groupOwnerAddress || "").trim();
+  }
+
+  function startNativeWifiDirect(role) {
+    const b = lan.bridge();
+    if (!b || typeof b.startWifiDirect !== "function") return false;
+    bindP2pEvents();
+    try {
+      const result = b.startWifiDirect(role);
+      return result !== false && result !== "false";
+    } catch (e) {
+      console.warn("wifi direct", e);
+      return false;
+    }
+  }
+
+  function bindP2pEvents() {
+    if (lan._p2pBound) return;
+    lan._p2pBound = true;
+
+    window.addEventListener("rk-p2p-ready", (ev) => {
+      const d = p2pDetail(ev);
+      const role = d.role || "";
+      const ip = p2pIp(d);
+      if (!ip) return;
+
+      if (role === "screen") {
+        state.lan.ip = ip;
+        if (!state.micChannels.some((m) => m.connected)) state.connPath = "Belum terhubung";
+        updateScreenChips();
+        if (window.RK.micPanel) window.RK.micPanel.renderQr();
+      } else if (role === "mic") {
+        state.lanHost = ip;
+        savePref(KEYS.lanHost, ip);
+        const hostInput = $("[data-lan-host-input]");
+        if (hostInput) hostInput.value = ip;
+      }
+    });
+
+    window.addEventListener("rk-p2p-error", (ev) => {
+      const d = p2pDetail(ev);
+      const reason = d.reason || d.message || d.error || "tidak tersedia";
+      if (state.role === "mic") logMic("Wi-Fi Direct: " + reason + "; mencoba cadangan…");
+    });
+  }
+
+  function waitForP2pReady(role, timeoutMs) {
+    return new Promise((resolve) => {
+      let done = false;
+      let timer = 0;
+
+      function cleanup() {
+        window.removeEventListener("rk-p2p-ready", onReady);
+        window.removeEventListener("rk-p2p-error", onError);
+        if (timer) clearTimeout(timer);
+      }
+      function finish(ok, data) {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve({ ok, data: data || {} });
+      }
+      function onReady(ev) {
+        const d = p2pDetail(ev);
+        if (d.role && d.role !== role) return;
+        const ip = p2pIp(d);
+        if (!ip) return;
+        finish(true, d);
+      }
+      function onError(ev) {
+        const d = p2pDetail(ev);
+        if (d.role && d.role !== role) return;
+        finish(false, d);
+      }
+
+      window.addEventListener("rk-p2p-ready", onReady);
+      window.addEventListener("rk-p2p-error", onError);
+      timer = setTimeout(() => finish(false, { reason: "timeout" }), timeoutMs || 12000);
+
+      if (!startNativeWifiDirect(role)) finish(false, { reason: "unsupported" });
+    });
+  }
+
+  function schedulePeerJsFallback(code, ch, delayMs) {
+    clearTimeout(lan.fallbackTimer);
+    lan.switchingToInternet = false;
+    lan.fallbackTimer = setTimeout(() => {
+      if (!state.mic.on || lan.switchingToInternet) return;
+      if (lan.micPc && lan.micPc.connectionState === "connected") return;
+      fallbackToPeerJs(code, ch);
+    }, delayMs || 6500);
+  }
+
+  async function fallbackToPeerJs(code, ch) {
+    if (!state.mic.on || lan.switchingToInternet) return;
+    lan.switchingToInternet = true;
+    lan.forceInternet = true;
+    clearMicRetry();
+    clearTimeout(lan.fallbackTimer);
+    lan.fallbackTimer = 0;
+    logMic("Wi-Fi Direct/LAN tidak merespons, mencoba PeerJS + TURN…");
+    try {
+      await startMicViaPeer(code, ch, true);
+    } catch (e) {
+      console.warn("peerjs fallback", e);
+      logMic("PeerJS + TURN gagal; coba lagi.");
+    } finally {
+      lan.switchingToInternet = false;
+    }
+  }
+
+  async function startMicViaWifiDirect(code, ch) {
+    const b = lan.bridge();
+    if (!b || typeof b.startWifiDirect !== "function") return false;
+
+    logMic("Wi-Fi Direct: mencari perangkat langsung…");
+    const ready = await waitForP2pReady("mic", 14000);
+    if (!ready.ok) {
+      console.warn("wifi direct unavailable", ready.data);
+      return false;
+    }
+
+    const host = p2pIp(ready.data);
+    if (!host) return false;
+    state.lanHost = host;
+    savePref(KEYS.lanHost, host);
+    const hostInput = $("[data-lan-host-input]");
+    if (hostInput) hostInput.value = host;
+
+    const lanStarted = await startMicViaLan(code, ch);
+    if (!lanStarted) return false;
+
+    schedulePeerJsFallback(code, ch, 7000);
+    return true;
+  }
+
   function bindLanEvents() {
     if (lan._bound) return;
     lan._bound = true;
@@ -355,7 +503,9 @@
     window.addEventListener("rk-lan-close", () => {
       if (state.role === "mic" && state.mic.on && state.connMode !== "internet") {
         logMic(i18n.t("disconnected"));
-        scheduleMicRetry();
+        if (state.connMode === "wifi-direct") {
+          schedulePeerJsFallback(state.mic.code || "", state.mic.channel || 1, 1200);
+        } else scheduleMicRetry();
       }
     });
   }
@@ -478,16 +628,17 @@
 
   let idRetries = 0;
 
-  function startScreen() {
+  function startScreen(preserveRoom) {
     if (state.screenPeer) return;
-    const code = randomCode(6);
+    const code = preserveRoom && state.roomCode ? state.roomCode : randomCode(6);
     state.roomCode = code;
     savePref(KEYS.room, code);
     state.connPath = "Menyiapkan layar…";
     updateScreenChips();
 
     bindLanEvents();
-    // Start LAN server in app / local host so LAN mode is real.
+    bindP2pEvents();
+    // Start LAN server in app / local host so LAN + Wi-Fi Direct modes are real.
     if (lan.bridge() || isLocalLanPage()) {
       startLanServer().then((ok) => {
         if (ok) {
@@ -498,6 +649,10 @@
       });
     }
 
+    // Wi-Fi Direct hanya membuat jalur P2P; LAN + PeerJS tetap siap sebagai fallback.
+    if (state.connMode === "wifi-direct") startNativeWifiDirect("screen");
+
+    // PeerJS + STUN/TURN selalu disiapkan sebagai koneksi Internet/cadangan.
     const peer = new Peer(SCREEN_ID + code, peerConfig());
     state.screenPeer = peer;
 
@@ -523,7 +678,8 @@
         setTimeout(startScreen, Math.min(500 * idRetries, 2000));
       } else if (err.type !== "peer-unavailable") {
         console.warn("screen peer error", err.type);
-        if (state.connMode !== "lan") {
+        const directConnected = state.connMode === "wifi-direct" && connectedCount() > 0;
+        if (state.connMode !== "lan" && !directConnected) {
           state.connPath = "Layar gagal: " + err.type;
           updateScreenChips();
           toast("Layar belum siap: " + err.type + ". Periksa koneksi Internet.", true, 8000);
@@ -533,12 +689,21 @@
     startPing();
   }
 
+  function restartScreenWifiDirect() {
+    if (state.role !== "screen") return;
+    const room = state.roomCode;
+    stopScreen();
+    if (room) state.roomCode = room;
+    startScreen(true);
+  }
+
   function stopScreen() {
     [1, 2, 3].forEach((ch) => markDisconnected(ch, false));
     if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     if (state.screenPeer) { try { state.screenPeer.destroy(); } catch (_) {} }
     state.screenPeer = null;
     stopLanServer();
+    try { const b = lan.bridge(); if (b && b.stopWifiDirect) b.stopWifiDirect(); } catch (_) {}
   }
 
   function qrPayload(ch) {
@@ -590,6 +755,7 @@
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "connected") {
         clearTimeout(lan.fallbackTimer);
+        lan.fallbackTimer = 0;
         lan.switchingToInternet = false;
         state.connPath = "LAN";
         updateMicChips();
@@ -597,7 +763,11 @@
       }
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
         if (lan.switchingToInternet || lan.micPc !== pc) return;
-        if (state.mic.on && state.connMode !== "internet") scheduleMicRetry();
+        if (state.mic.on && state.connMode !== "internet") {
+          if (state.connMode === "wifi-direct") {
+            schedulePeerJsFallback(state.mic.code || "", state.mic.channel || 1, 1200);
+          } else scheduleMicRetry();
+        }
       }
     };
     const offer = await pc.createOffer();
@@ -732,12 +902,29 @@
     if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
     lan.pendingIce = [];
     clearMicRetry();   // event close koneksi lama tidak boleh memicu retry tambahan
+    clearTimeout(lan.fallbackTimer);
+    lan.fallbackTimer = 0;
 
-    if (!isRetry) micRetries = 0;
+    if (!isRetry) { micRetries = 0; lan.forceInternet = false; }
     updateMicChips();
 
     const mode = state.connMode;
     const host = (state.lanHost || lanHostDefault() || "").trim();
+
+    if (mode === "wifi-direct") {
+      // Setelah Wi-Fi Direct/LAN gagal, PeerJS + STUN/TURN adalah cadangan.
+      if (lan.forceInternet) {
+        await startMicViaPeer(norm, state.mic.channel, isRetry);
+        return true;
+      }
+      logMic("Wi-Fi Direct: menyambungkan P2P tanpa router…");
+      const ok = await startMicViaWifiDirect(norm, state.mic.channel);
+      if (ok) return true;
+      logMic("Wi-Fi Direct tidak tersedia, mencoba PeerJS + TURN…");
+      lan.forceInternet = true;
+      await startMicViaPeer(norm, state.mic.channel, isRetry);
+      return true;
+    }
 
     if (mode === "lan") {
       logMic("LAN: menyambungkan…");
@@ -773,12 +960,20 @@
   function stopMic(full) {
     clearMicRetry();
     clearTimeout(lan.fallbackTimer);
+    lan.fallbackTimer = 0;
+    lan.switchingToInternet = false;
+    lan.forceInternet = false;
     if (state.micConn) { try { state.micConn.close(); } catch (_) {} state.micConn = null; }
     if (state.micCall) { try { state.micCall.close(); } catch (_) {} state.micCall = null; }
     if (state.micPeer) { try { state.micPeer.destroy(); } catch (_) {} state.micPeer = null; }
     if (lan.micWs) { try { lan.micWs.send && lan.micWs.send(JSON.stringify({ type: "bye", ch: state.mic.channel || 1 })); } catch (_) {} try { lan.micWs.close && lan.micWs.close(); } catch (_) {} lan.micWs = null; }
     if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
     lan.pendingIce = [];
+    try {
+      const b = lan.bridge();
+      if (b && b.stop) b.stop();
+      if (b && b.stopWifiDirect) b.stopWifiDirect();
+    } catch (_) {}
     if (full) { A.stopMic(); state.mic.on = false; }
     state.connPath = "—";
     logMic("");
@@ -864,7 +1059,7 @@
   }
 
   window.RK.peer = {
-    startScreen, stopScreen, qrPayload, updateScreenChips, updateMicChips, logMic,
+    startScreen, stopScreen, restartScreenWifiDirect, qrPayload, updateScreenChips, updateMicChips, logMic,
     startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo, estimateSync, findLanScreen
   };
 })();

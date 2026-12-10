@@ -367,7 +367,7 @@
     <ul>
       <li><b>🎨 Tema</b> — <b>Senja</b> (oranye hangat, default), <b>Dark</b> (biru malam), <b>Elegan</b> (emas). Tema juga dipakai halaman panduan ini.</li>
       <li><b>🌐 Bahasa</b> — <b>Indonesia</b> atau <b>English</b>. Berlaku untuk antarmuka aplikasi.</li>
-      <li><b>📶 Jenis Koneksi</b> — <b>Otomatis</b> (disarankan; di app mencoba LAN lebih dulu lalu Internet), <b>Internet</b> (PeerJS + STUN/TURN), atau <b>LAN</b> (khusus aplikasi; signaling &amp; audio di Wi-Fi lokal tanpa STUN/TURN). Jika tombol LAN nonaktif di browser, gunakan <b>Otomatis</b>.</li>
+      <li><b>📶 Jenis Koneksi</b> — <b>Otomatis</b> (disarankan; di app mencoba LAN lebih dulu lalu Internet), <b>Internet</b> (PeerJS + STUN/TURN), <b>LAN</b> (khusus aplikasi; signaling &amp; audio di Wi-Fi lokal tanpa STUN/TURN), atau <b>Wi-Fi Direct</b> (Android; P2P langsung tanpa router, cadangan PeerJS + STUN/TURN). Jika tombol LAN nonaktif di browser, gunakan <b>Otomatis</b>.</li>
     </ul>
     <div class="callout warn">
       Jika koneksi mic sering putus: pilih <b>Jenis Koneksi → Otomatis</b>, dekatkan HP ke router, hindari VPN, lalu tekan <b>↻</b> di halaman mic.
@@ -380,6 +380,15 @@
       <li><b>Scan QR (cadangan):</b> scan QR Mic dari layar kalau QR sudah memuat IP host + kode + kanal.</li>
       <li>Semua perangkat harus di Wi-Fi/jaringan yang sama. Pastikan Windows Firewall / router mengizinkan <b>jaringan pribadi</b>, port lokal <code>8765</code> (WS) + <code>8766</code> (discovery); kalau <b>client isolation</b>, pakai <b>Internet</b>.</li>
       <li>Mode <b>Otomatis</b> mencoba LAN lebih dulu lalu jatuh ke Internet (<b>PeerJS + STUN/TURN</b>).</li>
+    </ul>
+    <h3>Mode Wi-Fi Direct (Android / Windows EXE)</h3>
+    <p>Pada Android / Windows yang mendukung Wi-Fi Direct, pilih <b>Jenis Koneksi → Wi-Fi Direct</b> di layar + mic. Perangkat layar membuat grup P2P, perangkat mic mencari grup, lalu app memakai ulang host LAN + WebRTC lokal di atasnya. <b>Router tidak diperlukan.</b></p>
+    <ul>
+      <li>Buka peran <b>LAYAR</b> + <b>MIC</b>, pilih kode room yang sama; kalau belum terbaca otomatis, masukkan kode room + pastikan grup P2P terbentuk.</li>
+      <li>Android: izinkan <b>Mic</b>, <b>Kamera</b> untuk scan QR bila perlu, serta izin <b>Nearby Wi-Fi Devices</b> atau <b>Location</b> sesuai versi Android.</li>
+      <li>Windows: izinkan permintaan Wi-Fi Direct dari sistem; hardware + driver Wi-Fi Direct harus didukung. Firewall lokal harus mengizinkan port <code>8765</code> + <code>8766</code>.</li>
+      <li>Kalau P2P/LAN tidak merespons, app mencoba <b>PeerJS + STUN/TURN</b> sebagai cadangan. Fitur YouTube/online tetap perlu internet.</li>
+      <li>Alternatif: buat Wi-Fi Direct/hotspot di pengaturan OS lalu pakai <b>Mode LAN</b> + Host LAN; pilih <b>Internet</b> untuk cadangan PeerJS + TURN.</li>
     </ul>
   </section>
 

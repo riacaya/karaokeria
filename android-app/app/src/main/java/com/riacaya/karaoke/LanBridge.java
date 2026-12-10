@@ -1,7 +1,13 @@
 package com.riacaya.karaoke;
 
+import android.Manifest;
 import android.content.Context;
 import android.net.wifi.WifiManager;
+import android.net.wifi.p2p.WifiP2pConfig;
+import android.net.wifi.p2p.WifiP2pDevice;
+import android.net.wifi.p2p.WifiP2pInfo;
+import android.net.wifi.p2p.WifiP2pManager;
+import android.os.Build;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -43,6 +49,13 @@ public class LanBridge {
     private final WebView webView;
     private WebSocketServer server;
     private WebSocketClient client;
+
+    /* Wi-Fi Direct (P2P): grup + discovery; transport LAN di atasnya tetap sama. */
+    private WifiP2pManager p2pManager;
+    private WifiP2pManager.Channel p2pChannel;
+    private volatile boolean p2pActive = false;
+    private volatile boolean p2pConnectRequested = false;
+    private volatile String p2pRole = "";
     private final LinkedHashMap<Integer, WebSocket> peersByCh = new LinkedHashMap<>();
     private final LinkedHashSet<WebSocket> peers = new LinkedHashSet<>();
     private WifiManager.MulticastLock multicastLock;
@@ -57,6 +70,17 @@ public class LanBridge {
     public LanBridge(Context context, WebView webView) {
         this.context = context;
         this.webView = webView;
+        try {
+            Context appContext = context.getApplicationContext();
+            p2pManager = (WifiP2pManager) appContext.getSystemService(Context.WIFI_P2P_SERVICE);
+            if (p2pManager != null) {
+                p2pChannel = p2pManager.initialize(appContext, context.getMainLooper(), null);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Wi-Fi Direct init gagal", e);
+            p2pManager = null;
+            p2pChannel = null;
+        }
     }
 
     private void dispatch(String event, String detail) {
@@ -64,7 +88,36 @@ public class LanBridge {
         webView.post(() -> webView.evaluateJavascript(script, null));
     }
 
+    /** Cari IPv4 P2P lebih dulu; perangkat sering punya Wi-Fi + cellular + P2P sekaligus. */
+    private String localP2pIp(String peerAddress) {
+        String peerPrefix = "";
+        if (peerAddress != null) {
+            int lastDot = peerAddress.lastIndexOf('.');
+            if (lastDot > 0) peerPrefix = peerAddress.substring(0, lastDot + 1);
+        }
+        String prefixMatch = "";
+        try {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                String ifaceName = ni.getName() == null ? "" : ni.getName().toLowerCase();
+                Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress a = addrs.nextElement();
+                    if (!(a instanceof Inet4Address) || a.isLoopbackAddress()) continue;
+                    String address = a.getHostAddress();
+                    if (ifaceName.contains("p2p") || address.startsWith("192.168.49.")) return address;
+                    if (!peerPrefix.isEmpty() && address.startsWith(peerPrefix)) prefixMatch = address;
+                }
+            }
+        } catch (Exception ignored) {}
+        return prefixMatch;
+    }
+
     private String localIp() {
+        String p2pIp = localP2pIp("");
+        if (!p2pIp.isEmpty()) return p2pIp;
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             while (ifaces.hasMoreElements()) {
@@ -108,6 +161,21 @@ public class LanBridge {
                 }
             }
         } catch (Exception ignored) {}
+    }
+
+    private boolean hasPermission(String permission) {
+        try {
+            return Build.VERSION.SDK_INT < 23 || context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        } catch (Exception ignored) { return false; }
+    }
+
+    private boolean hasP2pPermissions() {
+        String discoveryPermission = Build.VERSION.SDK_INT >= 33
+                ? Manifest.permission.NEARBY_WIFI_DEVICES
+                : Manifest.permission.ACCESS_FINE_LOCATION;
+        return hasPermission(Manifest.permission.ACCESS_WIFI_STATE)
+                && hasPermission(Manifest.permission.CHANGE_WIFI_STATE)
+                && hasPermission(discoveryPermission);
     }
 
     @JavascriptInterface
@@ -164,6 +232,175 @@ public class LanBridge {
         return "{\"ok\":true,\"port\":" + PORT + ",\"ip\":" + JSONObject.quote(ip) + "}";
     }
 
+    /* ──────────────────── Android Wi-Fi Direct ──────────────────── */
+    private void dispatchP2pError(String role, String reason) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("role", role == null ? "" : role);
+            obj.put("reason", reason == null ? "unknown" : reason);
+            obj.put("message", reason == null ? "unknown" : reason);
+            dispatch("rk-p2p-error", obj.toString());
+        } catch (Exception ignored) {}
+    }
+
+    private String p2pGroupOwnerAddress(WifiP2pInfo info) {
+        if (info == null || info.groupOwnerAddress == null) return "";
+        String address = info.groupOwnerAddress.getHostAddress();
+        return address == null ? "" : address;
+    }
+
+    private String p2pScreenIp(WifiP2pInfo info, String role) {
+        String groupOwnerAddress = p2pGroupOwnerAddress(info);
+        if ("screen".equals(role)) {
+            String localP2p = localP2pIp(groupOwnerAddress);
+            return localP2p.isEmpty() ? localP2pIp("") : localP2p;
+        }
+        if (info != null && info.isGroupOwner) return localP2pIp(groupOwnerAddress);
+        return groupOwnerAddress;
+    }
+
+    private void dispatchP2pReady(String role) {
+        if (p2pManager == null || p2pChannel == null) { dispatchP2pError(role, "unsupported"); return; }
+        p2pManager.requestConnectionInfo(p2pChannel, info -> {
+            String groupOwnerAddress = p2pGroupOwnerAddress(info);
+            String screenIp = p2pScreenIp(info, role);
+            if (screenIp.isEmpty()) { dispatchP2pError(role, "ip-unavailable"); return; }
+            try {
+                JSONObject obj = new JSONObject();
+                obj.put("role", role);
+                obj.put("screenIp", screenIp);
+                obj.put("host", screenIp);
+                obj.put("ip", screenIp);
+                obj.put("groupOwnerAddress", groupOwnerAddress);
+                obj.put("groupOwner", info != null && info.isGroupOwner);
+                obj.put("port", PORT);
+                dispatch("rk-p2p-ready", obj.toString());
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void scheduleP2pPoll(Runnable runnable) {
+        try { webView.postDelayed(runnable, 500); } catch (Exception ignored) {}
+    }
+
+    private void pollP2pConnection(final String role, final int attempts) {
+        if (!p2pActive || p2pManager == null || p2pChannel == null) return;
+        p2pManager.requestConnectionInfo(p2pChannel, info -> {
+            if (!p2pActive) return;
+            if (info != null && info.groupFormed) {
+                String screenIp = p2pScreenIp(info, role);
+                if (!screenIp.isEmpty()) { dispatchP2pReady(role); return; }
+            }
+            if (attempts > 0) scheduleP2pPoll(() -> pollP2pConnection(role, attempts - 1));
+            else dispatchP2pError(role, "timeout");
+        });
+    }
+
+    private void startWifiDirectScreen() {
+        p2pActive = true;
+        p2pRole = "screen";
+        p2pConnectRequested = false;
+        if (p2pManager == null || p2pChannel == null) { dispatchP2pError("screen", "unsupported"); return; }
+        if (!hasP2pPermissions()) { dispatchP2pError("screen", "permission"); return; }
+        try {
+            p2pManager.createGroup(p2pChannel, new WifiP2pManager.ActionListener() {
+                @Override public void onSuccess() { pollP2pConnection("screen", 40); }
+                @Override public void onFailure(int reason) {
+                    if (reason == WifiP2pManager.BUSY) pollP2pConnection("screen", 40);
+                    else dispatchP2pError("screen", "createGroup-" + reason);
+                }
+            });
+        } catch (Exception e) { dispatchP2pError("screen", e.getMessage()); }
+    }
+
+    private WifiP2pDevice choosePeer(java.util.Collection<WifiP2pDevice> devices) {
+        if (devices == null) return null;
+        WifiP2pDevice fallback = null;
+        for (WifiP2pDevice device : devices) {
+            if (device == null) continue;
+            if (device.status == WifiP2pDevice.CONNECTED) return device;
+            if (device.isGroupOwner()) return device;
+            if (fallback == null && (device.status == WifiP2pDevice.AVAILABLE || device.status == WifiP2pDevice.INVITED)) fallback = device;
+        }
+        return fallback;
+    }
+
+    private void connectToPeer(WifiP2pDevice device) {
+        if (device == null || p2pManager == null || p2pChannel == null || !p2pActive) return;
+        if (p2pConnectRequested) return;
+        p2pConnectRequested = true;
+        WifiP2pConfig config = new WifiP2pConfig();
+        config.deviceAddress = device.deviceAddress;
+        config.groupOwnerIntent = 0; // perangkat layar yang jadi group owner
+        try {
+            p2pManager.connect(p2pChannel, config, new WifiP2pManager.ActionListener() {
+                @Override public void onSuccess() { pollP2pConnection("mic", 40); }
+                @Override public void onFailure(int reason) {
+                    p2pConnectRequested = false;
+                    if (reason == WifiP2pManager.BUSY) pollP2pConnection("mic", 40);
+                    else dispatchP2pError("mic", "connect-" + reason);
+                }
+            });
+        } catch (Exception e) {
+            p2pConnectRequested = false;
+            dispatchP2pError("mic", e.getMessage());
+        }
+    }
+
+    private void findAndConnectPeer(final int attempts) {
+        if (!p2pActive || p2pManager == null || p2pChannel == null) return;
+        p2pManager.requestConnectionInfo(p2pChannel, info -> {
+            if (!p2pActive) return;
+            if (info != null && info.groupFormed) { dispatchP2pReady("mic"); return; }
+            try {
+                p2pManager.requestPeers(p2pChannel, peerList -> {
+                    if (!p2pActive) return;
+                    WifiP2pDevice device = choosePeer(peerList == null ? null : peerList.getDeviceList());
+                    if (device != null) connectToPeer(device);
+                    else if (attempts > 0) scheduleP2pPoll(() -> findAndConnectPeer(attempts - 1));
+                    else dispatchP2pError("mic", "no-peers");
+                });
+            } catch (Exception e) { dispatchP2pError("mic", e.getMessage()); }
+        });
+    }
+
+    private void startWifiDirectMic() {
+        p2pActive = true;
+        p2pRole = "mic";
+        p2pConnectRequested = false;
+        if (p2pManager == null || p2pChannel == null) { dispatchP2pError("mic", "unsupported"); return; }
+        if (!hasP2pPermissions()) { dispatchP2pError("mic", "permission"); return; }
+        try {
+            p2pManager.discoverPeers(p2pChannel, new WifiP2pManager.ActionListener() {
+                @Override public void onSuccess() { findAndConnectPeer(40); }
+                @Override public void onFailure(int reason) {
+                    if (reason == WifiP2pManager.BUSY) findAndConnectPeer(40);
+                    else dispatchP2pError("mic", "discoverPeers-" + reason);
+                }
+            });
+        } catch (Exception e) { dispatchP2pError("mic", e.getMessage()); }
+    }
+
+    @JavascriptInterface
+    public boolean startWifiDirect(String role) {
+        String selectedRole = role == null ? "" : role.trim().toLowerCase();
+        if ("screen".equals(selectedRole)) { startWifiDirectScreen(); return true; }
+        if ("mic".equals(selectedRole)) { startWifiDirectMic(); return true; }
+        dispatchP2pError(selectedRole, "bad-role");
+        return false;
+    }
+
+    @JavascriptInterface
+    public void stopWifiDirect() {
+        p2pActive = false;
+        p2pConnectRequested = false;
+        p2pRole = "";
+        if (p2pManager == null || p2pChannel == null) return;
+        try { p2pManager.stopPeerDiscovery(p2pChannel, null); } catch (Exception ignored) {}
+        try { p2pManager.cancelConnect(p2pChannel, null); } catch (Exception ignored) {}
+        try { p2pManager.removeGroup(p2pChannel, null); } catch (Exception ignored) {}
+    }
+
     private String presencePayload(String ip) {
         try {
             JSONObject obj = new JSONObject();
@@ -190,7 +427,9 @@ public class LanBridge {
                 InetAddress target = InetAddress.getByName("255.255.255.255");
                 while (broadcasting) {
                     try {
-                        byte[] data = presencePayload(ip).getBytes("UTF-8");
+                        String currentIp = localIp();
+                        if (currentIp.isEmpty()) currentIp = ip;
+                        byte[] data = presencePayload(currentIp).getBytes("UTF-8");
                         DatagramPacket packet = new DatagramPacket(data, data.length, target, DISCOVERY_PORT);
                         socket.send(packet);
                     } catch (Exception ignored) {}

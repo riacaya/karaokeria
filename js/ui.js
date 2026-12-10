@@ -13,7 +13,11 @@
     const set = (sel, text) => { const el = $(sel); if (el) el.textContent = text; };
     set("[data-menu-theme-value]", THEME_LABELS[state.theme] || THEME_LABELS.senja);
     set("[data-menu-lang-value]", LANG_LABELS[state.lang] || LANG_LABELS.id);
-    set("[data-menu-conn-value]", t(state.connMode === "internet" ? "connInternet" : state.connMode === "lan" ? "connLan" : "connAuto"));
+    set("[data-menu-conn-value]", t(
+      state.connMode === "internet" ? "connInternet" :
+      state.connMode === "lan" ? "connLan" :
+      state.connMode === "wifi-direct" ? "connWifiDirect" : "connAuto"
+    ));
   }
 
   let micViz = null;
@@ -181,6 +185,8 @@
     if (micAutoConnecting || state.mic.on) return false;
     if (!window.RK.lanAvailable()) return false;
     if (state.connMode === "internet") return false;
+    // Wi-Fi Direct dipilih lewat Hubungkan; native P2P disiapkan di startMic.
+    if (state.connMode === "wifi-direct") return false;
     if (!window.RK.peer || !window.RK.peer.findLanScreen) return false;
     micAutoConnecting = true;
     try {
@@ -301,7 +307,7 @@
     } catch (_) {}
     if (raw) {
       const parsed = parseQrPayload(raw);
-      if (parsed) { applyScan(parsed.code, parsed.ch); return; }
+      if (parsed) { applyScan(parsed.code, parsed.ch, parsed.host); return; }
     }
     scan.timer = setTimeout(pollScan, 250);
   }
@@ -313,19 +319,26 @@
         const url = new URL(s, location.href);
         const code = normalizeRoomCode(url.searchParams.get("mic"));
         const ch = parseInt(url.searchParams.get("ch"), 10) || 1;
-        if (code) return { code, ch: ch >= 1 && ch <= 3 ? ch : 1 };
+        const host = (url.searchParams.get("host") || "").trim();
+        if (code) return { code, ch: ch >= 1 && ch <= 3 ? ch : 1, host };
       } catch (_) {}
     }
     const code = normalizeRoomCode(s);
     return code ? { code, ch: state.mic.channel || 1 } : null;
   }
 
-  function applyScan(code, ch) {
+  function applyScan(code, ch, host) {
     stopScan();
     closeOverlay("scan-overlay");
     const input = $("[data-room-input]");
     if (input) input.value = code;
     state.mic.channel = ch;
+    if (host) {
+      state.lanHost = host;
+      window.RK.savePref(window.RK.KEYS.lanHost, host);
+      const hostInput = $("[data-lan-host-input]");
+      if (hostInput) hostInput.value = host;
+    }
     activateMic(code, ch);
   }
 
@@ -584,6 +597,7 @@
       b.addEventListener("click", () => i18n.setLang(b.dataset.value))
     );
     const lanAvailable = window.RK.lanAvailable();
+    const wifiDirectAvailable = window.RK.wifiDirectAvailable ? window.RK.wifiDirectAvailable() : false;
     const lanHostRow = $("[data-lan-host-row]");
     const lanHostInput = $("[data-lan-host-input]");
     const syncLanRow = () => {
@@ -595,14 +609,25 @@
         b.disabled = true;
         b.title = t("lanUnavailable");
       }
+      if (b.dataset.value === "wifi-direct" && !wifiDirectAvailable) {
+        b.disabled = true;
+        b.title = t("wifiDirectUnavailable");
+      }
       b.addEventListener("click", () => {
         if (b.dataset.value === "lan" && !lanAvailable) { toast(t("lanUnavailable"), true); return; }
+        if (b.dataset.value === "wifi-direct" && !wifiDirectAvailable) { toast(t("wifiDirectUnavailable"), true); return; }
+        const previousMode = state.connMode;
         state.connMode = b.dataset.value;
         window.RK.savePref(window.RK.KEYS.conn, state.connMode);
         syncSeg("conn", state.connMode);
         syncSeg("conn-mic", state.connMode);
         updateMenuMeta();
         syncLanRow();
+        if (state.connMode === "wifi-direct" && previousMode !== "wifi-direct" && state.role === "screen") {
+          window.RK.peer.restartScreenWifiDirect();
+        } else if (state.connMode === "wifi-direct" && state.role === "screen" && !state.screenPeer) {
+          window.RK.peer.startScreen();
+        }
       });
     });
     if (lanHostInput) {

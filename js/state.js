@@ -202,6 +202,13 @@
     } catch (_) { return false; }
   }
 
+  /* Wi-Fi Direct membutuhkan bridge native; browser biasa hanya memakai PeerJS/TURN. */
+  function wifiDirectAvailable() {
+    let bridge = null;
+    try { bridge = window.RKLAN || nativeRkLanHost(); } catch (_) { bridge = null; }
+    return !!bridge && typeof bridge.startWifiDirect === "function";
+  }
+
   function lanHostDefault() {
     try {
       const h = location.hostname;
@@ -214,6 +221,6 @@
     $, $$, KEYS, APP_VERSION, ROOM_ALPHABET, SCREEN_PEER_PREFIX, LAN_PORT,
     state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
-    toast, fmtTime, publicBase, lanAvailable, lanHostDefault
+    toast, fmtTime, publicBase, lanAvailable, wifiDirectAvailable, lanHostDefault
   };
 })();
