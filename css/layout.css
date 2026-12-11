@@ -62,7 +62,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 440px);
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px);
   gap: 12px;
   padding: 12px;
 }
@@ -85,12 +85,19 @@
 .video-frame {
   position: relative;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 16 / 9;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #000;
   overflow: hidden;
   box-shadow: var(--shadow);
+}
+@supports (container-type: size) {
+  .stage-frame { container-type: size; }
+  .video-frame {
+    width: min(100%, calc(100cqh * 16 / 9));
+    max-height: 100%;
+  }
 }
 .yt-frame, .media-video {
   position: absolute;
