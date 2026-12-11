@@ -136,10 +136,12 @@
   align-items: center;
   gap: 9px;
   padding: 9px 12px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius);
   background: transparent;
+  box-shadow: none;
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   flex-wrap: wrap;
   transition: opacity .25s ease, transform .25s ease;
 }
