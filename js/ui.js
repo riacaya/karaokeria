@@ -179,7 +179,7 @@
     return ok;
   }
 
-  /* Auto connect: coba discovery LAN, lalu kode tersimpan (prioritas auto Wi-Fi Direct -> LAN -> Internet). */
+  /* Auto connect: discovery (Wi-Fi Direct/LAN) -> kode tersimpan -> Internet -> scan QR. */
   let micAutoConnecting = false;
   async function maybeAutoConnectLan() {
     if (micAutoConnecting || state.mic.on) return false;
@@ -187,13 +187,13 @@
     const savedCode = normalizeRoomCode(state.mic.code || "");
     const savedHost = (state.lanHost || window.RK.lanHostDefault() || "").trim();
 
-    micAutoConnecting = true;
     try {
       // 1) Native/LAN: temukan layar via discovery untuk dapat kode+host terbaru.
       if (hasLan && window.RK.peer && window.RK.peer.findLanScreen && state.connMode !== "internet") {
         window.RK.peer.logMic("Mencari layar...");
-        const found = await window.RK.peer.findLanScreen(3000);
-        if (found && found.room) {
+        const found = await window.RK.peer.findLanScreen(savedCode ? 2500 : 5000);
+        if (found && found.room && !state.mic.on) {
+          micAutoConnecting = true;
           state.lanHost = found.host;
           window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
           const hostInput = $("[data-lan-host-input]");
@@ -201,35 +201,42 @@
           state.mic.code = found.room;
           const roomInput = $("[data-room-input]");
           if (roomInput) roomInput.value = found.room;
-          state.connMode = "auto";
-          window.RK.syncSeg("conn", state.connMode);
-          window.RK.syncSeg("conn-mic", state.connMode);
+          window.RK.syncSeg("conn", "auto");
+          window.RK.syncSeg("conn-mic", "auto");
           updateMenuMeta();
           window.RK.peer.logMic("Layar ditemukan. Menyambungkan...");
-          return await activateMic(found.room, state.mic.channel || 1);
+          try { return await activateMic(found.room, state.mic.channel || 1); }
+          finally { micAutoConnecting = false; }
         }
       }
 
       // 2) Ada kode tersimpan? sambungkan otomatis lewat rantai prioritas.
-      if (savedCode) {
-        if (savedHost) {
-          state.lanHost = savedHost;
-          window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
-          const hostInput = $("[data-lan-host-input]");
-          if (hostInput) hostInput.value = savedHost;
+      if (savedCode && !state.mic.on) {
+        micAutoConnecting = true;
+        try {
+          if (savedHost) {
+            state.lanHost = savedHost;
+            window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
+            const hostInput = $("[data-lan-host-input]");
+            if (hostInput) hostInput.value = savedHost;
+          }
+          const roomInput = $("[data-room-input]");
+          if (roomInput) roomInput.value = savedCode;
+          window.RK.peer.logMic("Menyambungkan otomatis...");
+          return await activateMic(savedCode, state.mic.channel || 1);
+        } finally {
+          micAutoConnecting = false;
         }
-        const roomInput = $("[data-room-input]");
-        if (roomInput) roomInput.value = savedCode;
-        window.RK.peer.logMic("Menyambungkan otomatis...");
-        return await activateMic(savedCode, state.mic.channel || 1);
       }
 
-      if (hasLan) window.RK.peer.logMic("Scan QR untuk menghubungkan pertama kali.");
+      if (hasLan || window.RK.wifiDirectAvailable && window.RK.wifiDirectAvailable()) {
+        window.RK.peer.logMic("Scan QR untuk menghubungkan pertama kali.");
+      } else {
+        window.RK.peer.logMic("Scan QR layar untuk terhubung.");
+      }
       return false;
     } catch (_) {
       return false;
-    } finally {
-      micAutoConnecting = false;
     }
   }
   async function toggleMic() {
