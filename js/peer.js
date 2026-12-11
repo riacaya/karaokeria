@@ -468,6 +468,7 @@
           clearTimeout(lan.fallbackTimer);
           lan.fallbackTimer = setTimeout(() => {
             if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
+              if (!code) { logMic("Kode room belum diketahui. Scan QR layar."); lan.switchingToInternet = false; return; }
               logMic("LAN tidak merespons, coba Internet.");
               lan.switchingToInternet = true;
               clearMicRetry();
@@ -478,6 +479,7 @@
           return;
         }
       }
+      if (!code) { logMic("Kode room belum diketahui. Scan QR layar."); lan.switchingToInternet = false; return; }
       logMic("LAN tidak tersedia, mencoba Internet.");
       lan.forceInternet = true;
       try { await startMicViaPeer(code, ch, true); }
@@ -487,6 +489,7 @@
     }
 
     // Default (mode wifi-direct manual): langsung ke PeerJS
+    if (!code) { logMic("Kode room belum diketahui. Scan QR layar."); lan.switchingToInternet = false; return; }
     lan.forceInternet = true;
     logMic("Wi-Fi Direct/LAN tidak merespons, mencoba PeerJS + TURN.");
     try {
@@ -920,10 +923,17 @@
 
   async function startMic(code, ch, isRetry) {
     const norm = normalizeRoomCode(code);
-    if (!norm) { toast(i18n.t("roomInvalid"), true); logMic(i18n.t("roomInvalid")); return false; }
-    state.mic.code = norm;
+    const hasCode = !!norm;
+    if (norm) state.mic.code = norm;
     state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
     clearMicRetry();
+    const wifiDirectSupported = (typeof window.RK.wifiDirectAvailable === "function") ? window.RK.wifiDirectAvailable() : !!(lan.bridge() && typeof lan.bridge().startWifiDirect === "function");
+    const lanPossible = !!(lan.bridge() || isLocalLanPage() || (state.lanHost || lanHostDefault() || "").trim());
+    if (!hasCode && !wifiDirectSupported && !lanPossible) {
+      toast(i18n.t("roomInvalid"), true);
+      logMic(i18n.t("roomInvalid"));
+      return false;
+    }
 
     try {
       await A.startMic();
@@ -996,6 +1006,7 @@
           lan.switchingToInternet = false;
           lan.fallbackTimer = setTimeout(() => {
             if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
+              if (!norm) { logMic("Kode room belum diketahui. Scan QR layar."); lan.switchingToInternet = false; return; }
               logMic("LAN tidak merespons, coba Internet.");
               lan.switchingToInternet = true;
               clearMicRetry();
@@ -1008,12 +1019,22 @@
         // tidak bisa mulai LAN, lanjut Internet
       }
 
-      // 3) Internet (fallback terakhir)
+      // 3) Internet (fallback terakhir, butuh kode room)
+      if (!hasCode) {
+        logMic("Kode room belum diketahui. Scan QR layar.");
+        toast(i18n.t("roomInvalid"), true);
+        return false;
+      }
       lan.fallbackMode = "peer";
       await startMicViaPeer(norm, state.mic.channel, isRetry);
       return true;
     }
 
+    if (!hasCode) {
+      logMic("Kode room belum diketahui. Scan QR layar.");
+      toast(i18n.t("roomInvalid"), true);
+      return false;
+    }
     await startMicViaPeer(norm, state.mic.channel, isRetry);
     return true;
   }

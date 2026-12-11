@@ -229,11 +229,19 @@
         }
       }
 
-      if (hasLan || window.RK.wifiDirectAvailable && window.RK.wifiDirectAvailable()) {
-        window.RK.peer.logMic("Scan QR untuk menghubungkan pertama kali.");
-      } else {
-        window.RK.peer.logMic("Scan QR layar untuk terhubung.");
+      // 3) Tidak ada kode: tetap coba Wi-Fi Direct/LAN native (seperti Dual Phone Recorder), lalu minta QR.
+      const hasWd = window.RK.wifiDirectAvailable && window.RK.wifiDirectAvailable();
+      if ((hasLan || hasWd) && !state.mic.on) {
+        micAutoConnecting = true;
+        try {
+          window.RK.peer.logMic("Mencoba Wi-Fi Direct/LAN...");
+          return await activateMic("", state.mic.channel || 1);
+        } finally {
+          micAutoConnecting = false;
+        }
       }
+
+      window.RK.peer.logMic("Scan QR layar untuk terhubung.");
       return false;
     } catch (_) {
       return false;
