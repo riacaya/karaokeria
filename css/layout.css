@@ -85,19 +85,12 @@
 .video-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #000;
   overflow: hidden;
   box-shadow: var(--shadow);
-}
-@supports (container-type: size) {
-  .stage-frame { container-type: size; }
-  .video-frame {
-    width: min(100%, calc(100cqh * 16 / 9));
-    max-height: 100%;
-  }
 }
 .yt-frame, .media-video {
   position: absolute;
@@ -107,6 +100,7 @@
   border: 0;
   background: #000;
 }
+.media-video { object-fit: contain; }
 .stage-empty {
   position: absolute;
   inset: 0;
