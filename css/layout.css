@@ -210,11 +210,13 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-height: 0;
+  height: 0;
+  min-height: 100%;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   padding: 12px;
+  overflow: hidden;
 }
 .search-tool { display: flex; gap: 8px; }
 .search-tool input {
