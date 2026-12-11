@@ -74,7 +74,8 @@
     try {
       state.theme = localStorage.getItem(KEYS.theme) || "senja";
       state.lang = localStorage.getItem(KEYS.lang) || "id";
-      state.connMode = localStorage.getItem(KEYS.conn) || "auto";
+      // Selalu mulai otomatis agar perangkat tidak nyangkut di mode manual berbeda.
+      state.connMode = "auto";
       state.lanHost = localStorage.getItem(KEYS.lanHost) || "";
       state.roomCode = localStorage.getItem(KEYS.room) || null;
       const fx = JSON.parse(localStorage.getItem(KEYS.micFx) || "null");

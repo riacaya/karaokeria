@@ -41,13 +41,8 @@
       window.RK.savePref(window.RK.KEYS.lanHost, hostParam);
       const hostInput = $("[data-lan-host-input]");
       if (hostInput) hostInput.value = hostParam;
-      // Jika di app / ada bridge, pakai LAN otomatis.
-      if (window.RK.lanAvailable()) {
-        state.connMode = "lan";
-        window.RK.savePref(window.RK.KEYS.conn, "lan");
-        window.RK.syncSeg("conn", "lan");
-        window.RK.syncSeg("conn-mic", "lan");
-      }
+      // Host diketahui: tetap pakai mode otomatis (prioritas Wi-Fi Direct -> LAN -> Internet).
+      state.connMode = "auto";
     }
     const input = $("[data-room-input]");
     if (input) input.value = code;

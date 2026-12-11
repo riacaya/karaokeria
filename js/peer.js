@@ -205,7 +205,9 @@
     pendingIce: [],
     fallbackTimer: 0,
     switchingToInternet: false,
-    forceInternet: false
+    forceInternet: false,
+    fallbackMode: "peer", // "peer" | "lan-then-peer" (untuk auto priority)
+    wdAttempted: false
   };
 
   function lanSendObj(wsOrBridge, obj) {
@@ -431,7 +433,7 @@
     });
   }
 
-  function schedulePeerJsFallback(code, ch, delayMs) {
+    function schedulePeerJsFallback(code, ch, delayMs) {
     clearTimeout(lan.fallbackTimer);
     lan.switchingToInternet = false;
     lan.fallbackTimer = setTimeout(() => {
@@ -444,11 +446,49 @@
   async function fallbackToPeerJs(code, ch) {
     if (!state.mic.on || lan.switchingToInternet) return;
     lan.switchingToInternet = true;
-    lan.forceInternet = true;
     clearMicRetry();
     clearTimeout(lan.fallbackTimer);
     lan.fallbackTimer = 0;
-    logMic("Wi-Fi Direct/LAN tidak merespons, mencoba PeerJS + TURN…");
+
+    // Auto priority: Wi-Fi Direct -> LAN -> Internet
+    if (lan.fallbackMode === "lan-then-peer") {
+      const host = (state.lanHost || lanHostDefault() || "").trim();
+      if (lan.bridge() || isLocalLanPage() || host) {
+        logMic("Wi-Fi Direct tidak merespons, mencoba LAN.");
+        try { if (lan.micWs) { lan.micWs.close && lan.micWs.close(); } } catch (_) {}
+        lan.micWs = null;
+        try { if (lan.micPc) { lan.micPc.close(); } } catch (_) {}
+        lan.micPc = null;
+        try { const b = lan.bridge(); if (b && b.stop) b.stop(); } catch (_) {}
+        lan.pendingIce = [];
+        const ok = await startMicViaLan(code, ch);
+        if (ok) {
+          lan.switchingToInternet = false;
+          lan.fallbackMode = "peer"; // sudah di tahap LAN; fallback berikutnya langsung Internet
+          clearTimeout(lan.fallbackTimer);
+          lan.fallbackTimer = setTimeout(() => {
+            if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
+              logMic("LAN tidak merespons, coba Internet.");
+              lan.switchingToInternet = true;
+              clearMicRetry();
+              lan.forceInternet = true;
+              startMicViaPeer(code, ch, true).finally(() => { lan.switchingToInternet = false; });
+            }
+          }, 5000);
+          return;
+        }
+      }
+      logMic("LAN tidak tersedia, mencoba Internet.");
+      lan.forceInternet = true;
+      try { await startMicViaPeer(code, ch, true); }
+      catch (e) { console.warn("peerjs fallback", e); logMic("PeerJS + TURN gagal; coba lagi."); }
+      finally { lan.switchingToInternet = false; }
+      return;
+    }
+
+    // Default (mode wifi-direct manual): langsung ke PeerJS
+    lan.forceInternet = true;
+    logMic("Wi-Fi Direct/LAN tidak merespons, mencoba PeerJS + TURN.");
     try {
       await startMicViaPeer(code, ch, true);
     } catch (e) {
@@ -458,10 +498,10 @@
       lan.switchingToInternet = false;
     }
   }
-
-  async function startMicViaWifiDirect(code, ch) {
+  async function startMicViaWifiDirect(code, ch, fallbackMode) {
     const b = lan.bridge();
     if (!b || typeof b.startWifiDirect !== "function") return false;
+    lan.fallbackMode = fallbackMode || "peer";
 
     logMic("Wi-Fi Direct: mencari perangkat langsung…");
     const ready = await waitForP2pReady("mic", 14000);
@@ -503,7 +543,7 @@
     window.addEventListener("rk-lan-close", () => {
       if (state.role === "mic" && state.mic.on && state.connMode !== "internet") {
         logMic(i18n.t("disconnected"));
-        if (state.connMode === "wifi-direct") {
+        if (state.connMode === "wifi-direct" || (state.connMode === "auto" && lan.fallbackMode === "lan-then-peer" && !lan.forceInternet)) {
           schedulePeerJsFallback(state.mic.code || "", state.mic.channel || 1, 1200);
         } else scheduleMicRetry();
       }
@@ -650,7 +690,9 @@
     }
 
     // Wi-Fi Direct hanya membuat jalur P2P; LAN + PeerJS tetap siap sebagai fallback.
-    if (state.connMode === "wifi-direct") startNativeWifiDirect("screen");
+    // Di mode auto, aktifkan juga Wi-Fi Direct bila didukung agar prioritas koneksi otomatis terpenuhi.
+    const wdAvailable = (typeof window.RK.wifiDirectAvailable === "function") ? window.RK.wifiDirectAvailable() : !!(lan.bridge() && typeof lan.bridge().startWifiDirect === "function");
+    if (state.connMode === "wifi-direct" || (state.connMode === "auto" && wdAvailable)) startNativeWifiDirect("screen");
 
     // PeerJS + STUN/TURN selalu disiapkan sebagai koneksi Internet/cadangan.
     const peer = new Peer(SCREEN_ID + code, peerConfig());
@@ -764,7 +806,7 @@
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
         if (lan.switchingToInternet || lan.micPc !== pc) return;
         if (state.mic.on && state.connMode !== "internet") {
-          if (state.connMode === "wifi-direct") {
+          if (state.connMode === "wifi-direct" || (state.connMode === "auto" && lan.fallbackMode === "lan-then-peer" && !lan.forceInternet)) {
             schedulePeerJsFallback(state.mic.code || "", state.mic.channel || 1, 1200);
           } else scheduleMicRetry();
         }
@@ -905,11 +947,12 @@
     clearTimeout(lan.fallbackTimer);
     lan.fallbackTimer = 0;
 
-    if (!isRetry) { micRetries = 0; lan.forceInternet = false; }
+    if (!isRetry) { micRetries = 0; lan.forceInternet = false; lan.wdAttempted = false; lan.fallbackMode = "peer"; }
     updateMicChips();
 
     const mode = state.connMode;
     const host = (state.lanHost || lanHostDefault() || "").trim();
+    const wdAvailable = (typeof window.RK.wifiDirectAvailable === "function") ? window.RK.wifiDirectAvailable() : !!(lan.bridge() && typeof lan.bridge().startWifiDirect === "function");
 
     if (mode === "wifi-direct") {
       // Setelah Wi-Fi Direct/LAN gagal, PeerJS + STUN/TURN adalah cadangan.
@@ -917,46 +960,63 @@
         await startMicViaPeer(norm, state.mic.channel, isRetry);
         return true;
       }
-      logMic("Wi-Fi Direct: menyambungkan P2P tanpa router…");
-      const ok = await startMicViaWifiDirect(norm, state.mic.channel);
+      logMic("Wi-Fi Direct: menyambungkan P2P tanpa router.");
+      const ok = await startMicViaWifiDirect(norm, state.mic.channel, "peer");
       if (ok) return true;
-      logMic("Wi-Fi Direct tidak tersedia, mencoba PeerJS + TURN…");
+      logMic("Wi-Fi Direct tidak tersedia, mencoba PeerJS + TURN.");
       lan.forceInternet = true;
       await startMicViaPeer(norm, state.mic.channel, isRetry);
       return true;
     }
 
     if (mode === "lan") {
-      logMic("LAN: menyambungkan…");
+      logMic("LAN: menyambungkan.");
       const ok = await startMicViaLan(norm, state.mic.channel);
       if (!ok) { logMic("LAN tidak tersedia. Isi Host LAN / gunakan app."); scheduleMicRetry(); }
       return true;
     }
 
-    if (mode === "auto" && (lan.bridge() || isLocalLanPage() || host)) {
-      logMic("Mencoba LAN…");
-      const ok = await startMicViaLan(norm, state.mic.channel);
-      if (ok) {
-        // fallback ke PeerJS jika LAN tidak tersambung dalam 5 detik
-        clearTimeout(lan.fallbackTimer);
-        lan.switchingToInternet = false;
-        lan.fallbackTimer = setTimeout(() => {
-          if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
-            logMic("LAN tidak merespons, coba Internet…");
-            lan.switchingToInternet = true;
-            clearMicRetry();
-            startMicViaPeer(norm, state.mic.channel, true).finally(() => { lan.switchingToInternet = false; });
-          }
-        }, 5000);
-        return true;
+    // AUTO: prioritas Wi-Fi Direct -> LAN -> Internet
+    if (mode === "auto") {
+      // 1) Wi-Fi Direct (paling langsung, tanpa router; butuh APK/Windows shell)
+      if (wdAvailable && !lan.forceInternet && !lan.wdAttempted) {
+        lan.wdAttempted = true;
+        logMic("Otomatis: mencoba Wi-Fi Direct...");
+        const wdOk = await startMicViaWifiDirect(norm, state.mic.channel, "lan-then-peer");
+        if (wdOk) return true;
+        // gagal mulai Wi-Fi Direct -> lanjut ke LAN
       }
-      // tidak bisa mulai LAN, lanjut PeerJS
+
+      // 2) LAN
+      if ((lan.bridge() || isLocalLanPage() || host) && !lan.forceInternet) {
+        logMic("Otomatis: mencoba LAN...");
+        const lanOk = await startMicViaLan(norm, state.mic.channel);
+        if (lanOk) {
+          clearTimeout(lan.fallbackTimer);
+          lan.switchingToInternet = false;
+          lan.fallbackTimer = setTimeout(() => {
+            if (state.mic.on && (!lan.micPc || lan.micPc.connectionState !== "connected")) {
+              logMic("LAN tidak merespons, coba Internet.");
+              lan.switchingToInternet = true;
+              clearMicRetry();
+              lan.forceInternet = true;
+              startMicViaPeer(norm, state.mic.channel, true).finally(() => { lan.switchingToInternet = false; });
+            }
+          }, 5000);
+          return true;
+        }
+        // tidak bisa mulai LAN, lanjut Internet
+      }
+
+      // 3) Internet (fallback terakhir)
+      lan.fallbackMode = "peer";
+      await startMicViaPeer(norm, state.mic.channel, isRetry);
+      return true;
     }
 
     await startMicViaPeer(norm, state.mic.channel, isRetry);
     return true;
   }
-
   function stopMic(full) {
     clearMicRetry();
     clearTimeout(lan.fallbackTimer);
