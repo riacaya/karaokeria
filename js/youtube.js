@@ -1,6 +1,5 @@
-/* ═══════════════ youtube.js — pencarian YouTube via Piped API ═══════════════
-   Diadaptasi dari RiaMusic app/src/services/youtube-search.js (tanpa API key).
-   Rotasi beberapa instance Piped + discovery otomatis, lalu fallback.        */
+/* ─────────────── youtube.js - pencarian YouTube via Piped API ───────────────
+   Tanpa API key. Rotasi instance Piped + discovery otomatis. */
 (function () {
   "use strict";
 
@@ -71,6 +70,17 @@
     return "";
   }
 
+  function extractPlaylistId(url) {
+    const s = String(url || "").trim();
+    if (!s) return "";
+    const m = s.match(/[?&]list=([^&/]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    // URL playlist langsung: /playlist?list=...
+    const m2 = s.match(/youtube\.com\/playlist\?[^#]*list=([^&/]+)/i);
+    if (m2) return decodeURIComponent(m2[1]);
+    return "";
+  }
+
   function normalizeThumb(item) {
     return (
       item?.thumbnail ||
@@ -86,7 +96,26 @@
     const out = [];
     for (const it of items) {
       if (!it) continue;
-      if (it.type && it.type !== "stream" && it.type !== "video") continue;
+      const type = String(it.type || "").toLowerCase();
+
+      // Playlist YouTube
+      if (type === "playlist") {
+        const playlistId = extractPlaylistId(it.url || "") || String(it.playlistId || it.id || "").replace(/^playlist\//, "");
+        if (!playlistId) continue;
+        out.push({
+          type: "yt-playlist",
+          playlistId,
+          title: it.name || it.title || "Playlist YouTube",
+          uploader: "Playlist • " + (it.uploaderName || it.uploader || it.author || "YouTube"),
+          image: normalizeThumb(it),
+          count: it.videos ?? it.videoCount ?? null
+        });
+        if (out.length >= limit) break;
+        continue;
+      }
+
+      // Video
+      if (type && type !== "stream" && type !== "video") continue;
       const videoId = extractVideoId(it.url || it.id || it.videoId || "");
       if (!videoId) continue;
       out.push({
@@ -102,8 +131,8 @@
     return out;
   }
 
-  async function fetchSearch(base, q) {
-    const url = `${base}/search?q=${encodeURIComponent(q)}&filter=videos`;
+  async function fetchSearch(base, q, filter) {
+    const url = `${base}/search?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter || "videos")}`;
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 10000) : null;
     try {
@@ -123,23 +152,78 @@
     let hadSuccess = false;
     let tried = 0;
     const apis = await getApis();
-    const maxTry = Math.min(apis.length, 10);
+    const maxTry = Math.min(apis.length, 8);
+
+    // Ambil video dan playlist, lalu gabungkan.
+    const wantVideos = !opts || opts.videos !== false;
+    const wantPlaylists = !opts || opts.playlists !== false;
+
     for (let i = 0; i < maxTry; i++) {
       try {
         tried++;
-        const data = await fetchSearch(apis[i], q);
-        hadSuccess = true;
-        const out = normalizeItems(data, limit);
-        if (out.length > 0) return out;
+        const base = apis[i];
+        const results = [];
+        if (wantVideos) {
+          const data = await fetchSearch(base, q, "videos");
+          hadSuccess = true;
+          results.push(...normalizeItems(data, limit));
+        }
+        if (wantPlaylists) {
+          try {
+            const data = await fetchSearch(base, q, "playlists");
+            hadSuccess = true;
+            results.push(...normalizeItems(data, Math.max(5, Math.floor(limit / 2))));
+          } catch (_) { /* playlist search optional */ }
+        }
+        if (results.length > 0) return results.slice(0, limit);
       } catch (e) {
         lastErr = e;
       }
     }
-    if (hadSuccess) {
-      throw new Error("no-results");
+    if (hadSuccess) throw new Error("no-results");
+    throw new Error((lastErr && lastErr.message) || "network");
+  }
+
+  async function fetchPlaylist(playlistId, opts) {
+    const limit = (opts && opts.limit) || 200;
+    const id = String(playlistId || "").trim();
+    if (!id) return { title: "", items: [] };
+    let lastErr = null;
+    const apis = await getApis();
+    const maxTry = Math.min(apis.length, 8);
+    for (let i = 0; i < maxTry; i++) {
+      try {
+        const url = `${apis[i]}/playlists/${encodeURIComponent(id)}`;
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 12000) : null;
+        let data;
+        try {
+          const res = await fetch(url, { headers: { Accept: "application/json" }, signal: ctrl ? ctrl.signal : undefined });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        } finally { if (timer) clearTimeout(timer); }
+
+        const related = Array.isArray(data?.relatedStreams) ? data.relatedStreams : (Array.isArray(data?.videos) ? data.videos : []);
+        const items = [];
+        for (const it of related) {
+          if (!it) continue;
+          const videoId = extractVideoId(it.url || it.id || it.videoId || "");
+          if (!videoId) continue;
+          items.push({
+            type: "yt",
+            videoId,
+            title: it.title || "Video",
+            uploader: it.uploaderName || it.uploader || data?.uploaderName || "YouTube",
+            image: normalizeThumb(it),
+            duration: it.duration ?? it.lengthSeconds ?? null
+          });
+          if (items.length >= limit) break;
+        }
+        return { title: data?.name || data?.title || "", items };
+      } catch (e) { lastErr = e; }
     }
     throw new Error((lastErr && lastErr.message) || "network");
   }
 
-  window.RK.youtube = { searchYouTube, extractVideoId };
+  window.RK.youtube = { searchYouTube, extractVideoId, extractPlaylistId, fetchPlaylist };
 })();

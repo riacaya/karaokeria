@@ -149,6 +149,7 @@
       if (!it.duration) li.querySelector(".pl-duration").hidden = true;
       const thumb = li.querySelector(".pl-thumb");
       if (it.type === "yt") thumb.src = it.image || "https://i.ytimg.com/vi/" + it.videoId + "/mqdefault.jpg";
+      else if (it.type === "yt-playlist") thumb.src = it.image || "";
       else thumb.hidden = true;
     });
   }
@@ -221,9 +222,24 @@
   }
 
   /* ── Transport ── */
+  async function loadPlaylistItem(item) {
+    if (!item || !item.playlistId) return;
+    toast("Memuat playlist...", false, 2000);
+    try {
+      const res = await window.RK.youtube.fetchPlaylist(item.playlistId, { limit: 200 });
+      const items = (res && res.items) ? res.items : [];
+      if (!items.length) { toast(t("playlistNoTrack"), true); return; }
+      replace(items);
+      toast((items.length) + " " + t("playlistAdded"));
+    } catch (e) {
+      toast(t("searchError"), true);
+    }
+  }
+
   function playIndex(i) {
     if (i < 0 || i >= state.playlist.length) return;
     const item = state.playlist[i];
+    if (item.type === "yt-playlist") { loadPlaylistItem(item); return; }
     state.currentIndex = i;
     updateNowTitle(item.title || "-");
     render();

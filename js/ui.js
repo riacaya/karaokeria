@@ -466,12 +466,31 @@
     });
 
     const urlInput = $("[data-url-input]");
-    const go = () => {
+    const go = async () => {
       const v = urlInput.value.trim();
       if (!v) return;
       const vid = window.RK.youtube.extractVideoId(v);
+      const plId = window.RK.youtube.extractPlaylistId ? window.RK.youtube.extractPlaylistId(v) : "";
+
+      // URL playlist YouTube (tanpa video id)
+      if (!vid && plId) {
+        toast("Memuat playlist YouTube...", false, 2000);
+        try {
+          const res = await window.RK.youtube.fetchPlaylist(plId, { limit: 200 });
+          const items = (res && res.items) ? res.items : [];
+          if (!items.length) { toast(t("playlistNoTrack"), true); return; }
+          window.RK.playlist.replace(items);
+          closeOverlay("url-overlay");
+          urlInput.value = "";
+          toast(items.length + " " + t("playlistAdded"));
+        } catch (_) {
+          toast(t("searchError"), true);
+        }
+        return;
+      }
+
       if (vid) {
-        const item = { type: "yt", videoId: vid, title: "YouTube · " + vid, uploader: "YouTube", image: "", duration: null };
+        const item = { type: "yt", videoId: vid, title: "YouTube - " + vid, uploader: "YouTube", image: "", duration: null };
         // ambil judul via oEmbed (tanpa API key)
         fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json")
           .then((r) => (r.ok ? r.json() : null))
@@ -487,7 +506,7 @@
         closeOverlay("url-overlay");
         urlInput.value = "";
       } else if (/^https?:\/\//i.test(v)) {
-        const item = { type: "file", url: v, title: v.split("/").pop() || v, uploader: v, duration: null };
+        const item = { type: "file", url: v, title: decodeURIComponent((v.split("/").pop() || v).split("?")[0]) || v, uploader: "URL", duration: null };
         window.RK.playlist.add([item], true);
         closeOverlay("url-overlay");
         urlInput.value = "";
