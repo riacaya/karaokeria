@@ -62,7 +62,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 440px);
   gap: 12px;
   padding: 12px;
 }
