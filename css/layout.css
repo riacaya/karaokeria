@@ -136,10 +136,10 @@
   align-items: center;
   gap: 9px;
   padding: 9px 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(10px);
+  background: transparent;
+  backdrop-filter: none;
   flex-wrap: wrap;
   transition: opacity .25s ease, transform .25s ease;
 }
@@ -184,6 +184,23 @@
 .seek-range { flex: 1; min-width: 110px; }
 .ctrl-vol { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .vol-range { width: 84px; }
+
+/* Kontrol video mengambang transparan di atas video */
+.video-controls .ctrl-btn {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 4px rgba(0,0,0,.45);
+}
+.video-controls .ctrl-btn:hover { background: rgba(0,0,0,.2); }
+.video-controls .ctrl-main {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+}
+.video-controls .time-label,
+.video-controls .time-label b,
+.video-controls .ctrl-vol { text-shadow: 0 1px 4px rgba(0,0,0,.45); }
 
 /* ── Bilah kanan: search + playlist ── */
 .side-bar {
