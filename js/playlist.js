@@ -250,6 +250,7 @@
       setStage();
       ensureYt().then((p) => {
         p.loadVideoById(item.videoId);
+        try { setVolume(els.vol ? +els.vol.value : 80); } catch (_) {}
         state.playing = true;
         syncToggle();
       }).catch(() => {});
@@ -260,6 +261,7 @@
       els.video.classList.remove("hidden");
       els.empty.classList.add("hidden");
       if (els.video.src !== item.url) els.video.src = item.url;
+      try { setVolume(els.vol ? +els.vol.value : 80); } catch (_) {}
       els.video.play().then(() => { state.playing = true; syncToggle(); })
         .catch(() => { toast("Klik ▶ untuk memutar", true); });
       setStage();
@@ -348,8 +350,14 @@
 
   function setVolume(v) {
     const n = Math.max(0, Math.min(100, v));
-    if (mode === "el") els.video.volume = n / 100;
-    if (ytPlayer) { try { ytPlayer.setVolume(n); } catch (_) {} }
+    if (els.video) els.video.volume = n / 100;
+    if (ytPlayer) {
+      try {
+        ytPlayer.setVolume(n);
+        if (n === 0) { if (ytPlayer.mute) ytPlayer.mute(); }
+        else if (ytPlayer.unMute) ytPlayer.unMute();
+      } catch (_) {}
+    }
   }
 
   function tick() {

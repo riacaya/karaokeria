@@ -84,6 +84,8 @@ namespace RiaKaraokeShell
         public string stop() { _form.StopLan(); return "true"; }
         public string startWifiDirect(string role) { return _form.StartWifiDirect(role) ? "true" : "false"; }
         public string stopWifiDirect() { _form.StopWifiDirect(); return "true"; }
+        public string openSoundSettings() { _form.OpenSoundSettings(); return "true"; }
+        public string openVolumeMixer() { _form.OpenVolumeMixer(); return "true"; }
     }
 
     public class MainForm : Form
@@ -608,6 +610,24 @@ namespace RiaKaraokeShell
             }
         }
 
+        internal void OpenSoundSettings()
+        {
+            try { Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true }); }
+            catch
+            {
+                try { Process.Start(new ProcessStartInfo("control", "mmsys.cpl sounds") { UseShellExecute = true }); } catch { }
+            }
+        }
+
+        internal void OpenVolumeMixer()
+        {
+            try { Process.Start(new ProcessStartInfo("sndvol.exe") { UseShellExecute = true }); }
+            catch
+            {
+                try { Process.Start(new ProcessStartInfo("ms-settings:apps-volume") { UseShellExecute = true }); } catch { }
+            }
+        }
+
         public void StopLan()
         {
             StopWifiDirect();
@@ -693,7 +713,9 @@ namespace RiaKaraokeShell
     connect:function(h,p){try{fire(host.connect(h,p));}catch(e){}return true;},
     stop:function(){try{fire(host.stop());}catch(e){}},
     startWifiDirect:function(role){try{return host.startWifiDirect(role || """");}catch(e){return ""false"";}},
-    stopWifiDirect:function(){try{fire(host.stopWifiDirect());}catch(e){}return true;}
+    stopWifiDirect:function(){try{fire(host.stopWifiDirect());}catch(e){}return true;},
+    openSoundSettings:function(){try{fire(host.openSoundSettings());}catch(e){}return true;},
+    openVolumeMixer:function(){try{fire(host.openVolumeMixer());}catch(e){}return true;}
   };
   window.chrome.webview.addEventListener('message',function(event){
     try{

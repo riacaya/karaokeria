@@ -606,6 +606,16 @@
         else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
         else if (key === "conn") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("conn-overlay"); }
         else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
+        else if (key === "sound-settings") {
+          closeOverlay("menu-overlay");
+          try {
+            if (window.RKLAN && typeof window.RKLAN.openSoundSettings === "function") {
+              window.RKLAN.openSoundSettings();
+            } else {
+              toast("Buka pengaturan suara Windows: Settings > System > Sound (Volume mixer / EQ).", false, 5000);
+            }
+          } catch (_) { toast("Buka pengaturan suara Windows secara manual.", true); }
+        }
         else if (key === "about") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("about-overlay"); }
       })
     );
