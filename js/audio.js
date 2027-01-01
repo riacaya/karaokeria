@@ -85,9 +85,9 @@
 
   function startFallback(c) {
     if (!c || !c.stream || c.isLocal) return Promise.resolve(false);
-    // Jika AC aktif, pakai stream hasil WebAudio (termasuk echo/reverb/volume).
-    // Jika AC diblokir, fallback ke stream mentah agar tetap ada suara.
-    const useProcessed = !!(mixer && mixer.ac && mixer.ac.state === "running" && c.dest && c.dest.stream);
+    // Prioritas suara: pakai stream mentah yang terbukti stabil di WebView2.
+    // (Stream terproses MediaStreamDestination bisa senyap di beberapa WebView2.)
+    const useProcessed = false;
     const outStream = useProcessed ? c.dest.stream : c.stream;
     if (!c.fallback) {
       const audio = document.createElement("audio");

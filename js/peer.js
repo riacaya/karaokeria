@@ -111,9 +111,23 @@
     // Visualizer channel dikelola mic-panel.js (mirror, 48 bar) agar tidak konflik.
 
     const unlock = document.querySelector("[data-audio-unlock]");
-    A.enableNativeOutput().then((playing) => {
-      if (unlock) unlock.classList.toggle("hidden", playing);
-      if (!playing) toast("Tekan “Aktifkan suara mic” di layar untuk mengeluarkan suara.", true, 10000);
+    // Prioritas jalur WebAudio normal (echo/volume berlaku). Fallback hanya jika perlu.
+    Promise.resolve(A.resumeAll && A.resumeAll()).then(() => {
+      const running = !A.ctxState || A.ctxState() === "running";
+      if (running) {
+        if (unlock) unlock.classList.add("hidden");
+        return true;
+      }
+      return A.enableNativeOutput().then((playing) => {
+        if (unlock) unlock.classList.toggle("hidden", playing);
+        if (!playing) toast("Tekan \"Aktifkan suara mic\" di layar untuk mengeluarkan suara.", true, 10000);
+        return playing;
+      });
+    }).catch(() => {
+      A.enableNativeOutput().then((playing) => {
+        if (unlock) unlock.classList.toggle("hidden", playing);
+        if (!playing) toast("Tekan \"Aktifkan suara mic\" di layar untuk mengeluarkan suara.", true, 10000);
+      });
     });
 
     const pc = call && call.peerConnection ? call.peerConnection : c.pc;
