@@ -131,18 +131,18 @@
       if (hasLan && window.RK.peer && window.RK.peer.findLanScreen) {
         window.RK.peer.logMic("Mencari layar...");
         const found = await window.RK.peer.findLanScreen(savedCode ? 2500 : 5000);
-        if (found && found.room && !state.mic.on) {
+        if (found && found.host && !state.mic.on) {
           micAutoConnecting = true;
           state.lanHost = found.host;
           window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
           const hostInput = $("[data-lan-host-input]");
           if (hostInput) hostInput.value = state.lanHost;
-          state.mic.code = found.room;
+          if (found.room) state.mic.code = found.room;
           window.RK.syncSeg("conn", "wifi-direct");
           window.RK.syncSeg("conn-mic", "wifi-direct");
           updateMenuMeta();
           window.RK.peer.logMic("Layar ditemukan. Menyambungkan...");
-          try { return await activateMic(found.room, state.mic.channel || 1); }
+          try { return await activateMic(found.room || state.mic.code || "", state.mic.channel || 1); }
           finally { micAutoConnecting = false; }
         }
       }
@@ -676,13 +676,13 @@
       if (d.role && d.role !== "screen") return;
       const host = String(d.host || d.ip || "").trim();
       const room = normalizeRoomCode(String(d.room || d.roomCode || d.code || ""));
-      if (!host || !room) return;
+      if (!host) return;
       state.lanHost = host;
       window.RK.savePref(window.RK.KEYS.lanHost, host);
       const hostInput = $("[data-lan-host-input]");
       if (hostInput) hostInput.value = host;
       window.RK.peer.logMic("Layar ditemukan. Menyambungkan...");
-      activateMic(room, state.mic.channel || 1);
+      activateMic(room || state.mic.code || "", state.mic.channel || 1);
     });
 
     i18n.onLangChange(() => {

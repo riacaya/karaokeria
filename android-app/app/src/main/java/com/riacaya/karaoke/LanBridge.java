@@ -481,9 +481,9 @@ public class LanBridge {
                         if (!role.isEmpty() && !"screen".equals(role)) continue;
                         String host = obj.optString("host", obj.optString("ip", ""));
                         if (host.isEmpty() && packet.getAddress() != null) host = packet.getAddress().getHostAddress();
-                        if (!obj.optString("room").isEmpty()) {
-                            obj.put("host", host);
-                            obj.put("ip", host);
+                        obj.put("host", host);
+                        obj.put("ip", host);
+                        if (host != null && !host.isEmpty()) {
                             dispatch("rk-lan-discovered", obj.toString());
                         }
                     } catch (SocketTimeoutException timeout) {
