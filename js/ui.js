@@ -606,6 +606,7 @@
         else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
         else if (key === "conn") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("conn-overlay"); }
         else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
+        else if (key === "music-eq") { closeOverlay("menu-overlay"); openOverlay("music-eq-overlay"); }
         else if (key === "sound-settings") {
           closeOverlay("menu-overlay");
           try {

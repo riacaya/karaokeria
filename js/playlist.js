@@ -446,12 +446,16 @@
 
     const musicBass = $("[data-music-bass]");
     const musicTreble = $("[data-music-treble]");
+    const musicBassVal = $("[data-music-bass-val]");
+    const musicTrebleVal = $("[data-music-treble-val]");
     if (musicBass) {
       const v = +(localStorage.getItem("rk-music-bass") || 0);
       musicBass.value = String(v);
+      if (musicBassVal) musicBassVal.textContent = String(v);
       try { window.RK.audio && window.RK.audio.setMediaBass && window.RK.audio.setMediaBass(v); } catch (_) {}
       musicBass.addEventListener("input", () => {
         const n = +musicBass.value;
+        if (musicBassVal) musicBassVal.textContent = String(n);
         localStorage.setItem("rk-music-bass", String(n));
         try { window.RK.audio && window.RK.audio.setMediaBass && window.RK.audio.setMediaBass(n); } catch (_) {}
       });
@@ -459,9 +463,11 @@
     if (musicTreble) {
       const v = +(localStorage.getItem("rk-music-treble") || 0);
       musicTreble.value = String(v);
+      if (musicTrebleVal) musicTrebleVal.textContent = String(v);
       try { window.RK.audio && window.RK.audio.setMediaTreble && window.RK.audio.setMediaTreble(v); } catch (_) {}
       musicTreble.addEventListener("input", () => {
         const n = +musicTreble.value;
+        if (musicTrebleVal) musicTrebleVal.textContent = String(n);
         localStorage.setItem("rk-music-treble", String(n));
         try { window.RK.audio && window.RK.audio.setMediaTreble && window.RK.audio.setMediaTreble(n); } catch (_) {}
       });
