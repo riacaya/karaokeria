@@ -47,10 +47,10 @@
 
   /* ---------- Channels (layar) ---------- */
   const channels = {
-    1: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null },
-    2: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null },
-    3: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null },
-    4: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null }
+    1: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null, pendingIce: [] },
+    2: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null, pendingIce: [] },
+    3: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null, pendingIce: [] },
+    4: { conn: null, call: null, lastSeen: 0, viz: null, pathTimer: null, transport: null, pc: null, ws: null, pendingIce: [] }
   };
   let pingTimer = null;
 
@@ -225,6 +225,7 @@
     try { c.pc && c.pc.close(); } catch (_) {}
     c.ws = senderWs || null;
     c.transport = "lan";
+    c.pendingIce = [];
     const pc = new RTCPeerConnection({ iceServers: [] });
     c.pc = pc;
     c.lastSeen = Date.now();
@@ -246,6 +247,9 @@
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     lanReplyToSender(senderWs, { type: "answer", ch: targetCh, sdp: pc.localDescription });
+    for (const cand of c.pendingIce.splice(0)) {
+      try { await pc.addIceCandidate(cand); } catch (_) {}
+    }
   }
 
   async function handleLanAnswerAsMic(msg) {
@@ -265,8 +269,10 @@
     const cand = msg.candidate;
     if (!cand) return;
     if (asScreenCh) {
-      const pc = channels[asScreenCh].pc;
+      const c = channels[asScreenCh];
+      const pc = c && c.pc;
       if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(cand); } catch (_) {} }
+      else if (c) c.pendingIce.push(cand);
       return;
     }
     if (lan.micPc) {
@@ -524,6 +530,11 @@
 
   async function startLanOffer() {
     if (!lan.micWs || !A.micStream() || micConnected()) return;
+    if (lan.micPc) {
+      const st = lan.micPc.signalingState;
+      const cs = lan.micPc.connectionState;
+      if (st === "have-local-offer" || cs === "connecting" || cs === "new") return;
+    }
     try { lan.micPc && lan.micPc.close(); } catch (_) {}
     lan.pendingIce = [];
     const pc = new RTCPeerConnection({ iceServers: [] });
