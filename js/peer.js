@@ -140,7 +140,16 @@
     wdAttempted: false
   };
 
-  function lanBridge() { return window.RKLAN || null; }
+  function nativeRkLanHost() {
+    try {
+      const wv = window.chrome && window.chrome.webview;
+      return wv && wv.hostObjects ? wv.hostObjects.RKLAN : null;
+    } catch (_) { return null; }
+  }
+  function lanBridge() {
+    if (window.RKLAN && typeof window.RKLAN === "object") return window.RKLAN;
+    return nativeRkLanHost();
+  }
   function isLocalLanPage() {
     try {
       const h = location.hostname;
@@ -639,12 +648,34 @@
         if (wdOk) return true;
         logMic("Wi-Fi Direct tidak tersedia, mencoba LAN...");
       }
-      // fallback LAN
-      if (lanBridge() || isLocalLanPage() || host) {
-        const lanOk = await startMicViaLan(norm, state.mic.channel, host);
-        if (lanOk) return true;
+      // fallback LAN: pakai host yang ada, atau cari layar otomatis
+      let lanHost = normalizeLanHost(state.lanHost || lanHostDefault() || "");
+      if (!lanHost && lanBridge()) {
+        logMic("Mencari layar di LAN...");
+        const found = await findLanScreen(4500);
+        if (found && found.host) {
+          lanHost = found.host;
+          state.lanHost = lanHost;
+          savePref(KEYS.lanHost, lanHost);
+          if (found.room) { state.mic.code = found.room; }
+        }
       }
-      logMic("Tidak bisa tersambung. Aktifkan Wi-Fi Direct / isi Host LAN.");
+      if (lanBridge() || isLocalLanPage() || lanHost) {
+        if (lanHost) {
+          const lanOk = await startMicViaLan(norm, state.mic.channel, lanHost);
+          if (lanOk) return true;
+        } else {
+          // bridge ada tapi host belum diketahui: coba discovery sekali lagi
+          const found2 = await findLanScreen(4500);
+          if (found2 && found2.host) {
+            state.lanHost = found2.host;
+            savePref(KEYS.lanHost, found2.host);
+            const lanOk = await startMicViaLan(norm, state.mic.channel, found2.host);
+            if (lanOk) return true;
+          }
+        }
+      }
+      logMic("Tidak bisa tersambung. Scan QR layar atau isi Host LAN.");
       scheduleMicRetry();
       return false;
     }

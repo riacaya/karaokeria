@@ -137,8 +137,6 @@
           const hostInput = $("[data-lan-host-input]");
           if (hostInput) hostInput.value = state.lanHost;
           state.mic.code = found.room;
-          const roomInput = $("[data-room-input]");
-          if (roomInput) roomInput.value = found.room;
           window.RK.syncSeg("conn", "wifi-direct");
           window.RK.syncSeg("conn-mic", "wifi-direct");
           updateMenuMeta();
@@ -158,8 +156,6 @@
             const hostInput = $("[data-lan-host-input]");
             if (hostInput) hostInput.value = savedHost;
           }
-          const roomInput = $("[data-room-input]");
-          if (roomInput) roomInput.value = savedCode;
           window.RK.peer.logMic("Menyambungkan otomatis...");
           return await activateMic(savedCode, state.mic.channel || 1);
         } finally {
@@ -187,9 +183,11 @@
   }
   async function toggleMic() {
     if (!state.mic.on) {
-      // Tombol tengah tidak memulai koneksi atau membuka pengaturan. Koneksi
-      // dipilih dari tombol QR; setelah terhubung tombol ini hanya ON/bisu.
-      toast("Scan QR terlebih dahulu untuk menghubungkan mic.", true, 5000);
+      // Coba sambungkan otomatis (Wi-Fi Direct lalu LAN). Jika belum ada host, arahkan scan QR.
+      const tried = await maybeAutoConnectLan();
+      if (!tried && !state.mic.on) {
+        toast("Belum tersambung. Scan QR layar atau isi Host LAN.", true, 6000);
+      }
       return;
     } else {
       state.mic.mute = !state.mic.mute;
@@ -473,16 +471,18 @@
       });
     }
 
-    $("[data-room-connect]").addEventListener("click", () => {
+    const roomConnect = $("[data-room-connect]");
+    if (roomConnect) roomConnect.addEventListener("click", () => {
       const input = $("[data-room-input]");
-      const code = normalizeRoomCode(input.value);
+      const code = normalizeRoomCode(input ? input.value : "");
       if (!code) { toast(t("roomInvalid"), true); return; }
       closeOverlay("mic-sheet");
       closeOverlay("mic-room-overlay");
       activateMic(code, state.mic.channel || 1);
     });
-    $("[data-room-input]").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") $("[data-room-connect]").click();
+    const roomInputEnter = $("[data-room-input]");
+    if (roomInputEnter) roomInputEnter.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { const btn = $("[data-room-connect]"); if (btn) btn.click(); }
     });
   }
 
@@ -607,7 +607,7 @@
       syncSeg("conn-mic", "lan");
       updateMenuMeta();
       syncLanRow();
-      const code = normalizeRoomCode(($("[data-room-input]")?.value || state.mic.code || ""));
+      const code = normalizeRoomCode(state.mic.code || "");
       activateMic(code || state.mic.code || state.roomCode || "", state.mic.channel || 1);
     });
     syncLanRow();
@@ -680,8 +680,6 @@
       window.RK.savePref(window.RK.KEYS.lanHost, host);
       const hostInput = $("[data-lan-host-input]");
       if (hostInput) hostInput.value = host;
-      const roomInput = $("[data-room-input]");
-      if (roomInput) roomInput.value = room;
       window.RK.peer.logMic("Layar ditemukan. Menyambungkan...");
       activateMic(room, state.mic.channel || 1);
     });
