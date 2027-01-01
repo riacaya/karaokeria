@@ -55,6 +55,7 @@
     if (name === "mic") {
       window.RK.peer.updateMicChips();
       syncMicOrb();
+      void maybeAutoConnectLan();
     }
     window.RK.peer.updateScreenChips();
   }

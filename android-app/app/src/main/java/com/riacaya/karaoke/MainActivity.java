@@ -227,9 +227,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == REQ_PERMISSIONS && web != null) {
-            web.reload();
-        }
+        // Jangan reload WebView; reload memutus koneksi/proses yang sedang berjalan.
     }
 
     @Override
