@@ -417,6 +417,9 @@
     window.addEventListener("rk-lan-open", () => {
       if (state.role === "mic") {
         lanSendObj(null, { type: "hello", role: "mic", ch: state.mic.channel || 1, room: state.mic.code || "" });
+        if (state.mic.on && !lan.micPc) {
+          setTimeout(() => { if (state.mic.on && !micConnected()) startLanOffer(); }, 300);
+        }
       }
     });
     window.addEventListener("rk-lan-message", (ev) => {

@@ -560,23 +560,35 @@ public class LanBridge {
             synchronized (peersByCh) {
                 if (ch >= 1 && ch <= 3) target = peersByCh.get(ch);
             }
-            if (target != null && target.isOpen()) {
-                target.send(message);
-                return true;
-            }
 
             boolean sent = false;
-            synchronized (peersByCh) {
-                for (WebSocket p : peers) {
-                    if (p.isOpen()) {
-                        p.send(message);
-                        sent = true;
+            if (target != null && target.isOpen()) {
+                try {
+                    target.send(message);
+                    sent = true;
+                } catch (Exception ignored) {}
+            }
+
+            // Fallback: broadcast ke semua peer server (aman untuk 1-3 mic).
+            if (!sent) {
+                synchronized (peersByCh) {
+                    for (WebSocket p : peers) {
+                        if (p != null && p.isOpen()) {
+                            try {
+                                p.send(message);
+                                sent = true;
+                            } catch (Exception ignored) {}
+                        }
                     }
                 }
             }
+
+            // Mode client: kirim ke server.
             if (!sent && client != null && client.isOpen()) {
-                client.send(message);
-                sent = true;
+                try {
+                    client.send(message);
+                    sent = true;
+                } catch (Exception ignored) {}
             }
             return sent;
         } catch (Exception e) {
