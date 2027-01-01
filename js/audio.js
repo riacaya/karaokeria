@@ -475,9 +475,14 @@
   function setMicMute(mute) { if (mic && mic.track) mic.track.enabled = !mute; }
 
   function resumeAll() {
-    try { if (mixer && mixer.ac.state === "suspended") mixer.ac.resume().catch(() => {}); } catch (_) {}
-    try { if (mic && mic.ac.state === "suspended") mic.ac.resume().catch(() => {}); } catch (_) {}
+    const jobs = [];
+    try { if (mixer && mixer.ac && mixer.ac.state === "suspended") jobs.push(mixer.ac.resume().catch(() => {})); } catch (_) {}
+    try { if (mic && mic.ac && mic.ac.state === "suspended") jobs.push(mic.ac.resume().catch(() => {})); } catch (_) {}
+    try { if (musicAc && musicAc.state === "suspended") jobs.push(musicAc.resume().catch(() => {})); } catch (_) {}
+    return Promise.all(jobs).then(() => {});
   }
+
+  function ctxState() { return mixer && mixer.ac ? mixer.ac.state : "none"; }
 
   window.RK.audio = {
     startVisualizer, stopAllVisualizers,
@@ -490,6 +495,6 @@
     attachMediaEq, bypassMediaEq, setMediaBass, setMediaTreble,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
-    resumeAll
+    resumeAll, ctxState
   };
 })();

@@ -111,15 +111,18 @@
     // Visualizer channel dikelola mic-panel.js (mirror, 48 bar) agar tidak konflik.
 
     const unlock = document.querySelector("[data-audio-unlock]");
-    // Prioritas jalur WebAudio normal (echo/volume berlaku). Fallback hanya jika perlu.
+    // Coba jalur WebAudio normal dulu (echo/volume berlaku). Jika AC masih suspended,
+    // pakai fallback agar suara tetap keluar.
     Promise.resolve(A.resumeAll && A.resumeAll()).then(() => {
-      const running = !A.ctxState || A.ctxState() === "running";
+      const st = A.ctxState ? A.ctxState() : "none";
+      const running = st === "running";
       if (running) {
         if (unlock) unlock.classList.add("hidden");
         return true;
       }
       return A.enableNativeOutput().then((playing) => {
         if (unlock) unlock.classList.toggle("hidden", playing);
+        if (!playing && unlock) unlock.classList.remove("hidden");
         if (!playing) toast("Tekan \"Aktifkan suara mic\" di layar untuk mengeluarkan suara.", true, 10000);
         return playing;
       });
