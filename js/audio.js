@@ -101,13 +101,26 @@
       c.fallback.srcObject = outStream;
     }
     // Stream hasil WebAudio sudah berisi volume/echo/reverb; jangan gandakan volume.
-    c.fallback.volume = useProcessed ? 1 : Math.max(0, Math.min(1, (c.vol ? c.vol.gain.value : 1) * (state.masterVolume / 100)));
+    c.fallback.volume = useProcessed ? Math.max(0, Math.min(1, state.masterVolume / 100)) : Math.max(0, Math.min(1, (c.vol ? c.vol.gain.value : 1) * (state.masterVolume / 100)));
     c.fallback.muted = !!state.masterMute;
     return c.fallback.play().then(() => {
       c.nativeOutput = true;
       if (c.speakerGain) c.speakerGain.gain.value = 0; // hindari suara ganda dari mixer
       return true;
-    }, () => false);
+    }, () => {
+      // Jika stream terproses gagal diputar, coba stream mentah agar suara tetap keluar.
+      if (useProcessed && c.fallback && c.stream) {
+        try { c.fallback.srcObject = c.stream; } catch (_) {}
+        c.fallback.volume = Math.max(0, Math.min(1, (c.vol ? c.vol.gain.value : 1) * (state.masterVolume / 100)));
+        c.fallback.muted = !!state.masterMute;
+        return c.fallback.play().then(() => {
+          c.nativeOutput = true;
+          if (c.speakerGain) c.speakerGain.gain.value = 0;
+          return true;
+        }, () => false);
+      }
+      return false;
+    });
   }
 
   function syncFallbacks() {
