@@ -108,8 +108,7 @@
     A.attachChannel(ch, stream);
     A.setChannelVolume(ch, m.volume);
 
-    const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
-    if (eq && !c.viz) c.viz = A.startVisualizer(eq, A.channelAnalyser(ch), { count: 24 });
+    // Visualizer channel dikelola mic-panel.js (mirror, 48 bar) agar tidak konflik.
 
     const unlock = document.querySelector("[data-audio-unlock]");
     A.enableNativeOutput().then((playing) => {
@@ -129,7 +128,7 @@
       }, c.transport === "lan" ? 400 : 2500);
     }
     state.connPath = c.transport === "lan" ? "LAN" : (state.connPath || "WebRTC");
-    if (panel()) panel().setStatus(ch, "on");
+    if (panel()) { panel().setStatus(ch, "on"); if (panel().refreshStatuses) panel().refreshStatuses(); }
     updateScreenChips();
     toast("MIC " + ch + " " + i18n.t("connected"));
     return true;

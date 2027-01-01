@@ -21,9 +21,10 @@
     opts = opts || {};
     const count = opts.count || 32;
     const bars = createBars(container, count);
+    const n = bars.length || count;
     const data = new Uint8Array(analyser.frequencyBinCount);
-    const smoothed = new Array(count).fill(0);
-    const half = Math.floor(count / 2);
+    const smoothed = new Array(n).fill(0);
+    const half = Math.floor(n / 2);
     const groups = Math.max(1, half);
     let raf = 0;
     let stopped = false;
@@ -42,12 +43,12 @@
           const side = 1.15 - norm * 0.6;
           target = Math.min(1, (value / 255) * side * 2.7);
         } else {
-          const idx = Math.floor((index / count) * Math.min(data.length, 96));
+          const idx = Math.floor((index / n) * Math.min(data.length, 96));
           const value = data[idx] || 0;
           target = Math.min(1, (value / 255) * 3.0);
         }
-        const factor = target > smoothed[index] ? 0.5 : 0.18;
-        smoothed[index] += (target - smoothed[index]) * factor;
+        const factor = target > (smoothed[index] || 0) ? 0.5 : 0.18;
+        smoothed[index] = (smoothed[index] || 0) + (target - (smoothed[index] || 0)) * factor;
         bar.style.height = (6 + smoothed[index] * 92).toFixed(1) + "%";
       });
       raf = requestAnimationFrame(tick);
