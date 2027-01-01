@@ -538,7 +538,8 @@
     lan.fallbackMode = fallbackMode || "peer";
 
     logMic("Wi-Fi Direct: mencari perangkat langsung…");
-    const ready = await waitForP2pReady("mic", 14000);
+    const wdTimeout = (fallbackMode === "lan-then-peer") ? 4000 : 12000;
+    const ready = await waitForP2pReady("mic", wdTimeout);
     if (!ready.ok) {
       console.warn("wifi direct unavailable", ready.data);
       return false;
