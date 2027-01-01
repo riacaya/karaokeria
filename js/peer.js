@@ -686,6 +686,18 @@
     startMic(state.mic.code || "", ch, false);
   }
 
+  function qrPayload(ch) {
+    const code = state.roomCode || ensureRoomCode();
+    const base = publicBase() + "?mic=" + code + "&ch=" + ch;
+    if (state.lan.ip) return base + "&host=" + encodeURIComponent(state.lan.ip);
+    return base;
+  }
+
+  function restartScreenWifiDirect() {
+    stopNativeWifiDirect();
+    if (state.connMode === "wifi-direct") startNativeWifiDirect("screen");
+  }
+
   function lanInfo() { return { ip: state.lan.ip, port: state.lan.port, active: lan.serverReady }; }
 
   /* Cari host Ria Karaoke di LAN tanpa scan QR. */
@@ -750,5 +762,8 @@
   }
 
   /* Expose */
-  window.RK.peer = { startScreen, startMic, stopMic, reconnectMic, lanInfo, findLanScreen, estimateSync };
+  window.RK.peer = {
+    startScreen, stopScreen, restartScreenWifiDirect, qrPayload, updateScreenChips, updateMicChips, logMic,
+    startMic, stopMic, reconnectMic, detectPath, connectedCount, lanInfo, estimateSync, findLanScreen
+  };
 })();
