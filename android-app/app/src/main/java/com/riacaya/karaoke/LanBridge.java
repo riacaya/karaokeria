@@ -555,6 +555,7 @@ public class LanBridge {
         try {
             int ch = 0;
             try { ch = new JSONObject(message).optInt("ch", 0); } catch (Exception ignored) {}
+
             WebSocket target = null;
             synchronized (peersByCh) {
                 if (ch >= 1 && ch <= 3) target = peersByCh.get(ch);
@@ -563,10 +564,14 @@ public class LanBridge {
                 target.send(message);
                 return true;
             }
+
             boolean sent = false;
             synchronized (peersByCh) {
                 for (WebSocket p : peers) {
-                    if (p.isOpen()) { p.send(message); sent = true; }
+                    if (p.isOpen()) {
+                        p.send(message);
+                        sent = true;
+                    }
                 }
             }
             if (!sent && client != null && client.isOpen()) {
