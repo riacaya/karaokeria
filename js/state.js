@@ -29,7 +29,7 @@
     role: null,                 // 'screen' | 'mic'
     theme: "senja",
     lang: "id",
-    connMode: "auto",           // 'auto' | 'internet' | 'lan'
+    connMode: "wifi-direct",    // 'wifi-direct' | 'lan'
     lanHost: "",                // host/IP LAN (manual / terdeteksi)
     roomCode: null,             // kode room layar (6 char)
 
@@ -74,25 +74,28 @@
     try {
       state.theme = localStorage.getItem(KEYS.theme) || "senja";
       state.lang = localStorage.getItem(KEYS.lang) || "id";
-      // Selalu mulai otomatis agar perangkat tidak nyangkut di mode manual berbeda.
-      state.connMode = "auto";
+      const savedConn = localStorage.getItem(KEYS.conn);
+      state.connMode = (savedConn === "lan") ? "lan" : "wifi-direct";
       state.lanHost = localStorage.getItem(KEYS.lanHost) || "";
       state.roomCode = localStorage.getItem(KEYS.room) || null;
       const fx = JSON.parse(localStorage.getItem(KEYS.micFx) || "null");
-      if (fx) Object.assign(state.mic, fx);
+      if (fx && typeof fx === "object") {
+        if (typeof fx.volume === "number") state.mic.volume = fx.volume;
+        if (typeof fx.mute === "boolean") state.mic.mute = fx.mute;
+        if (typeof fx.channel === "number") state.mic.channel = fx.channel;
+        if (typeof fx.code === "string") state.mic.code = fx.code;
+      }
       const ch = JSON.parse(localStorage.getItem(KEYS.chFx) || "null");
       if (Array.isArray(ch) && ch.length === 3) {
         ch.forEach((v, i) => {
-          state.micChannels[i].volume = v.volume ?? 100;
-          state.micChannels[i].echo = v.echo ?? 0;
-          state.micChannels[i].reverb = v.reverb ?? 0;
+          if (state.micChannels[i] && v && typeof v === "object") {
+            state.micChannels[i].volume = v.volume ?? 100;
+          }
         });
       }
       const smf = JSON.parse(localStorage.getItem(KEYS.screenMicFx) || "null");
-      if (smf) {
+      if (smf && typeof smf === "object") {
         state.screenMic.volume = smf.volume ?? 100;
-        state.screenMic.echo = smf.echo ?? 0;
-        state.screenMic.reverb = smf.reverb ?? 0;
       }
       const mf = JSON.parse(localStorage.getItem(KEYS.masterFx) || "null");
       if (mf) {
@@ -202,7 +205,7 @@
     } catch (_) { return false; }
   }
 
-  /* Wi-Fi Direct membutuhkan bridge native; browser biasa hanya memakai PeerJS/TURN. */
+  /* Wi-Fi Direct membutuhkan bridge native. */
   function wifiDirectAvailable() {
     let bridge = null;
     try { bridge = window.RKLAN || nativeRkLanHost(); } catch (_) { bridge = null; }

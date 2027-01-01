@@ -41,8 +41,8 @@
       window.RK.savePref(window.RK.KEYS.lanHost, hostParam);
       const hostInput = $("[data-lan-host-input]");
       if (hostInput) hostInput.value = hostParam;
-      // Host diketahui: tetap pakai mode otomatis (prioritas Wi-Fi Direct -> LAN -> Internet).
-      state.connMode = "auto";
+      // Host diketahui: pakai Wi-Fi Direct otomatis (fallback LAN).
+      state.connMode = "wifi-direct";
     }
     const input = $("[data-room-input]");
     if (input) input.value = code;

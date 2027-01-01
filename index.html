@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261209-59">
-<link rel="stylesheet" href="css/layout.css?v=20261209-59">
-<link rel="stylesheet" href="css/components.css?v=20261209-59">
-<link rel="stylesheet" href="css/responsive.css?v=20261209-59">
+<link rel="stylesheet" href="css/base.css?v=20261209-60">
+<link rel="stylesheet" href="css/layout.css?v=20261209-60">
+<link rel="stylesheet" href="css/components.css?v=20261209-60">
+<link rel="stylesheet" href="css/responsive.css?v=20261209-60">
 </head>
 <body>
 <div class="app-shell" id="app-shell">
@@ -386,12 +386,10 @@
       <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">📶</span><b><span data-i18n="connType">Jenis Koneksi</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
-        <p class="sheet-hint" data-i18n="connHint">Otomatis memilih jalur tercepat. LAN hanya tersedia di aplikasi.</p>
+        <p class="sheet-hint" data-i18n="connHint">Wi-Fi Direct otomatis. Jika tidak tersedia, gunakan LAN sebagai cadangan.</p>
         <div class="seg seg-stack" data-group="conn">
-          <button data-value="auto" type="button"><span class="seg-emoji">⚡</span><span data-i18n="connAuto">Otomatis</span></button>
-          <button data-value="internet" type="button"><span class="seg-emoji">🌍</span><span data-i18n="connInternet">Internet</span></button>
-          <button data-value="lan" type="button"><span class="seg-emoji">🛜</span><span data-i18n="connLan">LAN</span></button>
-          <button data-value="wifi-direct" type="button"><span class="seg-emoji">📶</span><span data-i18n="connWifiDirect">Wi-Fi Direct</span></button>
+          <button data-value="wifi-direct" type="button"><span class="seg-emoji">&#128246;</span><span data-i18n="connWifiDirect">Wi-Fi Direct (Otomatis)</span></button>
+          <button data-value="lan" type="button"><span class="seg-emoji">&#128225;</span><span data-i18n="connLan">LAN (Cadangan)</span></button>
         </div>
       </div>
     </div>
@@ -403,13 +401,11 @@
       <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🌐</span><b><span data-i18n="micRoom">Koneksi &amp; Kode Room</span></b>
         <button class="icon-btn" data-overlay-close type="button">✕</button></div>
       <div class="overlay-body">
-        <p class="sheet-hint" data-i18n="micRoomHint">Pilih jenis koneksi, lalu masukkan kode room dari layar.</p>
+        <p class="sheet-hint" data-i18n="micRoomHint">Pilih jenis koneksi, lalu masukkan kode room dari layar (scan QR).</p>
         <div class="seg-row connection-row"><span class="seg-label" data-i18n="connType">Jenis Koneksi</span>
           <div class="seg" data-group="conn-mic">
-            <button data-value="auto" type="button" data-i18n="connAuto">Otomatis</button>
-            <button data-value="internet" type="button" data-i18n="connInternet">Internet</button>
-            <button data-value="lan" type="button" data-i18n="connLan">LAN</button>
-            <button data-value="wifi-direct" type="button" data-i18n="connWifiDirect">Wi-Fi Direct</button>
+            <button data-value="wifi-direct" type="button" data-i18n="connWifiDirect">Wi-Fi Direct (Otomatis)</button>
+            <button data-value="lan" type="button" data-i18n="connLan">LAN (Cadangan)</button>
           </div>
         </div>
         <div class="seg-row" data-lan-host-row>
@@ -475,18 +471,16 @@
   <input type="file" data-playlist-input hidden multiple accept=".m3u,.m3u8,.json,.txt,audio/*,video/*">
   <div class="toast hidden" data-toast></div>
 </div>
-
-<script src="scripts/vendor/peerjs-adapter.js?v=20261209-59"></script>
-<script src="scripts/vendor/qrcode.js?v=20261209-59"></script>
-<script src="scripts/vendor/jsqr.js?v=20261209-59"></script>
-<script src="js/state.js?v=20261209-59"></script>
-<script src="js/i18n.js?v=20261209-59"></script>
-<script src="js/youtube.js?v=20261209-59"></script>
-<script src="js/audio.js?v=20261209-59"></script>
-<script src="js/playlist.js?v=20261209-59"></script>
-<script src="js/peer.js?v=20261209-59"></script>
-<script src="js/mic-panel.js?v=20261209-59"></script>
-<script src="js/ui.js?v=20261209-59"></script>
-<script src="js/main.js?v=20261209-59"></script>
+<script src="scripts/vendor/qrcode.js?v=20261209-60"></script>
+<script src="scripts/vendor/jsqr.js?v=20261209-60"></script>
+<script src="js/state.js?v=20261209-60"></script>
+<script src="js/i18n.js?v=20261209-60"></script>
+<script src="js/youtube.js?v=20261209-60"></script>
+<script src="js/audio.js?v=20261209-60"></script>
+<script src="js/playlist.js?v=20261209-60"></script>
+<script src="js/peer.js?v=20261209-60"></script>
+<script src="js/mic-panel.js?v=20261209-60"></script>
+<script src="js/ui.js?v=20261209-60"></script>
+<script src="js/main.js?v=20261209-60"></script>
 </body>
 </html>

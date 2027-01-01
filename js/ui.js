@@ -14,9 +14,7 @@
     set("[data-menu-theme-value]", THEME_LABELS[state.theme] || THEME_LABELS.senja);
     set("[data-menu-lang-value]", LANG_LABELS[state.lang] || LANG_LABELS.id);
     set("[data-menu-conn-value]", t(
-      state.connMode === "internet" ? "connInternet" :
-      state.connMode === "lan" ? "connLan" :
-      state.connMode === "wifi-direct" ? "connWifiDirect" : "connAuto"
+      state.connMode === "lan" ? "connLan" : "connWifiDirect"
     ));
   }
 
@@ -119,7 +117,7 @@
     return ok;
   }
 
-  /* Auto connect: discovery (Wi-Fi Direct/LAN) -> kode tersimpan -> Internet -> scan QR. */
+  /* Auto connect: Wi-Fi Direct -> LAN (cadangan) -> scan QR. */
   let micAutoConnecting = false;
   async function maybeAutoConnectLan() {
     if (micAutoConnecting || state.mic.on) return false;
@@ -129,7 +127,7 @@
 
     try {
       // 1) Native/LAN: temukan layar via discovery untuk dapat kode+host terbaru.
-      if (hasLan && window.RK.peer && window.RK.peer.findLanScreen && state.connMode !== "internet") {
+      if (hasLan && window.RK.peer && window.RK.peer.findLanScreen) {
         window.RK.peer.logMic("Mencari layar...");
         const found = await window.RK.peer.findLanScreen(savedCode ? 2500 : 5000);
         if (found && found.room && !state.mic.on) {
@@ -141,8 +139,8 @@
           state.mic.code = found.room;
           const roomInput = $("[data-room-input]");
           if (roomInput) roomInput.value = found.room;
-          window.RK.syncSeg("conn", "auto");
-          window.RK.syncSeg("conn-mic", "auto");
+          window.RK.syncSeg("conn", "wifi-direct");
+          window.RK.syncSeg("conn-mic", "wifi-direct");
           updateMenuMeta();
           window.RK.peer.logMic("Layar ditemukan. Menyambungkan...");
           try { return await activateMic(found.room, state.mic.channel || 1); }
@@ -563,7 +561,7 @@
     const lanHostInput = $("[data-lan-host-input]");
     const syncLanRow = () => {
       if (lanHostInput && !lanHostInput.value) lanHostInput.value = state.lanHost || window.RK.lanHostDefault() || "";
-      if (lanHostRow) lanHostRow.hidden = !(lanAvailable && state.connMode !== "internet");
+      if (lanHostRow) lanHostRow.hidden = !lanAvailable;
     };
     $$('.seg[data-group="conn"] button, .seg[data-group="conn-mic"] button').forEach((b) => {
       if (b.dataset.value === "lan" && !lanAvailable) {
@@ -670,7 +668,7 @@
     // Auto-connect saat layar ditemukan di LAN/P2P (native app).
     window.addEventListener("rk-lan-discovered", (ev) => {
       if (state.view !== "mic" || state.mic.on || micAutoConnecting) return;
-      if (state.connMode === "internet") return;
+      // (tanpa mode internet)
       let d = ev.detail || {};
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
       if (d.app && d.app !== "ria-karaoke") return;
