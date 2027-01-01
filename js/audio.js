@@ -79,25 +79,32 @@
     try { c.fallback.pause(); c.fallback.srcObject = null; c.fallback.remove(); } catch (_) {}
     c.fallback = null;
     c.nativeOutput = false;
-    if (c.output) c.output.gain.value = 1;
+    if (c.speakerGain) c.speakerGain.gain.value = 1;
   }
 
   function startFallback(c) {
     if (!c || !c.stream || c.isLocal) return Promise.resolve(false);
-    // Jalur native mengikuti pola yang dipakai Dual Phone Recorder. Ini lebih
-    // andal pada Chrome PC dibanding keluaran AudioContext untuk stream WebRTC.
+    // Jika AC aktif, pakai stream hasil WebAudio (termasuk echo/reverb/volume).
+    // Jika AC diblokir, fallback ke stream mentah agar tetap ada suara.
+    const useProcessed = !!(mixer && mixer.ac && mixer.ac.state === "running" && c.dest && c.dest.stream);
+    const outStream = useProcessed ? c.dest.stream : c.stream;
     if (!c.fallback) {
       const audio = document.createElement("audio");
       audio.autoplay = true;
       audio.playsInline = true;
       audio.style.display = "none";
-      audio.srcObject = c.stream;
+      audio.srcObject = outStream;
       document.body.appendChild(audio);
       c.fallback = audio;
+    } else if (c.fallback.srcObject !== outStream) {
+      c.fallback.srcObject = outStream;
     }
+    // Stream hasil WebAudio sudah berisi volume/echo/reverb; jangan gandakan volume.
+    c.fallback.volume = useProcessed ? 1 : Math.max(0, Math.min(1, (c.vol ? c.vol.gain.value : 1) * (state.masterVolume / 100)));
+    c.fallback.muted = !!state.masterMute;
     return c.fallback.play().then(() => {
       c.nativeOutput = true;
-      if (c.output) c.output.gain.value = 0; // hindari suara ganda dari mixer
+      if (c.speakerGain) c.speakerGain.gain.value = 0; // hindari suara ganda dari mixer
       return true;
     }, () => false);
   }
@@ -108,6 +115,7 @@
     Object.keys(mixer.channels).forEach((key) => {
       const c = mixer.channels[key];
       if (blocked) startFallback(c);
+      else if (c.fallback) startFallback(c); // refresh ke stream terproses saat AC jalan
     });
   }
 
@@ -168,10 +176,14 @@
       vol.connect(rev); rev.connect(revWet); revWet.connect(mix);
       mix.connect(analyser);
       mix.connect(masterAnalyser);
+      const speakerGain = ac.createGain();
       analyser.connect(output);
-      output.connect(master);
+      output.connect(speakerGain);
+      speakerGain.connect(master);
+      const dest = ac.createMediaStreamDestination();
+      output.connect(dest);
 
-      channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, output, stream: null, viz: null, fallback: null, nativeOutput: false };
+      channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, output, speakerGain, dest, stream: null, viz: null, fallback: null, nativeOutput: false };
     }
     mixer = { ac, master, bassFilter, trebleFilter, masterAnalyser, channels };
     ac.addEventListener("statechange", syncFallbacks);
@@ -207,7 +219,12 @@
     const c = mixer.channels[ch];
     if (c) {
       c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
-      if (c.fallback) c.fallback.volume = Math.max(0, Math.min(1, (v / 100) * (state.masterVolume / 100)));
+      if (c.fallback) {
+        const processed = mixer.ac.state === "running" && c.dest && c.fallback.srcObject === c.dest.stream;
+        c.fallback.volume = processed
+          ? Math.max(0, Math.min(1, state.masterVolume / 100))
+          : Math.max(0, Math.min(1, (v / 100) * (state.masterVolume / 100)));
+      }
     }
   }
   function setChannelEcho(ch, v) {
@@ -225,7 +242,12 @@
     mixer.master.gain.value = state.masterMute ? 0 : Math.max(0, Math.min(1.5, v / 100));
     Object.keys(mixer.channels).forEach((key) => {
       const c = mixer.channels[key];
-      if (c.fallback) c.fallback.volume = Math.max(0, Math.min(1, (c.vol.gain.value || 1) * (v / 100)));
+      if (c.fallback) {
+        const processed = mixer.ac.state === "running" && c.dest && c.fallback.srcObject === c.dest.stream;
+        c.fallback.volume = processed
+          ? Math.max(0, Math.min(1, v / 100))
+          : Math.max(0, Math.min(1, (c.vol.gain.value || 1) * (v / 100)));
+      }
     });
   }
   function setMasterMute(mute) {
