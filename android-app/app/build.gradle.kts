@@ -19,7 +19,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 37
-        versionName = "2026.12.09.39"
+        versionName = "2026.12.09.40"
     }
 
     signingConfigs {
@@ -51,5 +51,6 @@ dependencies {
     implementation("androidx.webkit:webkit:1.11.0")
     implementation("org.java-websocket:Java-WebSocket:1.5.7")
 }
+
 
 

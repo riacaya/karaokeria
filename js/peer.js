@@ -307,9 +307,10 @@
       }
     } else if (state.role === "mic") {
       if (msg.type === "hello-ack") {
-        if (!(lan.micPc && lan.micPc.connectionState === "connected")) logMic(i18n.t("micWaitScreen"));
+        logMic("Layar merespons. Menyiapkan WebRTC...");
         if (!lan.micPc && state.mic.on) startLanOffer();
       } else if (msg.type === "answer") {
+        logMic("Jawaban layar diterima. Menghubungkan audio...");
         await handleLanAnswerAsMic(msg);
       } else if (msg.type === "ice") {
         await handleLanIce(msg, 0);
@@ -545,6 +546,7 @@
       if (ev.candidate) lanSendObj(lan.micWs, { type: "ice", ch: state.mic.channel || 1, candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
     };
     pc.onconnectionstatechange = () => {
+      if (lan.micPc !== pc) return;
       if (pc.connectionState === "connected") {
         clearTimeout(lan.fallbackTimer);
         lan.fallbackTimer = 0;
@@ -553,9 +555,8 @@
         logMic(i18n.t("micConnectedTo"));
       }
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
-        if (lan.micPc !== pc) return;
         if (state.mic.on && !micConnected()) {
-          logMic(i18n.t("disconnected"));
+          logMic("Koneksi audio terputus (" + pc.connectionState + "). Mencoba ulang...");
           scheduleMicRetry();
         }
       }
