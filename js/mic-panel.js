@@ -4,6 +4,7 @@
   const { state, $, $$, toast, saveChannelFx, saveMasterFx, i18n } = window.RK;
   const A = window.RK.audio;
   let masterViz = null;
+  const channelViz = {};
 
   function peerApi() { return window.RK.peer; }
 
@@ -53,6 +54,7 @@
       toggle.title = label;
     }
     ensureMasterViz();
+    ensureChannelVizs();
   }
 
   /* ── Bar EQ idle agar kotak tidak kosong ── */
@@ -61,7 +63,7 @@
       const eq = document.querySelector('[data-ch-eq="' + ch + '"]');
       if (eq && !eq.children.length) {
         const frag = document.createDocumentFragment();
-        for (let i = 0; i < 24; i++) frag.appendChild(document.createElement("span"));
+        for (let i = 0; i < 48; i++) frag.appendChild(document.createElement("span"));
         eq.appendChild(frag);
       }
       const card = document.querySelector('.channel-card[data-ch="' + ch + '"]');
@@ -78,6 +80,16 @@
   function ensureMasterViz() {
     if (masterViz) return;
     masterViz = A.startVisualizer($("[data-master-eq]"), A.masterAnalyser(), { count: 32 });
+  }
+
+  function ensureChannelVizs() {
+    for (let ch = 1; ch <= 4; ch++) {
+      if (channelViz[ch]) continue;
+      const container = document.querySelector('[data-ch-eq="' + ch + '"]');
+      const analyser = A.channelAnalyser ? A.channelAnalyser(ch) : null;
+      if (!container || !analyser) continue;
+      channelViz[ch] = A.startVisualizer(container, analyser, { count: 48, mirror: true });
+    }
   }
 
   // Range yang diputar secara visual tidak selalu menerima drag vertikal di

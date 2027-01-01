@@ -72,7 +72,6 @@
       if (f && f.src.indexOf("panduan.html") < 0) f.src = "panduan.html";
     }
     if (id === "mic-panel-overlay" || id === "qr-panel-overlay") window.RK.micPanel.renderQr();
-    if (id === "delay-overlay") void runDelayTest();
   }
   function closeOverlay(id) {
     const el = document.getElementById(id);
@@ -106,65 +105,6 @@
   function startMicViz() {
     if (micViz) micViz.stop();
     micViz = A.startVisualizer($("[data-mic-level]"), A.micAnalyser(), { count: 64, mirror: true });
-  }
-
-  /* ── Test Delay panel ── */
-  let lastDelayResult = null;
-  function delayMs(v) { return typeof v === "number" && isFinite(v) ? Math.round(v * 10) / 10 + " ms" : "—"; }
-  function setDelayText(sel, text) { const el = $(sel); if (el) el.textContent = text; }
-
-  async function runDelayTest() {
-    const chInput = $("[data-delay-channel]");
-    const ch = Math.max(1, Math.min(3, parseInt(chInput ? chInput.value : "1", 10) || 1));
-    setDelayText("[data-delay-status]", "Mengecek…");
-    try {
-      const peer = window.RK.peer;
-      const result = peer && peer.estimateSync ? await peer.estimateSync(ch) : { estimateMs: 0, rttMs: 0, jitterMs: 0, source: "none" };
-      lastDelayResult = result;
-      const m = state.micChannels[ch - 1];
-      const connected = !!(m && m.connected);
-      const sourceLabel = result.source === "lan" ? "LAN" : result.source === "webrtc" ? (state.connPath || "WebRTC") : "belum ada data";
-      setDelayText("[data-delay-status]", connected ? (sourceLabel + " · terhubung") : "mic belum terhubung");
-      setDelayText("[data-delay-path]", state.connPath || (connected ? sourceLabel : "—"));
-      if (result.source === "none") {
-        setDelayText("[data-delay-rtt]", "—");
-        setDelayText("[data-delay-jitter]", "—");
-        setDelayText("[data-delay-estimate]", "—");
-      } else {
-        setDelayText("[data-delay-rtt]", delayMs(result.rttMs || 0));
-        setDelayText("[data-delay-jitter]", delayMs(result.jitterMs || 0));
-        setDelayText("[data-delay-estimate]", delayMs(result.estimateMs || 0));
-      }
-      let audioOut = {};
-      try { audioOut = A.outputStats ? A.outputStats() : {}; } catch (_) { audioOut = {}; }
-      setDelayText("[data-delay-audio-latency]", typeof audioOut.outputLatencyMs === "number" ? delayMs(audioOut.outputLatencyMs) : "tidak tersedia");
-      setDelayText("[data-delay-audio-base]", typeof audioOut.baseLatencyMs === "number" ? delayMs(audioOut.baseLatencyMs) : "tidak tersedia");
-      setDelayText("[data-delay-note]", result.source === "none"
-        ? "Pilih mic yang sudah `terhubung`; belum ada statistik WebRTC."
-        : "Perkiraan `RTT/2 + jitter`; total tap→speaker perlu pengukuran rekaman kedua. Audio output latency hanya komponen output `AudioContext`, bukan HTML/OS output.");
-    } catch (_) {
-      lastDelayResult = null;
-      setDelayText("[data-delay-status]", "gagal membaca");
-      setDelayText("[data-delay-note]", "Tidak bisa membaca statistik koneksi.");
-    }
-  }
-
-  function applyDelayTest() {
-    if (!lastDelayResult || lastDelayResult.source === "none") { toast("Belum ada data latency. Tekan Cek Latency dulu.", true); return; }
-    const ms = Math.round(Math.max(0, Math.min(500, lastDelayResult.estimateMs || 0)));
-    if (window.RK.playlist && window.RK.playlist.setMusicSync) window.RK.playlist.setMusicSync(ms);
-    toast("Sync Delay diisi perkiraan " + ms + " ms.");
-  }
-
-  function bindDelayTest() {
-    const run = $("[data-delay-run]");
-    if (run) run.addEventListener("click", runDelayTest);
-    const apply = $("[data-delay-apply]");
-    if (apply) apply.addEventListener("click", applyDelayTest);
-    const reset = $("[data-delay-reset]");
-    if (reset) reset.addEventListener("click", () => { if (window.RK.playlist) window.RK.playlist.setMusicSync(0); });
-    const chInput = $("[data-delay-channel]");
-    if (chInput) chInput.addEventListener("change", runDelayTest);
   }
 
   async function activateMic(code, ch) {
@@ -523,39 +463,17 @@
     const m = state.mic;
     const vol = $("[data-mic-volume]");
     const volVal = $("[data-mic-volume-value]");
-    const agc = $("[data-mic-agc]");
-    const lim = $("[data-mic-limiter]");
-    const echo = $("[data-mic-echo-level]");
-    const echoVal = $("[data-mic-echo-value]");
-    const rev = $("[data-mic-reverb-level]");
-    const revVal = $("[data-mic-reverb-value]");
 
-    vol.value = m.volume; volVal.textContent = m.volume + "%";
-    agc.setAttribute("aria-pressed", String(m.agc));
-    lim.setAttribute("aria-pressed", String(m.limiter));
-    echo.value = m.echo; echoVal.textContent = m.echo + "%";
-    rev.value = m.reverb; revVal.textContent = m.reverb + "%";
-
-    vol.addEventListener("input", () => {
-      m.volume = +vol.value; volVal.textContent = m.volume + "%";
-      A.setMicVolume(m.volume); saveMicFx();
-    });
-    agc.addEventListener("click", () => {
-      m.agc = !m.agc; agc.setAttribute("aria-pressed", String(m.agc));
-      A.setMicAgc(m.agc); saveMicFx();
-    });
-    lim.addEventListener("click", () => {
-      m.limiter = !m.limiter; lim.setAttribute("aria-pressed", String(m.limiter));
-      A.setMicLimiter(m.limiter); saveMicFx();
-    });
-    echo.addEventListener("input", () => {
-      m.echo = +echo.value; echoVal.textContent = m.echo + "%";
-      A.setMicEcho(m.echo); saveMicFx();
-    });
-    rev.addEventListener("input", () => {
-      m.reverb = +rev.value; revVal.textContent = m.reverb + "%";
-      A.setMicReverb(m.reverb); saveMicFx();
-    });
+    if (vol) {
+      vol.value = m.volume;
+      if (volVal) volVal.textContent = m.volume + "%";
+      vol.addEventListener("input", () => {
+        m.volume = +vol.value;
+        if (volVal) volVal.textContent = m.volume + "%";
+        A.setMicVolume(m.volume);
+        saveMicFx();
+      });
+    }
 
     $("[data-room-connect]").addEventListener("click", () => {
       const input = $("[data-room-input]");
@@ -571,19 +489,11 @@
   }
 
   /* ══════════ Menu & seg ══════════ */
-  function switchMicPanelTab(tab) {
-    $$("[data-micpanel-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.micpanelTab === tab));
-    $$("[data-micpanel-pane]").forEach((p) => p.classList.toggle("is-active", p.dataset.micpanelPane === tab));
-  }
-
   function bindMenu() {
-    $$("[data-micpanel-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => switchMicPanelTab(btn.dataset.micpanelTab));
-    });
     $$("[data-menu-open], [data-menu-open-mic]").forEach((b) =>
       b.addEventListener("click", () => openOverlay("menu-overlay"))
     );
-    $("[data-mic-panel-open]").addEventListener("click", () => { switchMicPanelTab("mic"); openOverlay("mic-panel-overlay"); });
+    $("[data-mic-panel-open]").addEventListener("click", () => openOverlay("mic-panel-overlay"));
     $("[data-qr-panel-open]").addEventListener("click", () => openOverlay("qr-panel-overlay"));
     $("[data-mic-settings]").addEventListener("click", () => openOverlay("mic-sheet"));
     const micFxOpen = $("[data-mic-fx-open]");
@@ -603,10 +513,9 @@
         else if (key === "mic") {
           closeOverlay("menu-overlay");
           if (state.role === "mic") openOverlay("mic-sheet");
-          else { switchMicPanelTab("mic"); openOverlay("mic-panel-overlay"); }
+          else openOverlay("mic-panel-overlay");
         }
         else if (key === "qr") { closeOverlay("menu-overlay"); openOverlay("qr-panel-overlay"); }
-        else if (key === "delay-test") { closeOverlay("menu-overlay"); switchMicPanelTab("delay"); openOverlay("mic-panel-overlay"); }
         else if (key === "mic-room") { closeOverlay("mic-sheet"); closeOverlay("mic-fx-overlay"); openOverlay("mic-room-overlay"); }
         else if (key === "mic-scan") { closeOverlay("mic-sheet"); startScan(); }
         else if (key === "mic-fx") { closeOverlay("mic-sheet"); closeOverlay("mic-room-overlay"); openOverlay("mic-fx-overlay"); }
@@ -614,7 +523,6 @@
         else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
         else if (key === "conn") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("conn-overlay"); }
         else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
-        else if (key === "music-eq") { closeOverlay("menu-overlay"); switchMicPanelTab("eq"); openOverlay("mic-panel-overlay"); }
         else if (key === "sound-settings") {
           closeOverlay("menu-overlay");
           try {
@@ -737,7 +645,6 @@
     bindSearch();
     bindFileUrl();
     bindMicSheet();
-    bindDelayTest();
 
     // halaman mic
     $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", (event) => {

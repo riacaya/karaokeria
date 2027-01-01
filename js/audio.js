@@ -40,11 +40,11 @@
           const value = data[Math.min(g * 2, data.length - 1)] || 0;
           const norm = groups > 1 ? g / (groups - 1) : 0;
           const side = 1.15 - norm * 0.6;
-          target = Math.min(1, (value / 255) * side * 1.35);
+          target = Math.min(1, (value / 255) * side * 2.7);
         } else {
           const idx = Math.floor((index / count) * Math.min(data.length, 96));
           const value = data[idx] || 0;
-          target = Math.min(1, (value / 255) * 1.5);
+          target = Math.min(1, (value / 255) * 3.0);
         }
         const factor = target > smoothed[index] ? 0.5 : 0.18;
         smoothed[index] += (target - smoothed[index]) * factor;

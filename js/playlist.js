@@ -411,7 +411,7 @@
         const result = peer && peer.estimateSync ? await peer.estimateSync(1) : { estimateMs: 0, source: "none" };
         const estimate = clampSync(result.estimateMs || 0);
         if (result.source === "none") {
-          if (measure) measure.textContent = "Belum ada data mic terhubung.";
+          if (measure) measure.textContent = "";
         } else {
           setMusicSync(estimate);
           if (measure) {

@@ -160,7 +160,7 @@
       <li><a href="#peran">Memilih &amp; mengganti peran</a></li>
       <li><a href="#layar">Halaman Layar</a></li>
       <li><a href="#menu">Menu layar</a></li>
-      <li><a href="#panel-mic">Panel Mic</a></li>
+      <li><a href="#panel-mic">Mic &amp; EQ</a></li>
       <li><a href="#panel-qr">Panel QR</a></li>
       <li><a href="#mic">Halaman Mic</a></li>
       <li><a href="#koneksi">Menghubungkan layar &amp; mic</a></li>
@@ -246,7 +246,7 @@
     <ul>
       <li><b>Status koneksi</b> — jalur aktif (mis. <code>WebRTC</code> / <code>WebRTC / TURN</code>) dan jumlah mic, mis. <code>2/3 mic</code>.</li>
       <li><b>Kotak pencarian</b> — ketik judul lagu lalu <b>Enter</b> atau tombol 🔍.</li>
-      <li><b>🎤 Panel Mic</b>, <b>▦ Panel QR</b>, <b>☰ Menu</b> — membuka panel dari sisi kanan.</li>
+      <li><b>🎤 Mic &amp; EQ</b>, <b>▦ Panel QR</b>, <b>☰ Menu</b> — membuka panel dari sisi kanan.</li>
     </ul>
 
     <h3>Panggung video</h3>
@@ -273,8 +273,7 @@
       <li>📂 <b>Buka File</b> — pilih satu atau beberapa file audio/video dari perangkat. File pertama langsung diputar bila daftar masih kosong.</li>
       <li>📋 <b>Buka Playlist</b> — impor <code>.m3u</code>, <code>.m3u8</code>, <code>.json</code>, atau daftar tautan <code>.txt</code>.</li>
       <li>🔗 <b>Buka URL</b> — tempel tautan YouTube atau URL media langsung, lalu <b>Putar</b>. Judul YouTube diambil otomatis.</li>
-      <li>🎚 <b>Pengaturan Mic</b> - membuka <a href="#panel-mic">Panel Mic</a>.</li>
-      <li>🕒 <b>Test Delay</b> - membuka panel pengukuran: pilih MIC 1/2/3, tekan <b>Cek Latency</b>, lihat <code>RTT</code>, <code>jitter buffer</code>, <code>RTT/2 + jitter</code>, perkiraan output + instruksi test akustik. <b>Pakai perkiraan ke Sync Delay</b> mengisi sync, <b>Reset Sync Delay</b> menolak ke 0. Total tap→speaker perlu rekaman kedua; panel belum auto-kalibrasi akustik.</li>
+      <li>🎚 <b>Pengaturan Mic</b> - membuka <a href="#panel-mic">Mic &amp; EQ</a>.</li>
       <li>▦ <b>Panel QR</b> - membuka <a href="#panel-qr">Panel QR</a>.</li>
       <li>🎨 <b>Tema</b> — Senja, Dark, atau Elegan.</li>
       <li>🌐 <b>Bahasa</b> — Indonesia / English.</li>
@@ -286,7 +285,7 @@
   </section>
 
   <section id="panel-mic">
-    <h2><span class="num">6</span> Panel Mic</h2>
+    <h2><span class="num">6</span> Mic &amp; EQ</h2>
     <p>Panel ini mengatur campuran suara semua mikrofon di perangkat layar.</p>
     <ul>
       <li><b>MIC 1, MIC 2, MIC 3</b> — satu kartu per HP mic. Tiap kartu punya grafik EQ langsung dan slider <b>Volume</b> (0–200%).</li>
@@ -356,9 +355,9 @@
     </ol>
     <div class="callout">
       <b>Nomor mic:</b> QR menentukan slot awal (MIC 1/2/3). Jika slot itu sudah dipakai, layar otomatis menempatkan mic di slot kosong terdekat.
-      Nama “MIC 1/2/3” di Panel Mic mengikuti slot, bukan urutan HP.
+      Nama “MIC 1/2/3” di panel Mic &amp; EQ mengikuti slot, bukan urutan HP.
     </div>
-    <p><b>Mic layar:</b> jika perangkat layar punya mikrofon (laptop/PC), nyalakan <b>MIC LAYAR</b> di Panel Mic — tidak perlu HP tambahan.</p>
+    <p><b>Mic layar:</b> jika perangkat layar punya mikrofon (laptop/PC), nyalakan <b>MIC LAYAR</b> di panel Mic &amp; EQ — tidak perlu HP tambahan.</p>
     <p class="tip">Audio mic tidak direkam oleh aplikasi. Suara dikirim langsung ke perangkat layar (terkadang lewat server relay TURN bila jaringan membatasi koneksi langsung).</p>
   </section>
 

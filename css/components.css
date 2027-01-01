@@ -159,14 +159,14 @@
   border-radius: var(--radius);
   animation: pop-in .18s ease;
 }
-/* dua kolom seperti halaman layar: kiri MIC 1-3, kanan MASTER — kiri 25% lebih kecil */
+/* dua kolom: kiri MIC, kanan SYNC+EQ — lebar & tinggi sama, panel menyesuaikan */
 .mic-panel-grid {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
   padding: 14px;
   overflow-y: auto;
-  align-items: start;
+  align-items: stretch;
 }
 /* Panel QR: 3 tab, satu QR besar per tab — panel dibuat sempit */
 .qr-panel-card { width: min(430px, 96vw); }
@@ -190,8 +190,6 @@
   transition: background .15s, color .15s, border-color .15s;
 }
 .qr-tab:hover { color: var(--text); }
-.panel-tab-pane { display: none; }
-.panel-tab-pane.is-active { display: block; }
 .qr-tab.is-active {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
@@ -213,18 +211,19 @@
 /* Kolom kiri: grafik mic + kontrol */
 .mic-panel-channels { display: flex; flex-direction: column; gap: 10px; }
 /* Kolom kanan: master */
-.mic-panel-master { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
+.mic-panel-master { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.mic-panel-master > .channel-card { flex: 1; }
 .channel-card {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-2);
   padding: 10px 12px;
-  /* EQ di kiri, volume/echo/reverb di kanan */
+  /* EQ di kiri, nama mic + kontrol di kanan */
   display: grid;
-  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
-  grid-template-areas: "head head" "eq ctrl";
-  gap: 8px 12px;
-  align-items: stretch;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "eq head" "eq ctrl";
+  gap: 6px 12px;
+  align-items: center;
 }
 .channel-head {
   grid-area: head;
@@ -233,6 +232,7 @@
   justify-content: space-between;
   font-size: 13.5px;
   letter-spacing: .06em;
+  align-self: end;
 }
 .channel-state {
   font-size: 11.5px;
@@ -250,15 +250,20 @@
 .channel-eq {
   grid-area: eq;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 0;
   height: 100%;
-  min-height: 46px;
-  padding: 2px 3px;
-  border-radius: 0;
-  background: transparent;
+  min-height: 56px;
+  width: auto;
+  aspect-ratio: 16 / 9;
+  padding: 4px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   overflow: hidden;
+  align-self: stretch;
+  justify-self: start;
 }
 .channel-eq span {
   flex: 0 0 1px;
@@ -276,7 +281,7 @@
 }
 .channel-card.is-idle .channel-eq span { height: 6% !important; opacity: .25; }
 
-.channel-ctrl { grid-area: ctrl; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
+.channel-ctrl { grid-area: ctrl; display: flex; flex-direction: column; gap: 7px; justify-content: center; align-self: start; }
 .channel-ctrl label {
   display: grid;
   /* label · progres geser 40% lebar panel · angka % di kanan geser */
@@ -406,36 +411,19 @@
 
 
 /* ── Music Sync Delay ── */
-.mic-sync-card { display: grid; gap: 9px; }
+.mic-sync-card { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: none; gap: 9px; align-content: start; }
+.mic-sync-card > .channel-head { grid-area: auto; }
 .mic-sync-card .sheet-hint.tight { margin: 0; font-size: 11px; line-height: 1.4; }
 .sync-control { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; align-items: center; }
 .sync-control span { font-size: 12px; color: var(--muted); }
 .sync-control output { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .sync-control input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.sync-control.row { grid-template-columns: 48px minmax(0,1fr) 34px; gap: 8px; }
+.sync-control.row input { grid-column: auto; }
+.sync-control.row output { text-align: right; }
 .mic-sync-card .mini-btn { min-width: 30px; padding: 3px 7px; }
 
 
 .mic-sync-actions { display: inline-flex; gap: 5px; }
 .mic-sync-actions .mini-btn { padding: 3px 7px; min-width: 30px; }
 
-
-/* ── Test Delay panel ── */
-.delay-card { width: min(560px, 94vw); }
-.delay-panel { display: grid; gap: 12px; }
-.delay-source-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(110px,.6fr) auto; gap: 8px; align-items: center; }
-.delay-source-row .field { width: 100%; }
-.delay-metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-.delay-metric { border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); padding: 9px 10px; min-width: 0; }
-.delay-metric span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
-.delay-metric output { display: block; font-variant-numeric: tabular-nums; font-size: 13px; overflow-wrap: anywhere; }
-.delay-metric-main { border-color: var(--accent); background: var(--accent-soft); }
-.delay-apply, .delay-apply + .btn-ghost { width: 100%; }
-.delay-apply + .btn-ghost { margin-top: -4px; }
-.delay-calib { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; background: var(--surface-2); }
-.delay-calib summary { cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 600; }
-.delay-calib ol { margin: 8px 0 0; padding-left: 20px; }
-.delay-calib li { font-size: 12.5px; margin: 4px 0; }
-@media (max-width: 640px) {
-  .delay-source-row { grid-template-columns: 1fr; }
-  .delay-metrics { grid-template-columns: 1fr; }
-}
