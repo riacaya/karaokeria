@@ -207,13 +207,6 @@
     overlay.classList.remove("hidden");
     overlay.setAttribute("aria-hidden", "false");
     try {
-      try {
-        const permission = await navigator.permissions.query({ name: "camera" });
-        if (permission.state === "denied") throw new DOMException("Izin kamera diblokir", "NotAllowedError");
-        if (permission.state === "prompt") toast("Izinkan kamera pada notifikasi browser untuk memindai QR.", false, 7000);
-      } catch (e) {
-        if (e && e.name === "NotAllowedError") throw e;
-      }
       scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       video.srcObject = scan.stream;
       await video.play().catch(() => {});
@@ -221,7 +214,7 @@
       pollScan();
     } catch (e) {
       const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-      err.textContent = denied ? "Izin kamera diblokir. Aktifkan di pengaturan browser, lalu coba lagi." : "Kamera tidak tersedia";
+      err.textContent = denied ? "Izin kamera diblokir. Aktifkan izin kamera aplikasi, lalu coba lagi." : "Kamera tidak tersedia";
       toast(err.textContent, true, 7000);
     }
   }
