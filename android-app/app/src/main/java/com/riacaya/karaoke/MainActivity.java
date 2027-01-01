@@ -32,12 +32,22 @@ import org.json.JSONObject;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 public class MainActivity extends Activity {
 
     private static final String APP_BASE = "https://riacaya.github.io/karaokeria/";
     private static final String LOCAL_URL = "https://appassets.androidplatform.net/assets/web/index.html";
     private static final int REQ_PERMISSIONS = 71;
     private static final int REQ_FILE = 72;
+    private static final String[] REQUIRED = new String[] {
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.CAMERA,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+    };
 
     private WebView web;
     private FrameLayout root;
@@ -115,9 +125,32 @@ public class MainActivity extends Activity {
                     String origin = request.getOrigin() == null ? "" : request.getOrigin().toString();
                     boolean allowed = origin.startsWith("https://appassets.androidplatform.net/")
                             || origin.startsWith("https://riacaya.github.io/")
+                            || origin.startsWith("http://127.0.0.1")
+                            || origin.startsWith("http://localhost")
                             || origin.startsWith("http://");
-                    if (allowed && request.getResources() != null) request.grant(request.getResources());
-                    else request.deny();
+                    if (!allowed || request.getResources() == null) {
+                        request.deny();
+                        return;
+                    }
+                    List<String> granted = new ArrayList<>();
+                    for (String resource : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                granted.add(resource);
+                            }
+                        } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                granted.add(resource);
+                            }
+                        } else {
+                            granted.add(resource);
+                        }
+                    }
+                    if (!granted.isEmpty()) request.grant(granted.toArray(new String[0]));
+                    else {
+                        request.deny();
+                        askMediaPermissions();
+                    }
                 });
             }
 
@@ -169,12 +202,35 @@ public class MainActivity extends Activity {
         web.loadUrl(localUrl(getIntent()));
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null) return;
+        setIntent(intent);
+        String url = localUrl(intent);
+        if (web != null && !url.equals(web.getUrl())) web.loadUrl(url);
+    }
+
     private String localUrl(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
         if (data == null) return LOCAL_URL;
-        String qs = data.getEncodedQuery();
-        if (qs == null || qs.isEmpty()) return LOCAL_URL;
-        return LOCAL_URL + "?" + qs;
+        String dataString = data.toString();
+        if (!dataString.startsWith(APP_BASE)) return LOCAL_URL;
+
+        List<String> params = new ArrayList<>();
+        addParam(params, data, "mic");
+        addParam(params, data, "ch");
+        addParam(params, data, "host");
+        addParam(params, data, "lan");
+        addParam(params, data, "mode");
+        return params.isEmpty() ? LOCAL_URL : (LOCAL_URL + "?" + String.join("&", params));
+    }
+
+    private void addParam(List<String> params, Uri data, String key) {
+        String value = data.getQueryParameter(key);
+        if (value != null && !value.trim().isEmpty()) {
+            params.add(Uri.encode(key) + "=" + Uri.encode(value));
+        }
     }
 
     private boolean handleUrl(Uri uri) {
@@ -191,21 +247,19 @@ public class MainActivity extends Activity {
 
     private void askMediaPermissions() {
         if (Build.VERSION.SDK_INT < 23) return;
-        java.util.List<String> permissions = new java.util.ArrayList<>();
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-            permissions.add(Manifest.permission.RECORD_AUDIO);
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
-            permissions.add(Manifest.permission.CAMERA);
-
-        // Wi-Fi Direct discovery; koneksi LAN/PeerJS tetap bisa jalan tanpa izin ini.
-        String p2pPermission = Build.VERSION.SDK_INT >= 33
-                ? Manifest.permission.NEARBY_WIFI_DEVICES
-                : Manifest.permission.ACCESS_FINE_LOCATION;
-        if (checkSelfPermission(p2pPermission) != PackageManager.PERMISSION_GRANTED)
-            permissions.add(p2pPermission);
-
-        if (!permissions.isEmpty()) {
-            requestPermissions(permissions.toArray(new String[0]), REQ_PERMISSIONS);
+        List<String> required = new ArrayList<>(Arrays.asList(REQUIRED));
+        // Wi-Fi Direct discovery: Android 13+ pakai NEARBY_WIFI_DEVICES.
+        if (Build.VERSION.SDK_INT >= 33) {
+            required.add(Manifest.permission.NEARBY_WIFI_DEVICES);
+        }
+        List<String> missing = new ArrayList<>();
+        for (String permission : required) {
+            if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(permission);
+            }
+        }
+        if (!missing.isEmpty()) {
+            requestPermissions(missing.toArray(new String[0]), REQ_PERMISSIONS);
         }
     }
 
@@ -244,6 +298,30 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (lanBridge != null) {
+            try { lanBridge.stop(); } catch (Exception ignored) {}
+        }
+        if (web != null) {
+            try { web.destroy(); } catch (Exception ignored) {}
+            web = null;
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -355,25 +433,4 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    protected void onPause() {
-        if (web != null) web.onPause();
-        super.onPause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (web != null) web.onResume();
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (web != null) {
-            web.loadUrl("about:blank");
-            web.destroy();
-            web = null;
-        }
-        super.onDestroy();
-    }
 }

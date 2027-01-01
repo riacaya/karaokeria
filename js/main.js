@@ -28,22 +28,35 @@
     try { params = new URLSearchParams(location.search); } catch (_) { return; }
     const micParam = params.get("mic");
     if (!micParam) return;
+
     const code = normalizeRoomCode(micParam);
-    const hostParam = (params.get("host") || "").trim();
+    const hostParam = String(params.get("host") || params.get("lan") || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+    const modeParam = (params.get("mode") || "").trim().toLowerCase();
+    const ch = parseInt(params.get("ch"), 10);
+
     try { history.replaceState(null, "", location.pathname); } catch (_) {}
     if (!code) { toast(i18n.t("roomInvalid"), true); return; }
 
     state.mic.code = code;
-    const ch = parseInt(params.get("ch"), 10);
     state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
+
     if (hostParam) {
       state.lanHost = hostParam;
       window.RK.savePref(window.RK.KEYS.lanHost, hostParam);
       const hostInput = $("[data-lan-host-input]");
       if (hostInput) hostInput.value = hostParam;
-      // Host diketahui: pakai Wi-Fi Direct otomatis (fallback LAN).
-      state.connMode = "wifi-direct";
     }
+
+    // Host diketahui atau mode wifi-direct: pakai otomatis (Wi-Fi Direct lalu LAN cadangan).
+    if (hostParam || modeParam === "wifi-direct" || modeParam === "p2p" || modeParam === "auto") {
+      state.connMode = "wifi-direct";
+    } else if (modeParam === "lan") {
+      state.connMode = "lan";
+    }
+    window.RK.savePref(window.RK.KEYS.conn, state.connMode);
+    window.RK.syncSeg("conn", state.connMode);
+    window.RK.syncSeg("conn-mic", state.connMode);
+
     const input = $("[data-room-input]");
     if (input) input.value = code;
 

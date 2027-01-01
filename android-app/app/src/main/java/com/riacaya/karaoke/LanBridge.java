@@ -513,6 +513,10 @@ public class LanBridge {
     @JavascriptInterface
     public boolean connect(String host, int port) {
         try {
+            if (client != null) {
+                try { client.close(); } catch (Exception ignored) {}
+                client = null;
+            }
             URI uri = new URI("ws://" + host + ":" + port + "/ws");
             WebSocketClient ws = new WebSocketClient(uri) {
                 @Override
@@ -527,6 +531,7 @@ public class LanBridge {
 
                 @Override
                 public void onClose(int code, String reason, boolean remote) {
+                    if (client == this) client = null;
                     dispatch("rk-lan-close", "{\"role\":\"client\"}");
                 }
 
@@ -535,11 +540,12 @@ public class LanBridge {
                     Log.w(TAG, "client error", ex);
                 }
             };
-            ws.connect();
             client = ws;
+            ws.connect();
             return true;
         } catch (Exception e) {
             Log.w(TAG, "connect gagal", e);
+            client = null;
             return false;
         }
     }

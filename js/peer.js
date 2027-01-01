@@ -318,7 +318,7 @@
     const b = lanBridge();
     if (!b || typeof b.startWifiDirect !== "function") return false;
     try {
-      const raw = b.startWifiDirect(role || "screen", state.roomCode || "");
+      const raw = b.startWifiDirect(role || "screen");
       if (raw && typeof raw.then === "function") raw.catch((e) => console.warn("wifi direct start", e));
       return true;
     } catch (e) {
@@ -424,6 +424,24 @@
         scheduleMicRetry();
       }
     });
+    // P2P siap: simpan IP host agar QR/LAN cadangan otomatis pakai alamat yang benar.
+    window.addEventListener("rk-p2p-ready", (ev) => {
+      const d = p2pInfo(ev && ev.detail);
+      const host = p2pHost(d);
+      if (!host) return;
+      if (state.role === "screen") {
+        state.lan.ip = host;
+        state.lan.port = LAN_PORT;
+        state.connPath = state.connPath === "-" ? "Belum terhubung" : state.connPath;
+        updateScreenChips();
+        if (window.RK.micPanel) window.RK.micPanel.renderQr();
+      } else if (state.role === "mic") {
+        state.lanHost = host;
+        savePref(KEYS.lanHost, host);
+        const hostInput = $("[data-lan-host-input]");
+        if (hostInput) hostInput.value = host;
+      }
+    });
   }
 
   function startPing() {
@@ -464,7 +482,7 @@
       updateScreenChips();
     }
 
-    // Wi-Fi Direct (otomatis) bila tersedia
+    // Wi-Fi Direct (otomatis) bila mode aktif
     if (state.connMode === "wifi-direct") startNativeWifiDirect("screen");
 
     startPing();

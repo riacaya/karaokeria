@@ -349,7 +349,6 @@
         uploader: "File lokal",
         duration: null
       }));
-      const first = window.RK.state.playlist.length;
       window.RK.playlist.add(items, window.RK.state.playlist.length === 0);
       toast(items.length + " " + t("filesAdded"));
       fileInput.value = "";
@@ -669,7 +668,6 @@
     // Auto-connect saat layar ditemukan di LAN/P2P (native app).
     window.addEventListener("rk-lan-discovered", (ev) => {
       if (state.view !== "mic" || state.mic.on || micAutoConnecting) return;
-      // (tanpa mode internet)
       let d = ev.detail || {};
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
       if (d.app && d.app !== "ria-karaoke") return;
