@@ -555,7 +555,7 @@
     const lanStarted = await startMicViaLan(code, ch);
     if (!lanStarted) return false;
 
-    schedulePeerJsFallback(code, ch, 7000);
+    schedulePeerJsFallback(code, ch, 4000);
     return true;
   }
 
