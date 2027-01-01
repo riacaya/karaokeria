@@ -291,6 +291,53 @@
   /* ══════════ FX MIC (halaman mic) ══════════ */
   let mic = null; // { ac, src, gain, limiter, analyser, dest, echo*, reverb*, stream, track }
 
+  /* EQ Musik (file lokal / URL langsung; YouTube bypass) */
+  let mediaEq = null;
+  function ensureMediaEq() {
+    const mix = ensureMixer();
+    if (mediaEq) return mediaEq;
+    const bass = mix.ac.createBiquadFilter();
+    bass.type = "lowshelf";
+    bass.frequency.value = 200;
+    bass.gain.value = 0;
+    const treble = mix.ac.createBiquadFilter();
+    treble.type = "highshelf";
+    treble.frequency.value = 3000;
+    treble.gain.value = 0;
+    bass.connect(treble);
+    treble.connect(mix.ac.destination);
+    mediaEq = { ac: mix.ac, bass, treble, src: null, el: null, mode: "bypass" };
+    return mediaEq;
+  }
+  function attachMediaEq(videoEl) {
+    if (!videoEl) return false;
+    const m = ensureMediaEq();
+    try {
+      if (m.el !== videoEl) {
+        m.src = m.ac.createMediaElementSource(videoEl);
+        m.el = videoEl;
+      }
+      try { m.src.disconnect(); } catch (_) {}
+      m.src.connect(m.bass);
+      m.mode = "eq";
+      return true;
+    } catch (e) {
+      // Bisa gagal karena CORS/taint pada URL tertentu; fallback ke output normal.
+      try { if (m.src) { m.src.disconnect(); m.src.connect(m.ac.destination); } } catch (_) {}
+      m.mode = "bypass";
+      console.warn("attachMediaEq", e);
+      return false;
+    }
+  }
+  function bypassMediaEq() {
+    if (!mediaEq || !mediaEq.src) { if (mediaEq) mediaEq.mode = "bypass"; return; }
+    try { mediaEq.src.disconnect(); } catch (_) {}
+    try { mediaEq.src.connect(mediaEq.ac.destination); } catch (_) {}
+    mediaEq.mode = "bypass";
+  }
+  function setMediaBass(v) { const m = ensureMediaEq(); m.bass.gain.value = Math.max(-12, Math.min(12, (+v || 0) * 1.2)); }
+  function setMediaTreble(v) { const m = ensureMediaEq(); m.treble.gain.value = Math.max(-12, Math.min(12, (+v || 0) * 1.2)); }
+
   function createImpulse(ac, seconds, decay) {
     const rate = ac.sampleRate;
     const len = Math.floor(rate * seconds);
@@ -404,6 +451,7 @@
     startScreenMic, stopScreenMic,
     mixerState, outputStats,
     enableNativeOutput,
+    attachMediaEq, bypassMediaEq, setMediaBass, setMediaTreble,
     startMic, stopMic, micStream, micAnalyser,
     setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
     resumeAll

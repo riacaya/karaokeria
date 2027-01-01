@@ -246,6 +246,7 @@
 
     if (item.type === "yt") {
       if (mode === "el") { try { els.video.pause(); els.video.removeAttribute("src"); els.video.load(); } catch (_) {} }
+      try { window.RK.audio && window.RK.audio.bypassMediaEq && window.RK.audio.bypassMediaEq(); } catch (_) {}
       mode = "yt";
       setStage();
       ensureYt().then((p) => {
@@ -261,6 +262,7 @@
       els.video.classList.remove("hidden");
       els.empty.classList.add("hidden");
       if (els.video.src !== item.url) els.video.src = item.url;
+      try { window.RK.audio && window.RK.audio.attachMediaEq && window.RK.audio.attachMediaEq(els.video); } catch (_) {}
       try { setVolume(els.vol ? +els.vol.value : 80); } catch (_) {}
       els.video.play().then(() => { state.playing = true; syncToggle(); })
         .catch(() => { toast("Klik ▶ untuk memutar", true); });
@@ -441,6 +443,29 @@
     els.seek.addEventListener("pointerup", commit);
 
     els.vol.addEventListener("input", () => setVolume(+els.vol.value));
+
+    const musicBass = $("[data-music-bass]");
+    const musicTreble = $("[data-music-treble]");
+    if (musicBass) {
+      const v = +(localStorage.getItem("rk-music-bass") || 0);
+      musicBass.value = String(v);
+      try { window.RK.audio && window.RK.audio.setMediaBass && window.RK.audio.setMediaBass(v); } catch (_) {}
+      musicBass.addEventListener("input", () => {
+        const n = +musicBass.value;
+        localStorage.setItem("rk-music-bass", String(n));
+        try { window.RK.audio && window.RK.audio.setMediaBass && window.RK.audio.setMediaBass(n); } catch (_) {}
+      });
+    }
+    if (musicTreble) {
+      const v = +(localStorage.getItem("rk-music-treble") || 0);
+      musicTreble.value = String(v);
+      try { window.RK.audio && window.RK.audio.setMediaTreble && window.RK.audio.setMediaTreble(v); } catch (_) {}
+      musicTreble.addEventListener("input", () => {
+        const n = +musicTreble.value;
+        localStorage.setItem("rk-music-treble", String(n));
+        try { window.RK.audio && window.RK.audio.setMediaTreble && window.RK.audio.setMediaTreble(n); } catch (_) {}
+      });
+    }
 
     const setFullscreenOrientation = (orientation) => {
       const api = screen.orientation;
