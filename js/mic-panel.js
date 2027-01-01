@@ -181,6 +181,15 @@
             A.stopScreenMic();
             state.screenMic.on = false;
           } else {
+            // Peringatan rute audio: headset kabel terpasang biasanya mengambil alih output (termasuk Bluetooth) di Android.
+            try {
+              const route = window.RKAudioRoute && JSON.parse(window.RKAudioRoute.getRouteInfo() || "{}");
+              if (route && route.wiredHeadset && route.bluetoothOutput) {
+                toast("Headset kabel terdeteksi: di Android output audio bisa pindah ke headset kabel, bukan Bluetooth. Agar musik tetap ke Bluetooth, gunakan HP lain sebagai Mic (jangan colok headset ke HP Layar).", true, 9000);
+              } else if (route && route.wiredHeadset) {
+                toast("Headset kabel terdeteksi. Jika ingin suara keluar ke Bluetooth, lepas headset kabel atau gunakan HP lain sebagai Mic.", true, 7000);
+              }
+            } catch (_) {}
             await A.startScreenMic();
             state.screenMic.on = true;
           }

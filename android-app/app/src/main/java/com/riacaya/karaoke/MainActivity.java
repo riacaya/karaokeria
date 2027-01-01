@@ -2,17 +2,22 @@ package com.riacaya.karaoke;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -22,6 +27,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+
+import org.json.JSONObject;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -77,6 +84,7 @@ public class MainActivity extends Activity {
 
         lanBridge = new LanBridge(this, web);
         web.addJavascriptInterface(lanBridge, "RKLAN");
+        web.addJavascriptInterface(new AudioRouteBridge(this), "RKAudioRoute");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -263,6 +271,90 @@ public class MainActivity extends Activity {
         }
         if (web != null) web.setVisibility(View.VISIBLE);
         customViewCallback = null;
+    }
+
+    public static class AudioRouteBridge {
+        private final Context context;
+
+        AudioRouteBridge(Context context) {
+            this.context = context.getApplicationContext();
+        }
+
+        @JavascriptInterface
+        public String getRouteInfo() {
+            try {
+                AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                JSONObject o = new JSONObject();
+                boolean wired = false;
+                boolean btOut = false;
+                boolean btSco = false;
+                boolean btA2dp = false;
+                if (am != null) {
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        AudioDeviceInfo[] outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+                        for (AudioDeviceInfo d : outs) {
+                            int t = d.getType();
+                            if (t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                                    || t == AudioDeviceInfo.TYPE_WIRED_HEADSET
+                                    || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                                wired = true;
+                            }
+                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+                                btOut = true;
+                                btA2dp = true;
+                            }
+                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                                    || t == AudioDeviceInfo.TYPE_BLE_HEADSET
+                                    || t == AudioDeviceInfo.TYPE_BLE_SPEAKER
+                                    || t == AudioDeviceInfo.TYPE_HEARING_AID) {
+                                btOut = true;
+                            }
+                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                                btSco = true;
+                            }
+                        }
+                    } else {
+                        //noinspection deprecation
+                        wired = am.isWiredHeadsetOn();
+                        //noinspection deprecation
+                        btA2dp = am.isBluetoothA2dpOn();
+                        //noinspection deprecation
+                        btSco = am.isBluetoothScoOn();
+                        btOut = btA2dp || btSco;
+                    }
+                    try {
+                        //noinspection deprecation
+                        if (!btA2dp) btA2dp = am.isBluetoothA2dpOn();
+                    } catch (Exception ignored) {}
+                }
+                o.put("wiredHeadset", wired);
+                o.put("bluetoothOutput", btOut);
+                o.put("bluetoothA2dp", btA2dp);
+                o.put("bluetoothSco", btSco);
+                o.put("sdk", Build.VERSION.SDK_INT);
+                return o.toString();
+            } catch (Exception e) {
+                return "{\"error\":\"" + String.valueOf(e.getMessage()).replace("\"", "'") + "\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public void openBluetoothSettings() {
+            try {
+                Intent i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(i);
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void openSoundSettings() {
+            try {
+                Intent i = new Intent(Settings.ACTION_SOUND_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(i);
+            } catch (Exception ignored) {}
+        }
     }
 
     @Override

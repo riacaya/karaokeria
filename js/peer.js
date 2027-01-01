@@ -237,6 +237,20 @@
     try { if (senderWs && senderWs.readyState === 1) senderWs.send(text); } catch (_) {}
   }
 
+  function tuneReceiverLatency(pc) {
+    try {
+      if (!pc || !pc.getReceivers) return;
+      pc.getReceivers().forEach((r) => {
+        try {
+          if (!r) return;
+          if (r.track && r.track.kind && r.track.kind !== "audio") return;
+          if ("playoutDelayHint" in r) r.playoutDelayHint = 0;
+          if ("jitterBufferTarget" in r) r.jitterBufferTarget = 0;
+        } catch (_) {}
+      });
+    } catch (_) {}
+  }
+
   async function handleLanOfferAsScreen(msg, senderWs) {
     const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
     if (state.micChannels[ch - 1].connected) {
@@ -254,6 +268,7 @@
     c.pc = pc;
     c.lastSeen = Date.now();
     pc.ontrack = (ev) => {
+      tuneReceiverLatency(pc);
       const stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
       markConnected(targetCh, stream, null, "lan");
     };
@@ -607,7 +622,12 @@
       if (free < 0) { try { call.close(); } catch (_) {} toast(i18n.t("micSlotFull"), true); return; }
       ch = free + 1;
     }
-    call.on("stream", (stream) => { if (channels[ch].call === call) markConnected(ch, stream, call, "internet"); });
+    call.on("stream", (stream) => {
+      if (channels[ch].call === call) {
+        tuneReceiverLatency(call.peerConnection);
+        markConnected(ch, stream, call, "internet");
+      }
+    });
     call.on("iceStateChanged", (ice) => {
       if (ice === "failed" && channels[ch].call === call) toast("Koneksi audio gagal (ICE). Gunakan mode Auto/Internet dan jaringan stabil.", true, 8000);
     });
@@ -615,6 +635,9 @@
     call.on("error", () => { if (channels[ch].call === call) markDisconnected(ch, true); });
     channels[ch].call = call;
     call.answer();
+    // Turunkan buffer playout penerima (Chrome/Android modern) untuk mengecilkan delay mic.
+    setTimeout(() => tuneReceiverLatency(call.peerConnection), 0);
+    setTimeout(() => tuneReceiverLatency(call.peerConnection), 500);
   }
 
   function onScreenConn(conn) {
@@ -793,7 +816,7 @@
     const pc = new RTCPeerConnection({ iceServers: [] });
     lan.micPc = pc;
     const stream = A.micStream();
-    stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+    stream.getTracks().forEach((track) => { try { track.contentHint = "speech"; } catch (_) {} pc.addTrack(track, stream); });
     pc.onicecandidate = (ev) => {
       if (ev.candidate) lanSendObj(lan.micWs, { type: "ice", ch: state.mic.channel || 1, candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
     };
@@ -887,7 +910,9 @@
       conn.on("close", closeStatusChannel);
       conn.on("error", closeStatusChannel);
 
-      const call = peer.call(screenId, A.micStream(), { metadata: { type: "mic", ch } });
+      const micStream = A.micStream();
+      try { micStream.getAudioTracks().forEach((t) => { try { t.contentHint = "speech"; } catch (_) {} }); } catch (_) {}
+      const call = peer.call(screenId, micStream, { metadata: { type: "mic", ch } });
       state.micCall = call;
       if (call) {
         call.on("iceStateChanged", (ice) => {
