@@ -634,6 +634,8 @@
     clearTimeout(lan.fallbackTimer);
     lan.fallbackTimer = 0;
 
+    logMic(isRetry ? "Mencoba sambung ulang..." : "Menyiapkan mic...");
+
     try {
       await A.startMic();
     } catch (e) {
@@ -657,6 +659,7 @@
     const mode = state.connMode === "lan" ? "lan" : "wifi-direct";
     const host = normalizeLanHost(state.lanHost || lanHostDefault() || "");
     const wdAvailable = (typeof window.RK.wifiDirectAvailable === "function") ? window.RK.wifiDirectAvailable() : !!(lanBridge() && typeof lanBridge().startWifiDirect === "function");
+    logMic(mode === "wifi-direct" ? "Mencoba Wi-Fi Direct (otomatis)..." : "Mencoba koneksi LAN...");
 
     // Mode Wi-Fi Direct (otomatis) -> fallback LAN
     if (mode === "wifi-direct") {

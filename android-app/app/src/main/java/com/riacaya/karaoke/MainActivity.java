@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
 
     private static final String APP_BASE = "https://riacaya.github.io/karaokeria/";
     private static final String LOCAL_URL = "https://appassets.androidplatform.net/assets/web/index.html";
-    private static final int REQ_PERMISSIONS = 71;
+    private static final int REQ_PERMS = 71;
     private static final int REQ_FILE = 72;
     private static final String[] REQUIRED = new String[] {
             Manifest.permission.RECORD_AUDIO,
@@ -60,6 +60,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -122,34 +125,29 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
-                    String origin = request.getOrigin() == null ? "" : request.getOrigin().toString();
-                    boolean allowed = origin.startsWith("https://appassets.androidplatform.net/")
-                            || origin.startsWith("https://riacaya.github.io/")
-                            || origin.startsWith("http://127.0.0.1")
-                            || origin.startsWith("http://localhost")
-                            || origin.startsWith("http://");
-                    if (!allowed || request.getResources() == null) {
-                        request.deny();
-                        return;
+                    List<String> wanted = new ArrayList<>();
+                    if (request.getResources() != null) {
+                        for (String resource : request.getResources()) {
+                            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                                    || PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                                wanted.add(resource);
+                            }
+                        }
                     }
                     List<String> granted = new ArrayList<>();
-                    for (String resource : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                granted.add(resource);
-                            }
-                        } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                granted.add(resource);
-                            }
-                        } else {
+                    for (String resource : wanted) {
+                        String permission = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                                ? Manifest.permission.RECORD_AUDIO
+                                : Manifest.permission.CAMERA;
+                        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
                             granted.add(resource);
                         }
                     }
-                    if (!granted.isEmpty()) request.grant(granted.toArray(new String[0]));
-                    else {
+                    if (!granted.isEmpty()) {
+                        request.grant(granted.toArray(new String[0]));
+                    } else {
                         request.deny();
-                        askMediaPermissions();
+                        requestMissingPermissions();
                     }
                 });
             }
@@ -198,7 +196,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        askMediaPermissions();
+        requestMissingPermissions();
         web.loadUrl(localUrl(getIntent()));
     }
 
@@ -245,10 +243,10 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private void askMediaPermissions() {
+    private void requestMissingPermissions() {
         if (Build.VERSION.SDK_INT < 23) return;
         List<String> required = new ArrayList<>(Arrays.asList(REQUIRED));
-        // Wi-Fi Direct discovery: Android 13+ pakai NEARBY_WIFI_DEVICES.
+        // Wi-Fi Direct (mode P2P tanpa router): NEARBY_WIFI_DEVICES di Android 13+.
         if (Build.VERSION.SDK_INT >= 33) {
             required.add(Manifest.permission.NEARBY_WIFI_DEVICES);
         }
@@ -259,7 +257,7 @@ public class MainActivity extends Activity {
             }
         }
         if (!missing.isEmpty()) {
-            requestPermissions(missing.toArray(new String[0]), REQ_PERMISSIONS);
+            requestPermissions(missing.toArray(new String[0]), REQ_PERMS);
         }
     }
 
@@ -375,29 +373,18 @@ public class MainActivity extends Activity {
                                     || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
                                 wired = true;
                             }
-                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
-                                btOut = true;
-                                btA2dp = true;
-                            }
-                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                    || t == AudioDeviceInfo.TYPE_BLE_HEADSET
-                                    || t == AudioDeviceInfo.TYPE_BLE_SPEAKER
-                                    || t == AudioDeviceInfo.TYPE_HEARING_AID) {
-                                btOut = true;
-                            }
-                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                                btSco = true;
-                            }
+                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) { btA2dp = true; btOut = true; }
+                            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { btSco = true; btOut = true; }
                         }
-                    } else {
+                    }
+                    //noinspection deprecation
+                    if (am.isWiredHeadsetOn()) wired = true;
+                    try {
                         //noinspection deprecation
-                        wired = am.isWiredHeadsetOn();
-                        //noinspection deprecation
-                        btA2dp = am.isBluetoothA2dpOn();
-                        //noinspection deprecation
+                        if (!btA2dp) btA2dp = am.isBluetoothA2dpOn();
                         btSco = am.isBluetoothScoOn();
                         btOut = btA2dp || btSco;
-                    }
+                    } catch (Exception ignored) {}
                     try {
                         //noinspection deprecation
                         if (!btA2dp) btA2dp = am.isBluetoothA2dpOn();
@@ -432,5 +419,4 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
     }
-
 }
