@@ -190,6 +190,8 @@
   transition: background .15s, color .15s, border-color .15s;
 }
 .qr-tab:hover { color: var(--text); }
+.panel-tab-pane { display: none; }
+.panel-tab-pane.is-active { display: block; }
 .qr-tab.is-active {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);

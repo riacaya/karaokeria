@@ -571,11 +571,19 @@
   }
 
   /* ══════════ Menu & seg ══════════ */
+  function switchMicPanelTab(tab) {
+    $$("[data-micpanel-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.micpanelTab === tab));
+    $$("[data-micpanel-pane]").forEach((p) => p.classList.toggle("is-active", p.dataset.micpanelPane === tab));
+  }
+
   function bindMenu() {
+    $$("[data-micpanel-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchMicPanelTab(btn.dataset.micpanelTab));
+    });
     $$("[data-menu-open], [data-menu-open-mic]").forEach((b) =>
       b.addEventListener("click", () => openOverlay("menu-overlay"))
     );
-    $("[data-mic-panel-open]").addEventListener("click", () => openOverlay("mic-panel-overlay"));
+    $("[data-mic-panel-open]").addEventListener("click", () => { switchMicPanelTab("mic"); openOverlay("mic-panel-overlay"); });
     $("[data-qr-panel-open]").addEventListener("click", () => openOverlay("qr-panel-overlay"));
     $("[data-mic-settings]").addEventListener("click", () => openOverlay("mic-sheet"));
     const micFxOpen = $("[data-mic-fx-open]");
@@ -595,10 +603,10 @@
         else if (key === "mic") {
           closeOverlay("menu-overlay");
           if (state.role === "mic") openOverlay("mic-sheet");
-          else openOverlay("mic-panel-overlay");
+          else { switchMicPanelTab("mic"); openOverlay("mic-panel-overlay"); }
         }
         else if (key === "qr") { closeOverlay("menu-overlay"); openOverlay("qr-panel-overlay"); }
-        else if (key === "delay-test") { closeOverlay("menu-overlay"); openOverlay("delay-overlay"); }
+        else if (key === "delay-test") { closeOverlay("menu-overlay"); switchMicPanelTab("delay"); openOverlay("mic-panel-overlay"); }
         else if (key === "mic-room") { closeOverlay("mic-sheet"); closeOverlay("mic-fx-overlay"); openOverlay("mic-room-overlay"); }
         else if (key === "mic-scan") { closeOverlay("mic-sheet"); startScan(); }
         else if (key === "mic-fx") { closeOverlay("mic-sheet"); closeOverlay("mic-room-overlay"); openOverlay("mic-fx-overlay"); }
@@ -606,7 +614,7 @@
         else if (key === "lang") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("lang-overlay"); }
         else if (key === "conn") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("conn-overlay"); }
         else if (key === "guide") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("guide-overlay"); }
-        else if (key === "music-eq") { closeOverlay("menu-overlay"); openOverlay("music-eq-overlay"); }
+        else if (key === "music-eq") { closeOverlay("menu-overlay"); switchMicPanelTab("eq"); openOverlay("mic-panel-overlay"); }
         else if (key === "sound-settings") {
           closeOverlay("menu-overlay");
           try {

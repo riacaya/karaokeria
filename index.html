@@ -179,65 +179,6 @@
   </div>
 
   <!-- ══════════════ PANEL: TEST DELAY ══════════════ -->
-  <!-- PANEL: EQ MUSIK -->
-  <div class="overlay hidden" id="music-eq-overlay" aria-hidden="true">
-    <div class="overlay-card sheet-card settings-card">
-      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">??</span><b>EQ Musik</b>
-        <button class="icon-btn" data-overlay-close type="button">?</button></div>
-      <div class="overlay-body">
-        <p class="sheet-hint">Berlaku untuk file lokal / URL video yang didukung. YouTube tetap direct (tanpa EQ).</p>
-        <label class="sync-control"><span>Bass</span><output data-music-bass-val>0</output>
-          <input type="range" min="-10" max="10" value="0" step="1" data-music-bass></label>
-        <label class="sync-control"><span>Treble</span><output data-music-treble-val>0</output>
-          <input type="range" min="-10" max="10" value="0" step="1" data-music-treble></label>
-      </div>
-    </div>
-  </div>
-  <div class="overlay hidden" id="delay-overlay" aria-hidden="true">
-    <div class="overlay-card sheet-card settings-card delay-card">
-      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">🕒</span><b>Test Delay</b>
-        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
-      <div class="overlay-body delay-panel">
-        <p class="sheet-hint">Cek koneksi mic + estimasi kelambatan. <b>Tap→speaker total</b> perlu rekaman kedua / pengukuran akustik; panel ini membaca statistik WebRTC + audio output.</p>
-
-        <div class="delay-source-row">
-          <label class="seg-label" for="delay-channel">Mic sumber</label>
-          <select class="field" id="delay-channel" data-delay-channel>
-            <option value="1">MIC 1</option>
-            <option value="2">MIC 2</option>
-            <option value="3">MIC 3</option>
-          </select>
-          <button class="btn-primary" data-delay-run type="button">Cek Latency</button>
-        </div>
-
-        <div class="delay-metrics" data-delay-metrics>
-          <div class="delay-metric"><span>Status</span><output data-delay-status>Belum diuji</output></div>
-          <div class="delay-metric"><span>Jalur</span><output data-delay-path>—</output></div>
-          <div class="delay-metric"><span>RTT</span><output data-delay-rtt>—</output></div>
-          <div class="delay-metric"><span>Jitter buffer</span><output data-delay-jitter>—</output></div>
-          <div class="delay-metric delay-metric-main"><span>RTT/2 + jitter</span><output data-delay-estimate>—</output></div>
-          <div class="delay-metric"><span>Audio output latency</span><output data-delay-audio-latency>—</output></div>
-          <div class="delay-metric"><span>Audio base latency</span><output data-delay-audio-base>—</output></div>
-        </div>
-
-        <button class="btn-primary delay-apply" data-delay-apply type="button">Pakai perkiraan ke Sync Delay</button>
-        <button class="btn-ghost" data-delay-reset type="button">Reset Sync Delay</button>
-
-        <details class="delay-calib">
-          <summary>Test tap → speaker PC (rekaman kedua)</summary>
-          <ol>
-            <li>Persiapkan rekaman kedua (HP kedua / rekorder / FFmpeg + mic PC) dan arahkan ke speaker PC + titik tap di HP.</li>
-            <li>Tekan <b>Cek Latency</b> untuk lihat perkiraan jaringan, lalu ketuk HP satu kali keras.</li>
-            <li>Pada waveform rekaman kedua, ukur dari <b>puncak tap asli</b> ke <b>puncak output speaker PC</b>: <code>ms = sampel_selisih / sample_rate × 1000</code>.</li>
-            <li>Ulangi 3–5 kali, ambil median. <b>Pakai perkiraan</b> hanya memakai RTT/2 + jitter, bukan total tap→speaker.</li>
-          </ol>
-        </details>
-
-        <p class="sheet-hint" data-delay-note></p>
-      </div>
-    </div>
-  </div>
-
   <!-- ══════════════ PANEL MIC (dua kolom) ══════════════ -->
   <div class="overlay hidden" id="mic-panel-overlay" aria-hidden="true">
     <div class="overlay-card mic-panel-card">
@@ -248,6 +189,12 @@
           <button class="icon-btn" data-overlay-close type="button">✕</button>
         </div>
       </div>
+      <div class="qr-tabs" data-micpanel-tabs role="tablist">
+        <button class="qr-tab is-active" data-micpanel-tab="mic" type="button" role="tab">Mic</button>
+        <button class="qr-tab" data-micpanel-tab="delay" type="button" role="tab">Test Delay</button>
+        <button class="qr-tab" data-micpanel-tab="eq" type="button" role="tab">EQ Musik</button>
+      </div>
+      <div class="panel-tab-pane is-active" data-micpanel-pane="mic">
       <div class="mic-panel-grid">
         <!-- Kolom kiri: grafik + kontrol -->
         <div class="mic-panel-channels">
@@ -303,10 +250,44 @@
           </div>
         </div>
       </div>
+      </div>
+        <div class="panel-tab-pane" data-micpanel-pane="delay">
+          <div class="overlay-body delay-panel">
+            <p class="sheet-hint">Cek koneksi mic + estimasi kelambatan. Panel ini membaca statistik WebRTC + audio output.</p>
+            <div class="delay-source-row">
+              <label class="seg-label" for="delay-channel">Mic sumber</label>
+              <select class="field" id="delay-channel" data-delay-channel>
+                <option value="1">MIC 1</option>
+                <option value="2">MIC 2</option>
+                <option value="3">MIC 3</option>
+              </select>
+              <button class="btn-primary" data-delay-run type="button">Cek Latency</button>
+            </div>
+            <div class="delay-metrics" data-delay-metrics>
+              <div class="delay-metric"><span>Status</span><output data-delay-status>Belum diuji</output></div>
+              <div class="delay-metric"><span>Jalur</span><output data-delay-path>-</output></div>
+              <div class="delay-metric"><span>RTT</span><output data-delay-rtt>-</output></div>
+              <div class="delay-metric"><span>Jitter buffer</span><output data-delay-jitter>-</output></div>
+              <div class="delay-metric delay-metric-main"><span>RTT/2 + jitter</span><output data-delay-estimate>-</output></div>
+              <div class="delay-metric"><span>Audio output latency</span><output data-delay-audio-latency>-</output></div>
+              <div class="delay-metric"><span>Audio base latency</span><output data-delay-audio-base>-</output></div>
+            </div>
+            <button class="btn-primary delay-apply" data-delay-apply type="button">Pakai perkiraan ke Sync Delay</button>
+            <button class="btn-ghost" data-delay-reset type="button">Reset Sync Delay</button>
+            <p class="sheet-hint" data-delay-note></p>
+          </div>
+        </div>
+        <div class="panel-tab-pane" data-micpanel-pane="eq">
+          <div class="overlay-body">
+            <p class="sheet-hint">Berlaku untuk file lokal / URL video yang didukung. YouTube tetap direct (tanpa EQ).</p>
+            <label class="sync-control"><span>Bass</span><output data-music-bass-val>0</output>
+              <input type="range" min="-10" max="10" value="0" step="1" data-music-bass></label>
+            <label class="sync-control"><span>Treble</span><output data-music-treble-val>0</output>
+              <input type="range" min="-10" max="10" value="0" step="1" data-music-treble></label>
+          </div>
+        </div>
     </div>
   </div>
-
-  <!-- ══════════════ PANEL QR (3 tab — satu QR per mic) ══════════════ -->
   <div class="overlay hidden qr-panel-overlay" id="qr-panel-overlay" aria-hidden="true">
     <div class="overlay-card mic-panel-card qr-panel-card">
       <div class="overlay-head">
