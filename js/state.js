@@ -38,15 +38,15 @@
     currentIndex: -1,
     playing: false,
     micChannels: [
-      { ch: 1, connected: false, volume: 100, echo: 0, reverb: 0 },
-      { ch: 2, connected: false, volume: 100, echo: 0, reverb: 0 },
-      { ch: 3, connected: false, volume: 100, echo: 0, reverb: 0 }
+      { ch: 1, connected: false, volume: 100 },
+      { ch: 2, connected: false, volume: 100 },
+      { ch: 3, connected: false, volume: 100 }
     ],
     masterVolume: 100,
     masterMute: false,
     masterBass: 0,      // -100..100 (0 = netral)
     masterTreble: 0,
-    screenMic: { on: false, volume: 100, echo: 0, reverb: 0 },
+    screenMic: { on: false, volume: 100 },
 
     // mic
     mic: {
@@ -108,9 +108,8 @@
     } catch (_) {}
   }
   function saveChannelFx() {
-    savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume, echo: c.echo, reverb: c.reverb })));
-    const s = state.screenMic;
-    savePref(KEYS.screenMicFx, { volume: s.volume, echo: s.echo || 0, reverb: s.reverb || 0 });
+    savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume })));
+    savePref(KEYS.screenMicFx, { volume: state.screenMic.volume });
   }
   function saveMasterFx() {
     savePref(KEYS.masterFx, { bass: state.masterBass, treble: state.masterTreble });

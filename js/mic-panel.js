@@ -124,8 +124,6 @@
     for (let ch = 1; ch <= 4; ch++) {
       const vol = document.querySelector('[data-ch-vol="' + ch + '"]');
       const volVal = document.querySelector('[data-ch-vol-val="' + ch + '"]');
-      const echo = document.querySelector('[data-ch-echo="' + ch + '"]');
-      const echoVal = document.querySelector('[data-ch-echo-val="' + ch + '"]');
       const m = ch <= 3 ? state.micChannels[ch - 1] : state.screenMic;
 
       if (vol) {
@@ -135,28 +133,6 @@
           m.volume = +vol.value;
           if (volVal) volVal.textContent = m.volume + "%";
           A.setChannelVolume(ch, m.volume);
-          saveChannelFx();
-        });
-      }
-      if (echo) {
-        echo.value = m.echo;
-        if (echoVal) echoVal.textContent = m.echo + "%";
-        echo.addEventListener("input", () => {
-          m.echo = +echo.value;
-          if (echoVal) echoVal.textContent = m.echo + "%";
-          A.setChannelEcho(ch, m.echo);
-          saveChannelFx();
-        });
-      }
-      const rev = document.querySelector('[data-ch-reverb="' + ch + '"]');
-      const revVal = document.querySelector('[data-ch-reverb-val="' + ch + '"]');
-      if (rev) {
-        rev.value = m.reverb || 0;
-        if (revVal) revVal.textContent = (m.reverb || 0) + "%";
-        rev.addEventListener("input", () => {
-          m.reverb = +rev.value;
-          if (revVal) revVal.textContent = m.reverb + "%";
-          A.setChannelReverb(ch, m.reverb);
           saveChannelFx();
         });
       }

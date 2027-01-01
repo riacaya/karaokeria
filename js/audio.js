@@ -161,43 +161,23 @@
     for (let ch = 1; ch <= 4; ch++) {
       const settings = ch <= 3 ? state.micChannels[ch - 1] : state.screenMic;
       const vol = ac.createGain();
-      const dry = ac.createGain();
-      const delay = ac.createDelay(1);
-      const fb = ac.createGain();
-      const wet = ac.createGain();
-      const rev = ac.createConvolver();
-      const revWet = ac.createGain();
-      const mix = ac.createGain();
       const analyser = ac.createAnalyser();
       const output = ac.createGain();
       analyser.fftSize = 512;
       analyser.smoothingTimeConstant = 0.75;
+      vol.gain.value = Math.max(0, Math.min(2, ((settings && settings.volume) || 100) / 100));
 
-      delay.delayTime.value = 0.28;
-      fb.gain.value = 0.32;
-      dry.gain.value = 1;
-      wet.gain.value = 0;
-      rev.buffer = createImpulse(ac, 1.1, 2.2);
-      // Echo/Reverb dimiliki laman Mic; layar hanya menerima stream yang sudah diproses.
-      revWet.gain.value = 0;
-      vol.gain.value = (settings.volume || 100) / 100;
-
-      // input → vol → (dry | echo | reverb) → mix → analyser → master → speaker
-      vol.connect(dry); dry.connect(mix);
-      vol.connect(delay);
-      delay.connect(fb); fb.connect(delay);
-      delay.connect(wet); wet.connect(mix);
-      vol.connect(rev); rev.connect(revWet); revWet.connect(mix);
-      mix.connect(analyser);
-      mix.connect(masterAnalyser);
-      const speakerGain = ac.createGain();
+      // input -> vol -> analyser -> output -> (speaker / fallback dest)
+      vol.connect(analyser);
       analyser.connect(output);
+      const speakerGain = ac.createGain();
       output.connect(speakerGain);
       speakerGain.connect(master);
+      output.connect(masterAnalyser);
       const dest = ac.createMediaStreamDestination();
       output.connect(dest);
 
-      channels[ch] = { source: null, vol, dry, delay, fb, wet, rev, revWet, mix, analyser, output, speakerGain, dest, stream: null, viz: null, fallback: null, nativeOutput: false };
+      channels[ch] = { source: null, vol, analyser, output, speakerGain, dest, stream: null, viz: null, fallback: null, nativeOutput: false };
     }
     mixer = { ac, master, bassFilter, trebleFilter, masterAnalyser, channels };
     ac.addEventListener("statechange", syncFallbacks);
@@ -241,16 +221,7 @@
       }
     }
   }
-  function setChannelEcho(ch, v) {
-    if (!mixer) return;
-    const c = mixer.channels[ch];
-    if (c) c.wet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.6));
-  }
-  function setChannelReverb(ch, v) {
-    if (!mixer) return;
-    const c = mixer.channels[ch];
-    if (c) c.revWet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.5));
-  }
+
   function setMasterVolume(v) {
     if (!mixer) return;
     mixer.master.gain.value = state.masterMute ? 0 : Math.max(0, Math.min(1.5, v / 100));
@@ -294,8 +265,6 @@
     attachChannel(4, stream);
     c.isLocal = true;
     setChannelVolume(4, state.screenMic.volume ?? 100);
-    setChannelEcho(4, state.screenMic.echo || 0);
-    setChannelReverb(4, state.screenMic.reverb || 0);
     stream.getAudioTracks().forEach((track) => track.addEventListener("ended", () => stopScreenMic()));
     return true;
   }
@@ -374,18 +343,6 @@
   function setMediaBass(v) { const m = ensureMediaEq(); m.bass.gain.value = Math.max(-12, Math.min(12, (+v || 0) * 1.2)); }
   function setMediaTreble(v) { const m = ensureMediaEq(); m.treble.gain.value = Math.max(-12, Math.min(12, (+v || 0) * 1.2)); }
 
-  function createImpulse(ac, seconds, decay) {
-    const rate = ac.sampleRate;
-    const len = Math.floor(rate * seconds);
-    const buf = ac.createBuffer(2, len, rate);
-    for (let c = 0; c < 2; c++) {
-      const data = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
-    }
-    return buf;
-  }
 
   async function startMic() {
     if (mic) return mic;
@@ -399,58 +356,29 @@
     }
     const stream = await navigator.mediaDevices.getUserMedia({
       video: false,
-      audio: { autoGainControl: m.agc, echoCancellation: false, noiseSuppression: true }
+      audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false }
     });
     const ac = new AC();
     if (ac.state === "suspended") await ac.resume().catch(() => {});
 
     const src = ac.createMediaStreamSource(stream);
     const gain = ac.createGain();
-    gain.gain.value = m.volume / 100;
-
-    const limiter = ac.createDynamicsCompressor();
-    applyLimiter(limiter, m.limiter);
+    gain.gain.value = Math.max(0, Math.min(2, ((m.volume || 100) / 100)));
 
     const analyser = ac.createAnalyser();
     analyser.fftSize = 512;
     analyser.smoothingTimeConstant = 0.7;
 
     const dest = ac.createMediaStreamDestination();
-
-    // echo: delay + umpan balik
-    const delay = ac.createDelay(1); delay.delayTime.value = 0.28;
-    const fb = ac.createGain(); fb.gain.value = 0.32;
-    const echoWet = ac.createGain(); echoWet.gain.value = (m.echo / 100) * 0.6;
-    delay.connect(fb); fb.connect(delay);
-    delay.connect(echoWet); echoWet.connect(dest);
-
-    // reverb: konvolusi impulse sederhana
-    const reverb = ac.createConvolver();
-    reverb.buffer = createImpulse(ac, 1.2, 2.4);
-    const reverbWet = ac.createGain(); reverbWet.gain.value = (m.reverb / 100) * 0.5;
-    reverb.connect(reverbWet); reverbWet.connect(dest);
-
-    src.connect(gain); gain.connect(limiter);
-    limiter.connect(analyser);
-    limiter.connect(dest);
-    limiter.connect(delay);
-    limiter.connect(reverb);
+    src.connect(gain);
+    gain.connect(analyser);
+    gain.connect(dest);
 
     const track = stream.getAudioTracks()[0];
     if (track) track.enabled = !m.mute;
 
-    mic = { ac, stream, track, src, gain, limiter, analyser, dest, delay, fb, echoWet, reverb, reverbWet };
-    toast("Izin mikrofon diberikan.");
+    mic = { ac, stream, track, src, gain, analyser, dest };
     return mic;
-  }
-
-  function applyLimiter(node, on) {
-    if (on) {
-      node.threshold.value = -6; node.knee.value = 0; node.ratio.value = 16;
-      node.attack.value = 0.003; node.release.value = 0.25;
-    } else {
-      node.threshold.value = 0; node.knee.value = 30; node.ratio.value = 1;
-    }
   }
 
   function stopMic() {
@@ -465,13 +393,6 @@
   function micAnalyser() { return mic ? mic.analyser : null; }
 
   function setMicVolume(v) { if (mic) mic.gain.gain.value = Math.max(0, Math.min(2, v / 100)); }
-  function setMicEcho(v) { if (mic) mic.echoWet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.6)); }
-  function setMicReverb(v) { if (mic) mic.reverbWet.gain.value = Math.max(0, Math.min(1, (v / 100) * 0.5)); }
-  function setMicLimiter(on) { if (mic) applyLimiter(mic.limiter, on); }
-  async function setMicAgc(on) {
-    if (!mic) return;
-    try { await mic.track.applyConstraints({ autoGainControl: on }); } catch (_) {}
-  }
   function setMicMute(mute) { if (mic && mic.track) mic.track.enabled = !mute; }
 
   function resumeAll() {
@@ -487,14 +408,14 @@
   window.RK.audio = {
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
-    setChannelVolume, setChannelEcho, setChannelReverb, setMasterVolume, setMasterMute,
+    setChannelVolume, setMasterVolume, setMasterMute,
     setMasterBass, setMasterTreble, channelAnalyser, masterAnalyser,
     startScreenMic, stopScreenMic,
     mixerState, outputStats,
     enableNativeOutput,
     attachMediaEq, bypassMediaEq, setMediaBass, setMediaTreble,
     startMic, stopMic, micStream, micAnalyser,
-    setMicVolume, setMicEcho, setMicReverb, setMicLimiter, setMicAgc, setMicMute,
+    setMicVolume, setMicMute,
     resumeAll, ctxState
   };
 })();
