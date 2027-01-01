@@ -590,8 +590,9 @@
         if (b.connect) await Promise.resolve(b.connect(host, LAN_PORT));
         lan.micWs = { readyState: 1, send: (t) => { try { b.send(t); } catch (_) {} }, close: () => { try { b.stop && b.stop(); } catch (_) {} } };
         logMic("LAN: menghubungi " + host + "...");
-        setTimeout(() => { try { b.send(JSON.stringify({ type: "hello", role: "mic", ch, room: code })); } catch (_) {} }, 600);
-        setTimeout(() => { if (state.mic.on && !lan.micPc) startLanOffer(); }, 1400);
+        // Kirim hello setelah koneksi terbuka; fallback timer kalau event open telat.
+        setTimeout(() => { if (state.mic.on && !micConnected()) lanSendObj(null, { type: "hello", role: "mic", ch, room: code }); }, 1200);
+        setTimeout(() => { if (state.mic.on && !lan.micPc) startLanOffer(); }, 2600);
         return true;
       } catch (e) { console.warn("lan bridge fail", e); }
     }
