@@ -261,6 +261,35 @@
   }
   function ctxState() { return mixer && mixer.ac ? mixer.ac.state : "none"; }
 
+  /* ===== Music EQ (jalur musik) ===== */
+  let mediaEq = null;
+  function ensureMediaEq() {
+    const ac = ensureMixer().ac;
+    if (mediaEq && mediaEq.ac === ac) return mediaEq;
+    const bass = ac.createBiquadFilter(); bass.type = "lowshelf"; bass.frequency.value = 200; bass.gain.value = 0;
+    const treble = ac.createBiquadFilter(); treble.type = "highshelf"; treble.frequency.value = 3000; treble.gain.value = 0;
+    bass.connect(treble);
+    treble.connect(ac.destination);
+    mediaEq = { ac, bass, treble, source: null, el: null };
+    return mediaEq;
+  }
+  function attachMediaEq(el) {
+    if (!el) return;
+    const m = ensureMediaEq();
+    try {
+      if (m.el !== el) { m.source = m.ac.createMediaElementSource(el); m.el = el; }
+      try { m.source.disconnect(); } catch (_) {}
+      m.source.connect(m.bass);
+    } catch (e) { console.warn("attachMediaEq", e); }
+  }
+  function bypassMediaEq() {
+    if (!mediaEq || !mediaEq.source) return;
+    try { mediaEq.source.disconnect(); } catch (_) {}
+    try { mediaEq.source.connect(mediaEq.ac.destination); } catch (_) {}
+  }
+  function setMediaBass(v) { const m = ensureMediaEq(); m.bass.gain.value = Math.max(-12, Math.min(12, (+v || 0) * 1.2)); }
+  function setMediaTreble(v) { const m = ensureMediaEq(); m.treble.gain.value = Math.max(-12, Math.min(12, (+v || 0) * 1.2)); }
+
   window.RK.audio = Object.assign(window.RK.audio || {}, {
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
