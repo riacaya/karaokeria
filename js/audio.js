@@ -75,57 +75,6 @@
   /* ══════════ MIXER LAYAR — 3 channel ══════════ */
   let mixer = null;
 
-  function stopFallback(c) {
-    if (!c || !c.fallback) return;
-    try { c.fallback.pause(); c.fallback.srcObject = null; c.fallback.remove(); } catch (_) {}
-    c.fallback = null;
-    c.nativeOutput = false;
-    if (c.speakerGain) c.speakerGain.gain.value = 1;
-  }
-
-  function startFallback(c) {
-    if (!c || !c.stream || c.isLocal) return Promise.resolve(false);
-    // Remote mic: elemen <audio> sudah jadi sumber WebAudio (FX chain) di attachChannel.
-    if (c.fallback && c.source && typeof MediaElementSourceNode !== "undefined" && c.source instanceof MediaElementSourceNode) {
-      c.fallback.muted = false;
-      c.fallback.volume = 1;
-      const p = c.fallback.paused ? c.fallback.play() : Promise.resolve();
-      return Promise.resolve(p).then(() => { c.nativeOutput = true; return true; }, () => false);
-    }
-    // Legacy/fallback: putar stream mentah langsung.
-    const outStream = c.stream;
-    if (!c.fallback) {
-      const audio = document.createElement("audio");
-      audio.autoplay = true;
-      audio.playsInline = true;
-      audio.style.display = "none";
-      audio.srcObject = outStream;
-      document.body.appendChild(audio);
-      c.fallback = audio;
-    } else if (c.fallback.srcObject !== outStream) {
-      c.fallback.srcObject = outStream;
-    }
-    c.fallback.volume = Math.max(0, Math.min(1, (c.vol ? c.vol.gain.value : 1) * (state.masterVolume / 100)));
-    c.fallback.muted = !!state.masterMute;
-    return c.fallback.play().then(() => {
-      c.nativeOutput = true;
-      if (c.speakerGain) c.speakerGain.gain.value = 0;
-      return true;
-    }, () => false);
-  }
-
-  function syncFallbacks() {
-    if (!mixer) return;
-    const blocked = mixer.ac.state !== "running";
-    Object.keys(mixer.channels).forEach((key) => {
-      const c = mixer.channels[key];
-      if (c.isLocal) return;
-      // Untuk remote stream (mic HP), fallback <audio> adalah jalur paling stabil di WebView2.
-      if (c.stream) startFallback(c);
-      else if (blocked) startFallback(c);
-    });
-  }
-
   function makeImpulse(ac, seconds, decay) {
     const rate = ac.sampleRate;
     const len = Math.max(1, Math.floor(rate * seconds));
@@ -148,117 +97,91 @@
     master.connect(ac.destination);
 
     const channels = {};
-    const masterAnalyser = ac.createAnalyser();
-    masterAnalyser.fftSize = 512;
-    masterAnalyser.smoothingTimeConstant = 0.75;
     for (let ch = 1; ch <= 4; ch++) {
       const settings = ch <= 3 ? state.micChannels[ch - 1] : state.screenMic;
       const vol = ac.createGain();
-      const analyser = ac.createAnalyser();
-      const output = ac.createGain();
-      analyser.fftSize = 512;
-      analyser.smoothingTimeConstant = 0.75;
       vol.gain.value = Math.max(0, Math.min(2, ((settings && settings.volume) || 100) / 100));
 
-      // input -> [bass/treble] -> vol -> analyser -> output -> (speaker / fallback dest)
-      const chBass = ac.createBiquadFilter();
-      chBass.type = "lowshelf"; chBass.frequency.value = 200;
-      chBass.gain.value = 0;
-      const chTreble = ac.createBiquadFilter();
-      chTreble.type = "highshelf"; chTreble.frequency.value = 3200;
-      chTreble.gain.value = 0;
-      chBass.connect(chTreble);
-      chTreble.connect(vol);
+      const bass = ac.createBiquadFilter();
+      bass.type = "lowshelf";
+      bass.frequency.value = 200;
+      bass.gain.value = 0;
 
-      vol.connect(analyser);
-      analyser.connect(output);
-      const speakerGain = ac.createGain();
-      output.connect(speakerGain);
-      speakerGain.connect(master);
-      output.connect(masterAnalyser);
-      const dest = ac.createMediaStreamDestination();
-      output.connect(dest);
+      const treble = ac.createBiquadFilter();
+      treble.type = "highshelf";
+      treble.frequency.value = 3200;
+      treble.gain.value = 0;
 
-      // Echo (delay + feedback)
+      const analyser = ac.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.75;
+
+      // Jalur: source -> vol -> bass -> treble -> analyser -> master -> speaker
+      vol.connect(bass);
+      bass.connect(treble);
+      treble.connect(analyser);
+      analyser.connect(master);
+
+      // Echo
       const echoDelay = ac.createDelay(1.0);
-      echoDelay.delayTime.value = 0.22;
+      echoDelay.delayTime.value = 0.25;
       const echoFeedback = ac.createGain();
       echoFeedback.gain.value = 0.25;
       const echoGain = ac.createGain();
       echoGain.gain.value = 0;
-      output.connect(echoDelay);
+      treble.connect(echoDelay);
       echoDelay.connect(echoFeedback);
       echoFeedback.connect(echoDelay);
       echoDelay.connect(echoGain);
       echoGain.connect(master);
 
-      // Reverb (convolver)
+      // Reverb
       const reverbConvolver = ac.createConvolver();
       try { reverbConvolver.buffer = makeImpulse(ac, 2.2, 2.2); } catch (_) {}
       const reverbGain = ac.createGain();
       reverbGain.gain.value = 0;
-      output.connect(reverbConvolver);
+      treble.connect(reverbConvolver);
       reverbConvolver.connect(reverbGain);
       reverbGain.connect(master);
 
-      channels[ch] = { source: null, vol, analyser, output, speakerGain, dest, stream: null, viz: null, fallback: null, nativeOutput: false,
-        chBass, chTreble, echoDelay, echoFeedback, echoGain, reverbConvolver, reverbGain, inputNode: chBass };
+      channels[ch] = {
+        source: null, stream: null, el: null, fallback: null,
+        vol, bass, treble, analyser,
+        echoDelay, echoFeedback, echoGain, reverbConvolver, reverbGain,
+        chBass: bass, chTreble: treble, inputNode: vol
+      };
     }
-    mixer = { ac, master, masterAnalyser, channels };
-    ac.addEventListener("statechange", syncFallbacks);
+    mixer = { ac, master, channels };
     return mixer;
   }
 
-  async function attachChannel(ch, stream, opts) {
+  function attachChannel(ch, stream, opts) {
     const m = ensureMixer();
     const c = m.channels[ch];
     if (!c) return;
     detachChannel(ch);
-    try {
-      c.stream = stream;
-      c.isLocal = !!(opts && opts.local) || ch === 4;
-      if (c.isLocal) {
-        c.source = m.ac.createMediaStreamSource(stream);
-        c.source.connect(c.inputNode || c.vol);
-      } else {
-        // Remote mic: mainkan lewat <audio> lalu lewat WebAudio FX chain.
-        const audio = document.createElement("audio");
-        audio.autoplay = true;
-        audio.playsInline = true;
-        audio.muted = false;
-        audio.volume = 1;
-        audio.style.display = "none";
-        audio.srcObject = stream;
-        document.body.appendChild(audio);
-        c.fallback = audio;
-        let usedElementSource = false;
-        try {
-          c.source = m.ac.createMediaElementSource(audio);
-          usedElementSource = true;
-        } catch (_) {
-          c.source = m.ac.createMediaStreamSource(stream);
-        }
-        c.source.connect(c.inputNode || c.vol);
-        if (usedElementSource) {
-          // audio keluar lewat WebAudio graph (FX aktif)
-          c.nativeOutput = false;
-          if (c.speakerGain) c.speakerGain.gain.value = 1;
-          audio.play().catch(() => {});
-          try { window.RK.debugLog && window.RK.debugLog.push("audio: ch"+ch+" WebAudio FX path"); } catch(_) {}
-        } else {
-          // fallback: suara tetap keluar dari elemen, FX tidak bisa lewat jalur ini
-          c.nativeOutput = true;
-          if (c.speakerGain) c.speakerGain.gain.value = 0;
-          audio.play().catch(() => {});
-          try { window.RK.debugLog && window.RK.debugLog.push("audio: ch"+ch+" RAW fallback path (no FX)"); } catch(_) {}
-        }
-      }
-      // pastikan context aktif
-      if (m.ac.state === "suspended") m.ac.resume().catch(() => {});
-      try { if (window.RK && window.RK.state && window.RK.state.micFx) setMicFx(window.RK.state.micFx); } catch (_) {}
-      setTimeout(syncFallbacks, 100);
-      syncFallbacks();
-    } catch (e) { console.warn("attachChannel", e); }
+    c.stream = stream;
+    c.isLocal = !!(opts && opts.local) || ch === 4;
+
+    // Jalur mic: stream -> <audio> -> MediaElementSource -> bass -> treble -> vol -> analyser -> master -> speaker
+    const audio = document.createElement("audio");
+    audio.autoplay = true;
+    audio.playsInline = true;
+    audio.muted = false;
+    audio.volume = 1;
+    audio.style.display = "none";
+    audio.srcObject = stream;
+    document.body.appendChild(audio);
+    c.el = audio;
+
+    try { c.source = m.ac.createMediaElementSource(audio); }
+    catch (_) { c.source = m.ac.createMediaStreamSource(stream); }
+
+    c.source.connect(c.bass);
+    if (m.ac.state === "suspended") m.ac.resume().catch(() => {});
+    audio.play().catch(() => {});
+    if (ch === 1) setMicFx((window.RK && window.RK.state && window.RK.state.micFx) || { bass: 0, treble: 0, echo: 0, reverb: 0 });
+    try { window.RK.debugLog && window.RK.debugLog.push("audio: attach ch"+ch); } catch (_) {}
   }
 
   function detachChannel(ch) {
@@ -266,46 +189,32 @@
     const c = mixer.channels[ch];
     if (!c) return;
     try { c.source && c.source.disconnect(); } catch (_) {}
-    stopFallback(c);
+    try { if (c.el) { c.el.pause(); c.el.srcObject = null; c.el.remove(); } } catch (_) {}
+    try { if (c.fallback) { c.fallback.pause(); c.fallback.srcObject = null; c.fallback.remove(); } } catch (_) {}
     c.source = null;
     c.stream = null;
+    c.el = null;
+    c.fallback = null;
   }
 
   function setChannelVolume(ch, v) {
     if (!mixer) return;
     const c = mixer.channels[ch];
-    if (c) {
-      c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
-      if (c.fallback && !(c.source instanceof MediaElementSourceNode)) {
-        const processed = mixer.ac.state === "running" && c.dest && c.fallback.srcObject === c.dest.stream;
-        c.fallback.volume = processed
-          ? Math.max(0, Math.min(1, state.masterVolume / 100))
-          : Math.max(0, Math.min(1, (v / 100) * (state.masterVolume / 100)));
-      }
-    }
+    if (c) c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
   }
-
   function setMasterVolume(v) {
     if (!mixer) return;
     mixer.master.gain.value = state.masterMute ? 0 : Math.max(0, Math.min(1.5, v / 100));
-    Object.keys(mixer.channels).forEach((key) => {
-      const c = mixer.channels[key];
-      if (c.fallback && !(c.source instanceof MediaElementSourceNode)) {
-        const processed = mixer.ac.state === "running" && c.dest && c.fallback.srcObject === c.dest.stream;
-        c.fallback.volume = processed
-          ? Math.max(0, Math.min(1, v / 100))
-          : Math.max(0, Math.min(1, (c.vol.gain.value || 1) * (v / 100)));
-      }
-    });
   }
   function setMasterMute(mute) {
     if (!mixer) return;
     mixer.master.gain.value = mute ? 0 : Math.max(0, Math.min(1.5, state.masterVolume / 100));
-    Object.keys(mixer.channels).forEach((key) => {
-      const c = mixer.channels[key];
-      if (c.fallback && !(c.source instanceof MediaElementSourceNode)) c.fallback.muted = !!mute;
-    });
   }
+  function channelAnalyser(ch) {
+    return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
+  }
+  function masterAnalyser() { return mixer && mixer.channels[1] ? mixer.channels[1].analyser : null; }
+
   function setMicFx(fx) {
     if (!mixer) return;
     const b = Math.max(-10, Math.min(10, +fx.bass || 0));
@@ -358,12 +267,7 @@
       sampleRate: ac.sampleRate || null
     };
   }
-  function enableNativeOutput() {
-    if (!mixer) return Promise.resolve(false);
-    // Jalur native per-stream terbukti kompatibel untuk Chrome/Windows pada perangkat ini.
-    return Promise.all(Object.keys(mixer.channels).map((key) => startFallback(mixer.channels[key])))
-      .then((results) => results.some(Boolean));
-  }
+  function enableNativeOutput() { return Promise.resolve(true); }
 
   /* ══════════ FX MIC (halaman mic) ══════════ */
   let mic = null; // { ac, src, gain, limiter, analyser, dest, echo*, reverb*, stream, track }
@@ -453,7 +357,7 @@
     mic = null;
   }
 
-  // Kirim stream hasil rantai FX (gain → limiter → echo/reverb), seperti referensi.
+  // Kirim stream mic (capture -> volume -> dest).
   function micStream() { return mic ? mic.dest.stream : null; }
   function micAnalyser() { return mic ? mic.analyser : null; }
 

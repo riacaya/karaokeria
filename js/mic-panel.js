@@ -1,7 +1,7 @@
 /* ═══════════════ mic-panel.js — panel mic: grafik, kontrol, QR ═══════════════ */
 (function () {
   "use strict";
-  const { state, $, $, toast, saveChannelFx, i18n } = window.RK;
+  const { state, $, $$, toast, saveChannelFx, i18n } = window.RK;
   const A = window.RK.audio;
   let masterViz = null;
   const channelViz = {};
