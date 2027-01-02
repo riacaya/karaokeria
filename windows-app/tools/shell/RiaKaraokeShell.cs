@@ -729,21 +729,28 @@ namespace RiaKaraokeShell
         private const string ShimJs = @"
 (function(){
   if(!window.chrome||!window.chrome.webview||!window.chrome.webview.hostObjects)return;
-  var host=window.chrome.webview.hostObjects.RKLAN;
+  var ho = window.chrome.webview.hostObjects;
+  var host = ho.sync && ho.sync.RKLAN ? ho.sync.RKLAN : ho.RKLAN;
   if(!host)return;
-  function fire(p){ if(p&&p.then)p.then(null,function(){}); return p; }
+  function call(name, args, fallback){
+    try {
+      var fn = host[name];
+      if (typeof fn !== 'function') return fallback;
+      return fn.apply(host, args || []);
+    } catch(e) { return fallback; }
+  }
   window.RKLAN={
     available:function(){return true;},
-    startServer:function(room){return host.startServer(room || """");},
-    send:function(m){try{fire(host.send(m));}catch(e){}return true;},
-    discover:function(){try{return host.discover();}catch(e){return false;}},
-    stopDiscovery:function(){try{fire(host.stopDiscovery());}catch(e){}return true;},
-    connect:function(h,p){try{fire(host.connect(h,p));}catch(e){}return true;},
-    stop:function(){try{fire(host.stop());}catch(e){}},
-    startWifiDirect:function(role){try{return host.startWifiDirect(role || """");}catch(e){return ""false"";}},
-    stopWifiDirect:function(){try{fire(host.stopWifiDirect());}catch(e){}return true;},
-    openSoundSettings:function(){try{fire(host.openSoundSettings());}catch(e){}return true;},
-    openVolumeMixer:function(){try{fire(host.openVolumeMixer());}catch(e){}return true;}
+    startServer:function(room){ return call('startServer',[room||""""], ''); },
+    send:function(m){ return call('send',[m], 'false') === 'true'; },
+    discover:function(){ return call('discover',[], 'false') === 'true'; },
+    stopDiscovery:function(){ call('stopDiscovery',[], 'false'); return true; },
+    connect:function(h,p){ return call('connect',[h,p], 'false') === 'true'; },
+    stop:function(){ call('stop',[], 'false'); },
+    startWifiDirect:function(role){ return call('startWifiDirect',[role||""""], 'false') === 'true'; },
+    stopWifiDirect:function(){ call('stopWifiDirect',[], 'false'); return true; },
+    openSoundSettings:function(){ call('openSoundSettings',[], 'false'); return true; },
+    openVolumeMixer:function(){ call('openVolumeMixer',[], 'false'); return true; }
   };
   window.chrome.webview.addEventListener('message',function(event){
     try{
