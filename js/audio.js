@@ -145,18 +145,7 @@
     const ac = new AC();
     const master = ac.createGain();
     master.gain.value = state.masterMute ? 0 : state.masterVolume / 100;
-    // EQ master: bass (lowshelf) + treble (highshelf) sebelum speaker
-    const bassFilter = ac.createBiquadFilter();
-    bassFilter.type = "lowshelf";
-    bassFilter.frequency.value = 220;
-    bassFilter.gain.value = ((state.masterBass || 0) / 100) * 12;
-    const trebleFilter = ac.createBiquadFilter();
-    trebleFilter.type = "highshelf";
-    trebleFilter.frequency.value = 3200;
-    trebleFilter.gain.value = ((state.masterTreble || 0) / 100) * 12;
-    master.connect(bassFilter);
-    bassFilter.connect(trebleFilter);
-    trebleFilter.connect(ac.destination);
+    master.connect(ac.destination);
 
     const channels = {};
     const masterAnalyser = ac.createAnalyser();
@@ -215,7 +204,7 @@
       channels[ch] = { source: null, vol, analyser, output, speakerGain, dest, stream: null, viz: null, fallback: null, nativeOutput: false,
         chBass, chTreble, echoDelay, echoFeedback, echoGain, reverbConvolver, reverbGain, inputNode: chBass };
     }
-    mixer = { ac, master, bassFilter, trebleFilter, masterAnalyser, channels };
+    mixer = { ac, master, masterAnalyser, channels };
     ac.addEventListener("statechange", syncFallbacks);
     return mixer;
   }
@@ -317,15 +306,6 @@
       if (c.fallback && !(c.source instanceof MediaElementSourceNode)) c.fallback.muted = !!mute;
     });
   }
-  function setMasterBass(v) {
-    if (!mixer) return;
-    mixer.bassFilter.gain.value = Math.max(-12, Math.min(12, (v / 100) * 12));
-  }
-  function setMasterTreble(v) {
-    if (!mixer) return;
-    mixer.trebleFilter.gain.value = Math.max(-12, Math.min(12, (v / 100) * 12));
-  }
-
   function setMicFx(fx) {
     if (!mixer) return;
     const b = Math.max(-10, Math.min(10, +fx.bass || 0));
@@ -494,7 +474,7 @@
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
     setChannelVolume, setMasterVolume, setMasterMute,
-    setMasterBass, setMasterTreble, setMicFx, channelAnalyser, masterAnalyser,
+    setMicFx, channelAnalyser, masterAnalyser,
     startScreenMic, stopScreenMic,
     mixerState, outputStats,
     enableNativeOutput,

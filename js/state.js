@@ -13,13 +13,12 @@
     micFx: "rk-mic-fx",
     chFx: "rk-channel-fx",
     screenMicFx: "rk-screen-mic-fx",
-    masterFx: "rk-master-fx",
     micFx: "rk-mic-fx",
     playlist: "rk-playlist",
     lanHost: "rk-lan-host",
     syncDelay: "rk-music-sync-ms"
   };
-  const APP_VERSION = "2026.12.09.60";
+  const APP_VERSION = "2026.12.09.61";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
@@ -45,8 +44,6 @@
     ],
     masterVolume: 100,
     masterMute: false,
-    masterBass: 0,      // -100..100 (0 = netral)
-    masterTreble: 0,
     micFx: { bass: 0, treble: 0, echo: 0, reverb: 0 },
     screenMic: { on: false, volume: 100 },
 
@@ -99,11 +96,6 @@
       if (smf && typeof smf === "object") {
         state.screenMic.volume = smf.volume ?? 100;
       }
-      const mf = JSON.parse(localStorage.getItem(KEYS.masterFx) || "null");
-      if (mf) {
-        state.masterBass = mf.bass ?? 0;
-        state.masterTreble = mf.treble ?? 0;
-      }
       const mfx = JSON.parse(localStorage.getItem(KEYS.micFx) || "null");
       if (mfx && typeof mfx === "object") {
         state.micFx.bass = mfx.bass ?? 0;
@@ -122,9 +114,6 @@
   function saveChannelFx() {
     savePref(KEYS.chFx, state.micChannels.map((c) => ({ volume: c.volume })));
     savePref(KEYS.screenMicFx, { volume: state.screenMic.volume });
-  }
-  function saveMasterFx() {
-    savePref(KEYS.masterFx, { bass: state.masterBass, treble: state.masterTreble });
   }
   function saveMicFx() {
     savePref(KEYS.micFx, { bass: state.micFx.bass, treble: state.micFx.treble, echo: state.micFx.echo, reverb: state.micFx.reverb });
@@ -249,7 +238,7 @@
 
   window.RK = {
     $, $$, KEYS, APP_VERSION, ROOM_ALPHABET, SCREEN_PEER_PREFIX, LAN_PORT,
-    state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
+    state, loadPrefs, savePref, saveChannelFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
     toast, fmtTime, publicBase, lanAvailable, wifiDirectAvailable, lanHostDefault,
     debugLog, saveMicFx

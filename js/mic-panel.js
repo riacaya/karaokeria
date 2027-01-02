@@ -1,7 +1,7 @@
 /* ═══════════════ mic-panel.js — panel mic: grafik, kontrol, QR ═══════════════ */
 (function () {
   "use strict";
-  const { state, $, $$, toast, saveChannelFx, saveMasterFx, i18n } = window.RK;
+  const { state, $, $, toast, saveChannelFx, i18n } = window.RK;
   const A = window.RK.audio;
   let masterViz = null;
   const channelViz = {};
@@ -233,21 +233,7 @@
       });
     }
 
-    // EQ master: bass & treble (-100..100, 0 = netral)
-    const fmtSigned = (v) => (v > 0 ? "+" : "") + v + "%";
-    [["bass", "masterBass", "setMasterBass"], ["treble", "masterTreble", "setMasterTreble"]].forEach(([key, prop, fn]) => {
-      const el = $("[data-master-" + key + "]");
-      const val = $("[data-master-" + key + "-val]");
-      if (!el) return;
-      el.value = state[prop] || 0;
-      if (val) val.textContent = fmtSigned(state[prop] || 0);
-      el.addEventListener("input", () => {
-        state[prop] = +el.value;
-        if (val) val.textContent = fmtSigned(state[prop]);
-        A[fn](state[prop]);
-        saveMasterFx();
-      });
-    });
+
   }
 
   /* ── Tab Panel QR (MIC 1 / MIC 2 / MIC 3) ── */
