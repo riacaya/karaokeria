@@ -15,9 +15,10 @@
     if (!(state.role === "mic" && state.micStatusText)) {
       setChip("[data-conn-path]", path);
     }
-    setChip("[data-mic-count]", connectedCount() + "/3 mic");
+    const count = connectedCount();
+    setChip("[data-mic-count]", count + "/1 mic");
     const panelCount = $("[data-panel-mic-count]");
-    if (panelCount) panelCount.textContent = connectedCount() + "/3";
+    if (panelCount) panelCount.textContent = count + "/1";
   }
   function updateMicChips() {
     const live = state.mic.on && !state.mic.mute;
@@ -226,14 +227,9 @@
 
   /* ---------- LAN signaling (WebRTC over WS/bridge, tanpa internet) ---------- */
   async function handleLanOfferAsScreen(msg, senderWs) {
-    const ch = (msg.ch >= 1 && msg.ch <= 3) ? msg.ch : 1;
-    if (state.micChannels[ch - 1].connected) {
-      const free = state.micChannels.findIndex((x) => !x.connected);
-      if (free < 0) return;
-      msg.ch = free + 1;
-      return handleLanOfferAsScreen(msg, senderWs);
-    }
-    const targetCh = msg.ch;
+    // Sementara 1 mic saja (1:1 seperti referensi).
+    const targetCh = 1;
+    msg.ch = 1;
     const c = channels[targetCh];
     try { c.pc && c.pc.close(); } catch (_) {}
     c.ws = senderWs || null;
@@ -694,7 +690,7 @@
 
   async function startMic(code, ch, isRetry) {
     const norm = normalizeRoomCode(code);
-    state.mic.channel = ch >= 1 && ch <= 3 ? ch : 1;
+    state.mic.channel = 1; // sementara 1 mic dulu (seperti referensi 1:1)
     if (norm) state.mic.code = norm;
     clearMicRetry();
     clearTimeout(lan.fallbackTimer);

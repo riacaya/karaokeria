@@ -197,7 +197,7 @@
                 <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="1"></label>
             </div>
           </div>
-          <div class="channel-card" data-ch="2">
+          <div class="channel-card" data-ch="2" style="display:none">
             <div class="channel-head"><b>MIC 2</b><span class="channel-state" data-ch-status="2" data-i18n="waiting">menunggu</span></div>
             <div class="channel-eq" data-ch-eq="2"></div>
             <div class="channel-ctrl">
@@ -205,7 +205,7 @@
                 <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="2"></label>
             </div>
           </div>
-          <div class="channel-card" data-ch="3">
+          <div class="channel-card" data-ch="3" style="display:none">
             <div class="channel-head"><b>MIC 3</b><span class="channel-state" data-ch-status="3" data-i18n="waiting">menunggu</span></div>
             <div class="channel-eq" data-ch-eq="3"></div>
             <div class="channel-ctrl">
@@ -262,8 +262,8 @@
       </div>
       <div class="qr-tabs" data-qr-tabs role="tablist">
         <button class="qr-tab is-active" data-qr-tab="1" type="button" role="tab">MIC 1</button>
-        <button class="qr-tab" data-qr-tab="2" type="button" role="tab">MIC 2</button>
-        <button class="qr-tab" data-qr-tab="3" type="button" role="tab">MIC 3</button>
+        <button class="qr-tab" data-qr-tab="2" type="button" role="tab" style="display:none">MIC 2</button>
+        <button class="qr-tab" data-qr-tab="3" type="button" role="tab" style="display:none">MIC 3</button>
       </div>
       <div class="qr-panel-body">
         <div class="qr-card is-active" data-qr-ch="1">
@@ -274,7 +274,7 @@
             <button class="mini-btn" data-ch-copy="1" type="button" data-i18n="copyLink">Salin tautan</button>
           </div>
         </div>
-        <div class="qr-card" data-qr-ch="2">
+        <div class="qr-card" data-qr-ch="2" style="display:none">
           <div class="qr-box" data-ch-qr="2"></div>
           <div class="qr-meta">
             <b>MIC 2</b>
@@ -282,7 +282,7 @@
             <button class="mini-btn" data-ch-copy="2" type="button" data-i18n="copyLink">Salin tautan</button>
           </div>
         </div>
-        <div class="qr-card" data-qr-ch="3">
+        <div class="qr-card" data-qr-ch="3" style="display:none">
           <div class="qr-box" data-ch-qr="3"></div>
           <div class="qr-meta">
             <b>MIC 3</b>
@@ -479,4 +479,5 @@
 <script src="js/main.js?v=20261209-63"></script>
 </body>
 </html>
+
 
