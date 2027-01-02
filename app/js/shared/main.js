@@ -1,4 +1,4 @@
-/* ═══════════════ main.js — boot & deep-link QR ═══════════════ */
+/* main.js - boot & deep-link QR */
 (function () {
   "use strict";
   const { state, $, loadPrefs, applyTheme, syncSeg, i18n, ensureRoomCode, normalizeRoomCode, toast, APP_VERSION } = window.RK;
@@ -65,33 +65,26 @@
   }
 
   function boot() {
-    loadPrefs();
-    applyTheme(state.theme);
-    ensureRoomCode();
-
-    i18n.apply();
-    document.querySelectorAll("[data-app-version]").forEach((el) => {
-      el.textContent = "v" + APP_VERSION + " · Web / APK / Windows";
+    const safe = (name, fn) => { try { fn(); } catch (e) { console.error(name, e); try { window.RK.toast(name + ": " + (e && e.message ? e.message : e), true, 8000); } catch (_) {} } };
+    safe("prefs", () => { loadPrefs(); applyTheme(state.theme); ensureRoomCode(); });
+    safe("i18n", () => {
+      i18n.apply();
+      document.querySelectorAll("[data-app-version]").forEach((el) => { el.textContent = "v" + APP_VERSION + " · Web / APK / Windows"; });
+      syncSeg("theme", state.theme);
+      syncSeg("lang", state.lang);
+      syncSeg("conn", state.connMode);
+      syncSeg("conn-mic", state.connMode);
     });
-    syncSeg("theme", state.theme);
-    syncSeg("lang", state.lang);
-    syncSeg("conn", state.connMode);
-    syncSeg("conn-mic", state.connMode);
-
-    window.RK.playlist.loadSaved();
-    window.RK.playlist.render();
-    window.RK.playlist.bindControls();
-    window.RK.micPanel.init();
-    window.RK.ui.bind();
-    window.RK.peer.updateScreenChips();
-    window.RK.peer.updateMicChips();
+    safe("playlist", () => { window.RK.playlist.loadSaved(); window.RK.playlist.render(); window.RK.playlist.bindControls(); });
+    safe("micPanel", () => { window.RK.micPanel.init(); });
+    safe("ui", () => { window.RK.ui.bind(); });
+    safe("peer", () => { window.RK.peer.updateScreenChips(); window.RK.peer.updateMicChips(); });
 
     document.addEventListener("pointerdown", resumeAudio, { passive: true });
     document.addEventListener("keydown", resumeAudio, { once: true });
     setTimeout(checkForUpdate, 1200);
     setInterval(checkForUpdate, 60000);
-
-    handleDeepLink();
+    safe("deeplink", () => { handleDeepLink(); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
