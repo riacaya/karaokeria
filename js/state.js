@@ -18,7 +18,7 @@
     lanHost: "rk-lan-host",
     syncDelay: "rk-music-sync-ms"
   };
-  const APP_VERSION = "2026.12.09.63";
+  const APP_VERSION = "2026.12.09.64";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
@@ -42,8 +42,6 @@
       { ch: 2, connected: false, volume: 100 },
       { ch: 3, connected: false, volume: 100 }
     ],
-    masterVolume: 100,
-    masterMute: false,
     micFx: { bass: 0, treble: 0, echo: 0, reverb: 0 },
     screenMic: { on: false, volume: 100 },
 

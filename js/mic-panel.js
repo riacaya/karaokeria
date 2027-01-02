@@ -211,29 +211,6 @@
         }
       });
     }
-
-    const masterVol = $("[data-master-vol]");
-    const masterVal = $("[data-master-vol-val]");
-    if (masterVol) {
-      masterVol.value = state.masterVolume;
-      if (masterVal) masterVal.textContent = state.masterVolume + "%";
-      masterVol.addEventListener("input", () => {
-        state.masterVolume = +masterVol.value;
-        if (masterVal) masterVal.textContent = state.masterVolume + "%";
-        A.setMasterVolume(state.masterVolume);
-      });
-    }
-    const masterMute = $("[data-master-mute]");
-    if (masterMute) {
-      masterMute.setAttribute("aria-pressed", String(state.masterMute));
-      masterMute.addEventListener("click", () => {
-        state.masterMute = !state.masterMute;
-        masterMute.setAttribute("aria-pressed", String(state.masterMute));
-        A.setMasterMute(state.masterMute);
-      });
-    }
-
-
   }
 
   /* ── Tab Panel QR (MIC 1 / MIC 2 / MIC 3) ── */

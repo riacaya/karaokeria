@@ -92,9 +92,7 @@
       return mixer;
     }
     const ac = new AC();
-    const master = ac.createGain();
-    master.gain.value = state.masterMute ? 0 : state.masterVolume / 100;
-    master.connect(ac.destination);
+    const out = ac.destination;
 
     const channels = {};
     for (let ch = 1; ch <= 4; ch++) {
@@ -116,11 +114,11 @@
       analyser.fftSize = 512;
       analyser.smoothingTimeConstant = 0.75;
 
-      // Jalur: source -> vol -> bass -> treble -> analyser -> master -> speaker
+      // Jalur: source -> vol -> bass -> treble -> analyser -> output
       vol.connect(bass);
       bass.connect(treble);
       treble.connect(analyser);
-      analyser.connect(master);
+      analyser.connect(out);
 
       // Echo
       const echoDelay = ac.createDelay(1.0);
@@ -133,7 +131,7 @@
       echoDelay.connect(echoFeedback);
       echoFeedback.connect(echoDelay);
       echoDelay.connect(echoGain);
-      echoGain.connect(master);
+      echoGain.connect(out);
 
       // Reverb
       const reverbConvolver = ac.createConvolver();
@@ -142,7 +140,7 @@
       reverbGain.gain.value = 0;
       treble.connect(reverbConvolver);
       reverbConvolver.connect(reverbGain);
-      reverbGain.connect(master);
+      reverbGain.connect(out);
 
       channels[ch] = {
         source: null, stream: null, el: null, fallback: null,
@@ -151,7 +149,7 @@
         chBass: bass, chTreble: treble, inputNode: vol
       };
     }
-    mixer = { ac, master, channels };
+    mixer = { ac, channels };
     return mixer;
   }
 
@@ -220,14 +218,6 @@
     if (!mixer) return;
     const c = mixer.channels[ch];
     if (c) c.vol.gain.value = Math.max(0, Math.min(2, v / 100));
-  }
-  function setMasterVolume(v) {
-    if (!mixer) return;
-    mixer.master.gain.value = state.masterMute ? 0 : Math.max(0, Math.min(1.5, v / 100));
-  }
-  function setMasterMute(mute) {
-    if (!mixer) return;
-    mixer.master.gain.value = mute ? 0 : Math.max(0, Math.min(1.5, state.masterVolume / 100));
   }
   function channelAnalyser(ch) {
     return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
@@ -396,8 +386,7 @@
   window.RK.audio = {
     startVisualizer, stopAllVisualizers,
     ensureMixer, attachChannel, detachChannel,
-    setChannelVolume, setMasterVolume, setMasterMute,
-    setMicFx, channelAnalyser, masterAnalyser,
+    setChannelVolume, setMicFx, channelAnalyser, masterAnalyser,
     startScreenMic, stopScreenMic,
     mixerState, outputStats,
     enableNativeOutput,
