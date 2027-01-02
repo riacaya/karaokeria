@@ -174,14 +174,33 @@
     document.body.appendChild(audio);
     c.el = audio;
 
-    try { c.source = m.ac.createMediaElementSource(audio); }
-    catch (_) { c.source = m.ac.createMediaStreamSource(stream); }
+    let useWebAudio = false;
+    try {
+      c.source = m.ac.createMediaElementSource(audio);
+      c.source.connect(c.bass);
+      useWebAudio = true;
+    } catch (_) {
+      try {
+        c.source = m.ac.createMediaStreamSource(stream);
+        c.source.connect(c.bass);
+        useWebAudio = true;
+      } catch (e) { useWebAudio = false; }
+      // jangan biarkan elemen main raw (bikin volume/FX tidak berfungsi)
+      try { audio.pause(); audio.srcObject = null; audio.remove(); } catch (_) {}
+      c.el = null;
+      // fallback terakhir: mainkan audio raw saja (tanpa FX)
+      if (!useWebAudio) {
+        const raw = document.createElement("audio");
+        raw.autoplay = true; raw.playsInline = true; raw.srcObject = stream;
+        raw.style.display = "none"; document.body.appendChild(raw);
+        c.el = raw; raw.play().catch(() => {});
+      }
+    }
 
-    c.source.connect(c.bass);
     if (m.ac.state === "suspended") m.ac.resume().catch(() => {});
-    audio.play().catch(() => {});
+    if (c.el) c.el.play().catch(() => {});
     if (ch === 1) setMicFx((window.RK && window.RK.state && window.RK.state.micFx) || { bass: 0, treble: 0, echo: 0, reverb: 0 });
-    try { window.RK.debugLog && window.RK.debugLog.push("audio: attach ch"+ch); } catch (_) {}
+    try { window.RK.debugLog && window.RK.debugLog.push("audio: attach ch"+ch+" webAudio="+useWebAudio); } catch (_) {}
   }
 
   function detachChannel(ch) {
