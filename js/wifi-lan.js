@@ -261,7 +261,9 @@
     await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    lanReplyToSender(senderWs, { type: "answer", ch: targetCh, sdp: pc.localDescription });
+    const sent = lanReplyToSender(senderWs, { type: "answer", ch: targetCh, sdp: pc.localDescription });
+    logMic("Answer MIC " + targetCh + " dikirim: " + (sent ? "ok" : "gagal"));
+    toast("Answer MIC " + targetCh + " dikirim" + (sent ? "" : " (gagal)"));
     for (const cand of c.pendingIce.splice(0)) {
       try { await pc.addIceCandidate(cand); } catch (_) {}
     }
