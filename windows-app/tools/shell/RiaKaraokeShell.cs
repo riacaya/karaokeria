@@ -358,6 +358,7 @@ namespace RiaKaraokeShell
             while (_wifiDirectActive && _wifiDirectRole == "screen" && attempts-- > 0)
             {
                 string screenIp = DeviceEndpointIp(_wifiDirectDevice, false);
+                if (string.IsNullOrEmpty(screenIp)) screenIp = PreferredLanIp();
                 if (string.IsNullOrEmpty(screenIp)) screenIp = LocalP2pIp();
                 if (!string.IsNullOrEmpty(screenIp))
                 {
@@ -380,6 +381,7 @@ namespace RiaKaraokeShell
                 if (_wifiDirectDevice != null) { try { _wifiDirectDevice.Dispose(); } catch { } }
                 _wifiDirectDevice = peer;
                 string screenIp = DeviceEndpointIp(peer, false);
+                if (string.IsNullOrEmpty(screenIp)) screenIp = PreferredLanIp();
                 if (string.IsNullOrEmpty(screenIp)) screenIp = LocalP2pIp();
                 if (string.IsNullOrEmpty(screenIp)) screenIp = LocalIp();
                 DispatchP2pReady("screen", screenIp);
@@ -465,6 +467,32 @@ namespace RiaKaraokeShell
             value = host.CanonicalName ?? "";
             if (IPAddress.TryParse(value, out parsed) && parsed.AddressFamily == AddressFamily.InterNetwork) return value;
             return "";
+        }
+
+        private string PreferredLanIp()
+        {
+            string fallback = "";
+            try
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    string name = ((ni.Name ?? "") + " " + (ni.Description ?? "")).ToLowerInvariant();
+                    bool namedP2p = name.IndexOf("p2p", StringComparison.Ordinal) >= 0
+                        || name.IndexOf("wi-fi direct", StringComparison.Ordinal) >= 0
+                        || name.IndexOf("wifi direct", StringComparison.Ordinal) >= 0
+                        || name.IndexOf("wireless direct", StringComparison.Ordinal) >= 0
+                        || name.IndexOf("local area connection*", StringComparison.Ordinal) >= 0;
+                    string ip = FirstIpv4(ni);
+                    if (string.IsNullOrEmpty(ip)) continue;
+                    bool hotspot = ip.StartsWith("192.168.137.") || ip.StartsWith("192.168.49.") || ip.StartsWith("192.168.173.");
+                    if (!namedP2p && !hotspot) return ip; // LAN normal (Wi-Fi/Ethernet)
+                    if (string.IsNullOrEmpty(fallback)) fallback = ip;
+                }
+            }
+            catch { }
+            return fallback;
         }
 
         private string LocalP2pIp()
