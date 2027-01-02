@@ -25,7 +25,15 @@
     updateScreenChips();
   }
 
-  function logMic(msg) { const el = $("[data-mic-status]"); if (el) el.textContent = msg; }
+  function logMic(msg) {
+    const text = String(msg || "");
+    const el = $("[data-mic-status]");
+    if (el) el.textContent = text;
+    if (state.role === "mic") {
+      const short = text.replace(/\s+/g, " ").trim().slice(0, 42);
+      setChip("[data-conn-path]", short || (state.connPath && state.connPath !== "-" ? state.connPath : "Belum terhubung"));
+    }
+  }
 
   /* ---------- Network path detection (LAN) ---------- */
   async function detectPath(pc) {
