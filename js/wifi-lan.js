@@ -101,7 +101,7 @@
         });
       }, c.transport === "lan" ? 400 : 2500);
     }
-    state.connPath = c.transport === "lan" ? "LAN" : (state.connPath || "LAN");
+    state.connPath = c.transport === "lan" ? "LAN (menyambung audio...)" : (state.connPath || "LAN");
     if (panel()) { panel().setStatus(ch, "on"); if (panel().refreshStatuses) panel().refreshStatuses(); }
     updateScreenChips();
     toast("MIC " + ch + " " + i18n.t("connected"));
@@ -241,6 +241,12 @@
     };
     pc.onconnectionstatechange = () => {
       if (channels[targetCh].pc !== pc) return;
+      if (pc.connectionState === "connected") {
+        channels[targetCh].lastSeen = Date.now();
+        state.connPath = "LAN";
+        updateScreenChips();
+        toast("MIC " + targetCh + " audio tersambung");
+      }
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
         markDisconnected(targetCh, true);
       }

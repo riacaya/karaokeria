@@ -553,32 +553,15 @@ public class LanBridge {
     @JavascriptInterface
     public boolean send(String message) {
         try {
-            int ch = 0;
-            try { ch = new JSONObject(message).optInt("ch", 0); } catch (Exception ignored) {}
-
-            WebSocket target = null;
-            synchronized (peersByCh) {
-                if (ch >= 1 && ch <= 3) target = peersByCh.get(ch);
-            }
-
             boolean sent = false;
-            if (target != null && target.isOpen()) {
-                try {
-                    target.send(message);
-                    sent = true;
-                } catch (Exception ignored) {}
-            }
-
-            // Fallback: broadcast ke semua peer server (aman untuk 1-3 mic).
-            if (!sent) {
-                synchronized (peersByCh) {
-                    for (WebSocket p : peers) {
-                        if (p != null && p.isOpen()) {
-                            try {
-                                p.send(message);
-                                sent = true;
-                            } catch (Exception ignored) {}
-                        }
+            // Server mode: broadcast ke semua peer mic (pola referensi, aman untuk 1-3 mic).
+            synchronized (peersByCh) {
+                for (WebSocket p : peers) {
+                    if (p != null && p.isOpen()) {
+                        try {
+                            p.send(message);
+                            sent = true;
+                        } catch (Exception ignored) {}
                     }
                 }
             }
