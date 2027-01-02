@@ -709,7 +709,11 @@
     return "Mikrofon tidak bisa diakses. Cek izin mic.";
   }
 
+  let micStarting = false;
   async function startMic(code, ch, isRetry) {
+    if (micStarting && !isRetry) { dlog("mic start skipped (already starting)"); return false; }
+    micStarting = true;
+    try {
     const norm = normalizeRoomCode(code);
     state.mic.channel = 1; // sementara 1 mic dulu (seperti referensi 1:1)
     if (norm) state.mic.code = norm;
@@ -793,6 +797,9 @@
     logMic("LAN tidak tersedia. Isi Host LAN / gunakan app.");
     scheduleMicRetry();
     return false;
+    } finally {
+      micStarting = false;
+    }
   }
 
   function stopMic(full) {

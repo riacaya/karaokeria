@@ -126,21 +126,29 @@
   }
 
   async function activateMic(code, ch) {
-    const ok = await window.RK.peer.startMic(code, ch || state.mic.channel || 1, false);
-    if (ok) {
-      state.mic.on = true;
-      startMicViz();
-    } else {
-      state.mic.on = false;
+    if (micConnecting) return false;
+    micConnecting = true;
+    try {
+      const ok = await window.RK.peer.startMic(code, ch || state.mic.channel || 1, false);
+      if (ok) {
+        state.mic.on = true;
+        startMicViz();
+      } else {
+        state.mic.on = false;
+      }
+      syncMicOrb();
+      return ok;
+    } finally {
+      micConnecting = false;
     }
-    syncMicOrb();
-    return ok;
   }
 
   /* Auto connect: Wi-Fi Direct -> LAN (cadangan) -> scan QR. */
   let micAutoConnecting = false;
+  let micConnecting = false;
   async function maybeAutoConnectLan() {
     if (micAutoConnecting || state.mic.on) return false;
+    micAutoConnecting = true;
     const hasLan = window.RK.lanAvailable && window.RK.lanAvailable();
     const savedCode = normalizeRoomCode(state.mic.code || "");
     const savedHost = (state.lanHost || window.RK.lanHostDefault() || "").trim();
@@ -151,7 +159,6 @@
         window.RK.peer.logMic("Mencari layar...");
         const found = await window.RK.peer.findLanScreen(savedCode ? 2500 : 5000);
         if (found && found.host && !state.mic.on) {
-          micAutoConnecting = true;
           state.lanHost = found.host;
           window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
           const hostInput = $("[data-lan-host-input]");
@@ -161,44 +168,35 @@
           window.RK.syncSeg("conn-mic", "wifi-direct");
           updateMenuMeta();
           window.RK.peer.logMic("Layar ditemukan. Menyambungkan...");
-          try { return await activateMic(found.room || state.mic.code || "", state.mic.channel || 1); }
-          finally { micAutoConnecting = false; }
+          return await activateMic(found.room || state.mic.code || "", state.mic.channel || 1);
         }
       }
 
       // 2) Ada kode tersimpan? sambungkan otomatis lewat rantai prioritas.
       if (savedCode && !state.mic.on) {
-        micAutoConnecting = true;
-        try {
-          if (savedHost) {
-            state.lanHost = savedHost;
-            window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
-            const hostInput = $("[data-lan-host-input]");
-            if (hostInput) hostInput.value = savedHost;
-          }
-          window.RK.peer.logMic("Menyambungkan otomatis...");
-          return await activateMic(savedCode, state.mic.channel || 1);
-        } finally {
-          micAutoConnecting = false;
+        if (savedHost) {
+          state.lanHost = savedHost;
+          window.RK.savePref(window.RK.KEYS.lanHost, state.lanHost);
+          const hostInput = $("[data-lan-host-input]");
+          if (hostInput) hostInput.value = savedHost;
         }
+        window.RK.peer.logMic("Menyambungkan otomatis...");
+        return await activateMic(savedCode, state.mic.channel || 1);
       }
 
       // 3) Tidak ada kode: tetap coba Wi-Fi Direct/LAN native (seperti Dual Phone Recorder), lalu minta QR.
       const hasWd = window.RK.wifiDirectAvailable && window.RK.wifiDirectAvailable();
       if ((hasLan || hasWd) && !state.mic.on) {
-        micAutoConnecting = true;
-        try {
-          window.RK.peer.logMic("Mencoba Wi-Fi Direct/LAN...");
-          return await activateMic("", state.mic.channel || 1);
-        } finally {
-          micAutoConnecting = false;
-        }
+        window.RK.peer.logMic("Mencoba Wi-Fi Direct/LAN...");
+        return await activateMic("", state.mic.channel || 1);
       }
 
       window.RK.peer.logMic("Scan QR layar untuk terhubung.");
       return false;
     } catch (_) {
       return false;
+    } finally {
+      micAutoConnecting = false;
     }
   }
   async function toggleMic() {
@@ -727,7 +725,7 @@
 
     // Auto-connect saat layar ditemukan di LAN/P2P (native app).
     window.addEventListener("rk-lan-discovered", (ev) => {
-      if (state.view !== "mic" || state.mic.on || micAutoConnecting) return;
+      if (state.view !== "mic" || state.mic.on || micAutoConnecting || micConnecting) return;
       let d = ev.detail || {};
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
       if (d.app && d.app !== "ria-karaoke") return;
