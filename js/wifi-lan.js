@@ -14,6 +14,7 @@
     if (state.lan.ip) path += " | LAN " + state.lan.ip;
     if (!(state.role === "mic" && state.micStatusText)) {
       setChip("[data-conn-path]", path);
+      setChip("[data-mic-path]", path);
     }
     const count = connectedCount();
     setChip("[data-mic-count]", count + "/1 mic");
@@ -37,7 +38,9 @@
     if (el) el.textContent = text;
     if (state.role === "mic") {
       const short = text.replace(/\s+/g, " ").trim().slice(0, 42);
-      setChip("[data-conn-path]", short || (state.connPath && state.connPath !== "-" ? state.connPath : "Belum terhubung"));
+      const shown = short || (state.connPath && state.connPath !== "-" ? state.connPath : "Belum terhubung");
+      setChip("[data-conn-path]", shown);
+      setChip("[data-mic-path]", shown);
     }
   }
 

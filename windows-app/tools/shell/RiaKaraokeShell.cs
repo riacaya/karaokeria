@@ -940,13 +940,15 @@ namespace RiaKaraokeShell
                 }
                 if (targets.Count == 0) return false;
                 byte[] payload = Encoding.UTF8.GetBytes(text);
+                bool sent = false;
                 foreach (var s in targets)
                 {
-                    try { lock (s) { SendFrame(s, 0x1, payload); } } catch { }
+                    try { lock (s) { SendFrame(s, 0x1, payload); } sent = true; }
+                    catch (Exception ex) { Program.Log("send frame gagal: " + ex.Message); }
                 }
-                return true;
+                return sent;
             }
-            catch { return false; }
+            catch (Exception ex) { Program.Log("send gagal: " + ex.Message); return false; }
         }
 
         private static void SendFrame(NetworkStream stream, int opcode, byte[] payload)

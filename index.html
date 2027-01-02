@@ -183,7 +183,7 @@
       <div class="overlay-head">
         <span class="overlay-ico" aria-hidden="true">🎚</span><b><span data-i18n="micPanel">Mic &amp; EQ</span></b>
         <div class="overlay-head-actions">
-          <span class="chip" data-panel-mic-count>0/3</span>
+          <span class="chip" data-panel-mic-count>0/1</span>
           <button class="icon-btn" data-overlay-close type="button">✕</button>
         </div>
       </div>
@@ -196,22 +196,6 @@
             <div class="channel-ctrl">
               <label><span data-i18n="volume">Volume</span> <output data-ch-vol-val="1">100%</output>
                 <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="1"></label>
-            </div>
-          </div>
-          <div class="channel-card" data-ch="2" style="display:none">
-            <div class="channel-head"><b>MIC 2</b><span class="channel-state" data-ch-status="2" data-i18n="waiting">menunggu</span></div>
-            <div class="channel-eq" data-ch-eq="2"></div>
-            <div class="channel-ctrl">
-              <label><span data-i18n="volume">Volume</span> <output data-ch-vol-val="2">100%</output>
-                <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="2"></label>
-            </div>
-          </div>
-          <div class="channel-card" data-ch="3" style="display:none">
-            <div class="channel-head"><b>MIC 3</b><span class="channel-state" data-ch-status="3" data-i18n="waiting">menunggu</span></div>
-            <div class="channel-eq" data-ch-eq="3"></div>
-            <div class="channel-ctrl">
-              <label><span data-i18n="volume">Volume</span> <output data-ch-vol-val="3">100%</output>
-                <input type="range" min="0" max="200" step="5" value="100" data-ch-vol="3"></label>
             </div>
           </div>
           <div class="channel-card" data-ch="4">
@@ -263,8 +247,6 @@
       </div>
       <div class="qr-tabs" data-qr-tabs role="tablist">
         <button class="qr-tab is-active" data-qr-tab="1" type="button" role="tab">MIC 1</button>
-        <button class="qr-tab" data-qr-tab="2" type="button" role="tab" style="display:none">MIC 2</button>
-        <button class="qr-tab" data-qr-tab="3" type="button" role="tab" style="display:none">MIC 3</button>
       </div>
       <div class="qr-panel-body">
         <div class="qr-card is-active" data-qr-ch="1">
@@ -273,22 +255,6 @@
             <b>MIC 1</b>
             <span class="qr-code" data-ch-code="1">------</span>
             <button class="mini-btn" data-ch-copy="1" type="button" data-i18n="copyLink">Salin tautan</button>
-          </div>
-        </div>
-        <div class="qr-card" data-qr-ch="2" style="display:none">
-          <div class="qr-box" data-ch-qr="2"></div>
-          <div class="qr-meta">
-            <b>MIC 2</b>
-            <span class="qr-code" data-ch-code="2">------</span>
-            <button class="mini-btn" data-ch-copy="2" type="button" data-i18n="copyLink">Salin tautan</button>
-          </div>
-        </div>
-        <div class="qr-card" data-qr-ch="3" style="display:none">
-          <div class="qr-box" data-ch-qr="3"></div>
-          <div class="qr-meta">
-            <b>MIC 3</b>
-            <span class="qr-code" data-ch-code="3">------</span>
-            <button class="mini-btn" data-ch-copy="3" type="button" data-i18n="copyLink">Salin tautan</button>
           </div>
         </div>
       </div>
