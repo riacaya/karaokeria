@@ -1,7 +1,7 @@
 # sync-web.ps1 - salin web app ke Android assets (untuk build APK) + cache busting
 $ErrorActionPreference = "Stop"
 $RootDir = Split-Path -Parent $PSScriptRoot
-$Src = $RootDir
+$Src = Join-Path $RootDir "app"
 $Base = Join-Path $RootDir "android-app\app\src\main\assets\web"
 
 if (Test-Path $Base) { Remove-Item $Base -Recurse -Force }

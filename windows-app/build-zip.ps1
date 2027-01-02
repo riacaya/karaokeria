@@ -4,6 +4,7 @@ $ErrorActionPreference = "Stop"
 
 $RootDir = $PSScriptRoot
 $AppRoot = Split-Path -Parent $RootDir
+$WebSrc = Join-Path $AppRoot "app"
 $DownloadDir = Join-Path $AppRoot "download"
 $Stage = Join-Path $env:TEMP "riakaraoke-zip"
 $OutZip = Join-Path $DownloadDir "RiaKaraoke-Windows.zip"
@@ -30,11 +31,11 @@ Copy-Item (Join-Path $RootDir "BACA.txt") $Stage -Force
 $WebStage = Join-Path $Stage "web"
 New-Item -ItemType Directory -Force -Path $WebStage | Out-Null
 foreach ($f in @('index.html','panduan.html','manifest.webmanifest','version.json')) {
-    $src = Join-Path $AppRoot $f
+    $src = Join-Path $WebSrc $f
     if (Test-Path $src) { Copy-Item $src $WebStage -Force }
 }
 foreach ($d in @('css','js','scripts','assets')) {
-    $src = Join-Path $AppRoot $d
+    $src = Join-Path $WebSrc $d
     if (Test-Path $src) { Copy-Item $src $WebStage -Recurse -Force }
 }
 
