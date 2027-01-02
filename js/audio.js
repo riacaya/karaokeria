@@ -220,7 +220,7 @@
     return mixer;
   }
 
-  function attachChannel(ch, stream, opts) {
+  async function attachChannel(ch, stream, opts) {
     const m = ensureMixer();
     const c = m.channels[ch];
     if (!c) return;
@@ -232,7 +232,7 @@
         c.source = m.ac.createMediaStreamSource(stream);
         c.source.connect(c.inputNode || c.vol);
       } else {
-        // Remote mic: mainkan lewat <audio> lalu lewat WebAudio FX chain (stabil di WebView2).
+        // Remote mic: mainkan lewat <audio> lalu lewat WebAudio FX chain.
         const audio = document.createElement("audio");
         audio.autoplay = true;
         audio.playsInline = true;
@@ -242,15 +242,27 @@
         audio.srcObject = stream;
         document.body.appendChild(audio);
         c.fallback = audio;
-        c.nativeOutput = true;
+        let usedElementSource = false;
         try {
           c.source = m.ac.createMediaElementSource(audio);
+          usedElementSource = true;
         } catch (_) {
-          // kalau elemen sudah pernah dipakai (harusnya tidak), fallback ke stream source
           c.source = m.ac.createMediaStreamSource(stream);
         }
         c.source.connect(c.inputNode || c.vol);
-        audio.play().catch(() => {});
+        if (usedElementSource) {
+          // audio keluar lewat WebAudio graph (FX aktif)
+          c.nativeOutput = false;
+          if (c.speakerGain) c.speakerGain.gain.value = 1;
+          audio.play().catch(() => {});
+          try { window.RK.debugLog && window.RK.debugLog.push("audio: ch"+ch+" WebAudio FX path"); } catch(_) {}
+        } else {
+          // fallback: suara tetap keluar dari elemen, FX tidak bisa lewat jalur ini
+          c.nativeOutput = true;
+          if (c.speakerGain) c.speakerGain.gain.value = 0;
+          audio.play().catch(() => {});
+          try { window.RK.debugLog && window.RK.debugLog.push("audio: ch"+ch+" RAW fallback path (no FX)"); } catch(_) {}
+        }
       }
       // pastikan context aktif
       if (m.ac.state === "suspended") m.ac.resume().catch(() => {});
