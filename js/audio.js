@@ -161,44 +161,12 @@
     c.stream = stream;
     c.isLocal = !!(opts && opts.local) || ch === 4;
 
-    // Jalur mic: stream -> <audio> -> MediaElementSource -> bass -> treble -> vol -> analyser -> master -> speaker
-    const audio = document.createElement("audio");
-    audio.autoplay = true;
-    audio.playsInline = true;
-    audio.muted = false;
-    audio.volume = 1;
-    audio.style.display = "none";
-    audio.srcObject = stream;
-    document.body.appendChild(audio);
-    c.el = audio;
-
-    let useWebAudio = false;
-    try {
-      c.source = m.ac.createMediaElementSource(audio);
-      c.source.connect(c.bass);
-      useWebAudio = true;
-    } catch (_) {
-      try {
-        c.source = m.ac.createMediaStreamSource(stream);
-        c.source.connect(c.bass);
-        useWebAudio = true;
-      } catch (e) { useWebAudio = false; }
-      // jangan biarkan elemen main raw (bikin volume/FX tidak berfungsi)
-      try { audio.pause(); audio.srcObject = null; audio.remove(); } catch (_) {}
-      c.el = null;
-      // fallback terakhir: mainkan audio raw saja (tanpa FX)
-      if (!useWebAudio) {
-        const raw = document.createElement("audio");
-        raw.autoplay = true; raw.playsInline = true; raw.srcObject = stream;
-        raw.style.display = "none"; document.body.appendChild(raw);
-        c.el = raw; raw.play().catch(() => {});
-      }
-    }
-
+    // Jalur mic (sederhana): stream -> volume -> bass -> treble -> analyser -> output
+    c.source = m.ac.createMediaStreamSource(stream);
+    c.source.connect(c.vol);
     if (m.ac.state === "suspended") m.ac.resume().catch(() => {});
-    if (c.el) c.el.play().catch(() => {});
     if (ch === 1) setMicFx((window.RK && window.RK.state && window.RK.state.micFx) || { bass: 0, treble: 0, echo: 0, reverb: 0 });
-    try { window.RK.debugLog && window.RK.debugLog.push("audio: attach ch"+ch+" webAudio="+useWebAudio); } catch (_) {}
+    try { window.RK.debugLog && window.RK.debugLog.push("audio: attach ch"+ch+" streamSource"); } catch (_) {}
   }
 
   function detachChannel(ch) {
