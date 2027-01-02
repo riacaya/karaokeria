@@ -128,8 +128,10 @@
     const blocked = mixer.ac.state !== "running";
     Object.keys(mixer.channels).forEach((key) => {
       const c = mixer.channels[key];
-      if (blocked) startFallback(c);
-      else if (c.fallback) startFallback(c); // refresh ke stream terproses saat AC jalan
+      if (c.isLocal) return;
+      // Untuk remote stream (mic HP), fallback <audio> adalah jalur paling stabil di WebView2.
+      if (c.stream) startFallback(c);
+      else if (blocked) startFallback(c);
     });
   }
 
@@ -184,7 +186,7 @@
     return mixer;
   }
 
-  function attachChannel(ch, stream) {
+  function attachChannel(ch, stream, opts) {
     const m = ensureMixer();
     const c = m.channels[ch];
     if (!c) return;
@@ -193,8 +195,10 @@
       c.source = m.ac.createMediaStreamSource(stream);
       c.source.connect(c.vol);
       c.stream = stream;
+      c.isLocal = !!(opts && opts.local) || ch === 4;
       // Beri browser kesempatan menyelesaikan resume() dari interaksi pengguna.
-      setTimeout(syncFallbacks, 600);
+      setTimeout(syncFallbacks, 100);
+      syncFallbacks();
     } catch (e) { console.warn("attachChannel", e); }
   }
 

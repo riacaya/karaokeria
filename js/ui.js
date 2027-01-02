@@ -641,21 +641,29 @@
     });
     syncLanRow();
 
-    const logCopy = [data-log-copy];
+    const logCopy = $("[data-log-copy]");
     if (logCopy) logCopy.addEventListener("click", async () => {
       refreshLog();
       const el = document.getElementById("debug-log-text");
       const text = el ? el.value : "";
-      try { await navigator.clipboard.writeText(text); toast("Log dicopy."); }
-      catch (_) {
-        try { if (el) { el.focus(); el.select(); document.execCommand("copy"); toast("Log dicopy."); } }
-        catch (e) { toast("Gagal copy log.", true); }
-      }
+      try { await navigator.clipboard.writeText(text); toast("Log dicopy."); return; } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.left = "-9999px"; ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) { toast("Log dicopy."); return; }
+      } catch (_) {}
+      try { if (el) { el.removeAttribute("readonly"); el.focus(); el.select(); el.setSelectionRange(0, text.length); const ok2 = document.execCommand("copy"); el.setAttribute("readonly","readonly"); if (ok2) { toast("Log dicopy."); return; } } } catch (_) {}
+      toast("Gagal copy log. Tahan lalu pilih semua untuk copy manual.", true, 5000);
     });
-    const logRefresh = [data-log-refresh];
+    const logRefresh = $("[data-log-refresh]");
     if (logRefresh) logRefresh.addEventListener("click", refreshLog);
-    const logClear = [data-log-clear];
-    if (logClear) logClear.addEventListener("click", () => { if (window.RK.debugLog) window.RK.debugLog.clear(); refreshLog(); });
+    const logClear = $("[data-log-clear]");
+    if (logClear) logClear.addEventListener("click", () => { if (window.RK && window.RK.debugLog) window.RK.debugLog.clear(); refreshLog(); });
 
     updateMenuMeta();
   }
@@ -684,13 +692,20 @@
       });
     }
 
-    bindMenu();
-    bindSearch();
-    bindFileUrl();
-    bindMicSheet();
+    try { bindMenu(); } catch (e) { console.warn("bindMenu", e); }
+    try { bindSearch(); } catch (e) { console.warn("bindSearch", e); }
+    try { bindFileUrl(); } catch (e) { console.warn("bindFileUrl", e); }
+    try { bindMicSheet(); } catch (e) { console.warn("bindMicSheet", e); }
+
+    // Delegasi tombol scan (aman meski bind lain gagal)
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      const scanBtn = t && t.closest ? t.closest("[data-room-scan]") : null;
+      if (scanBtn) { e.preventDefault(); e.stopPropagation(); startScan(); }
+    });
 
     // halaman mic
-    $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", (event) => {
+    $("[data-mic-toggle]").forEach((button) => button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       toggleMic();
