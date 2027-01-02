@@ -222,19 +222,35 @@
     const overlay = document.getElementById("scan-overlay");
     const video = $("[data-scan-video]");
     const err = $("[data-scan-error]");
+    if (scan._starting) return;
+    scan._starting = true;
     err.textContent = "";
+    stopScan();
     overlay.classList.remove("hidden");
     overlay.setAttribute("aria-hidden", "false");
     try {
-      scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw Object.assign(new Error("no-camera-api"), { name: "NotSupportedError" });
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      if (!document.getElementById("scan-overlay") || document.getElementById("scan-overlay").classList.contains("hidden")) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
+      scan.stream = stream;
       video.srcObject = scan.stream;
       await video.play().catch(() => {});
       scan.video = video;
       pollScan();
     } catch (e) {
-      const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-      err.textContent = denied ? "Izin kamera diblokir. Aktifkan izin kamera aplikasi, lalu coba lagi." : "Kamera tidak tersedia";
+      const name = e && e.name ? e.name : "";
+      const denied = name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError";
+      err.textContent = denied
+        ? "Izin kamera diblokir. Aktifkan izin kamera aplikasi, lalu coba lagi."
+        : (name === "NotFoundError" ? "Kamera tidak ditemukan." : "Kamera tidak tersedia. Coba lagi / beri izin kamera.");
       toast(err.textContent, true, 7000);
+    } finally {
+      scan._starting = false;
     }
   }
 
