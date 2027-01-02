@@ -161,6 +161,30 @@
       }
     }
 
+    // FX mic (layar) - bass/treble/echo/reverb
+    const fxDefs = [
+      ["bass", "[data-micfx-bass]", "[data-micfx-bass-val]", -10, 10],
+      ["treble", "[data-micfx-treble]", "[data-micfx-treble-val]", -10, 10],
+      ["echo", "[data-micfx-echo]", "[data-micfx-echo-val]", 0, 100],
+      ["reverb", "[data-micfx-reverb]", "[data-micfx-reverb-val]", 0, 100],
+    ];
+    fxDefs.forEach(([key, sel, outSel]) => {
+      const el = document.querySelector(sel);
+      const out = document.querySelector(outSel);
+      if (!el) return;
+      const v = (state.micFx && typeof state.micFx[key] === "number") ? state.micFx[key] : 0;
+      el.value = String(v);
+      if (out) out.textContent = String(v);
+      el.addEventListener("input", () => {
+        if (!state.micFx) state.micFx = { bass:0, treble:0, echo:0, reverb:0 };
+        state.micFx[key] = +el.value;
+        if (out) out.textContent = String(el.value);
+        try { A.setMicFx(state.micFx); } catch (_) {}
+        try { window.RK.saveMicFx(); } catch (_) {}
+      });
+    });
+    try { A.setMicFx(state.micFx); } catch (_) {}
+
     const localToggle = $("[data-screen-mic-toggle]");
     if (localToggle) {
       localToggle.addEventListener("click", async () => {

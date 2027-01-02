@@ -14,11 +14,12 @@
     chFx: "rk-channel-fx",
     screenMicFx: "rk-screen-mic-fx",
     masterFx: "rk-master-fx",
+    micFx: "rk-mic-fx",
     playlist: "rk-playlist",
     lanHost: "rk-lan-host",
     syncDelay: "rk-music-sync-ms"
   };
-  const APP_VERSION = "2026.12.09.55";
+  const APP_VERSION = "2026.12.09.56";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
@@ -46,6 +47,7 @@
     masterMute: false,
     masterBass: 0,      // -100..100 (0 = netral)
     masterTreble: 0,
+    micFx: { bass: 0, treble: 0, echo: 0, reverb: 0 },
     screenMic: { on: false, volume: 100 },
 
     // mic
@@ -102,6 +104,13 @@
         state.masterBass = mf.bass ?? 0;
         state.masterTreble = mf.treble ?? 0;
       }
+      const mfx = JSON.parse(localStorage.getItem(KEYS.micFx) || "null");
+      if (mfx && typeof mfx === "object") {
+        state.micFx.bass = mfx.bass ?? 0;
+        state.micFx.treble = mfx.treble ?? 0;
+        state.micFx.echo = mfx.echo ?? 0;
+        state.micFx.reverb = mfx.reverb ?? 0;
+      }
     } catch (_) {}
   }
   function savePref(key, value) {
@@ -116,6 +125,9 @@
   }
   function saveMasterFx() {
     savePref(KEYS.masterFx, { bass: state.masterBass, treble: state.masterTreble });
+  }
+  function saveMicFx() {
+    savePref(KEYS.micFx, { bass: state.micFx.bass, treble: state.micFx.treble, echo: state.micFx.echo, reverb: state.micFx.reverb });
   }
   function saveMicFx() {
     const m = state.mic;
@@ -240,7 +252,7 @@
     state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
     toast, fmtTime, publicBase, lanAvailable, wifiDirectAvailable, lanHostDefault,
-    debugLog
+    debugLog, saveMicFx
   };
 })();
 
