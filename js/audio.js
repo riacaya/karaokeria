@@ -331,17 +331,17 @@
     const b = Math.max(-10, Math.min(10, +fx.bass || 0));
     const t = Math.max(-10, Math.min(10, +fx.treble || 0));
     const e = Math.max(0, Math.min(100, +fx.echo || 0));
-    const r = Math.max(0, Math.min(100, +fx.reverb || 0));
-    for (let ch = 1; ch <= 3; ch++) {
-      const c = mixer.channels[ch];
-      if (!c) continue;
-      if (c.chBass) c.chBass.gain.value = b * 1.2;
-      if (c.chTreble) c.chTreble.gain.value = t * 1.2;
-      if (c.echoGain) c.echoGain.gain.value = e / 100 * 0.9;
-      if (c.echoFeedback) c.echoFeedback.gain.value = 0.2 + (e / 100) * 0.55;
-      if (c.echoDelay) c.echoDelay.delayTime.value = 0.18 + (e / 100) * 0.18;
-      if (c.reverbGain) c.reverbGain.gain.value = r / 100 * 1.0;
-    }
+    const rv = Math.max(0, Math.min(100, +fx.reverb || 0));
+    // Hanya MIC 1 (mode 1 mic). Tidak menyentuh EQ musik/media.
+    const c = mixer.channels[1];
+    if (!c) return;
+    if (c.chBass) c.chBass.gain.value = b * 1.2;
+    if (c.chTreble) c.chTreble.gain.value = t * 1.2;
+    if (c.echoGain) c.echoGain.gain.value = e / 100 * 0.9;
+    if (c.echoFeedback) c.echoFeedback.gain.value = 0.2 + (e / 100) * 0.55;
+    if (c.echoDelay) c.echoDelay.delayTime.value = 0.18 + (e / 100) * 0.18;
+    if (c.reverbGain) c.reverbGain.gain.value = rv / 100 * 1.0;
+    try { window.RK.debugLog && window.RK.debugLog.push("audio: micFx b="+b+" t="+t+" e="+e+" r="+rv); } catch(_) {}
   }
   function channelAnalyser(ch) {
     return mixer && mixer.channels[ch] ? mixer.channels[ch].analyser : null;
