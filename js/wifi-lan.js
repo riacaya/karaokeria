@@ -137,6 +137,8 @@
     micPc: null,
     pendingIce: [],
     fallbackTimer: 0,
+    offerWatch: 0,
+    offerSentAt: 0,
     wdAttempted: false
   };
 
@@ -255,6 +257,8 @@
   async function handleLanAnswerAsMic(msg) {
     if (!lan.micPc) return;
     try {
+      clearTimeout(lan.offerWatch);
+      lan.offerWatch = 0;
       await lan.micPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
       for (const cand of lan.pendingIce.splice(0)) {
         try { await lan.micPc.addIceCandidate(cand); } catch (_) {}
@@ -262,7 +266,14 @@
       state.connPath = "LAN";
       updateMicChips();
       logMic(i18n.t("micConnectedTo"));
-    } catch (e) { console.warn("lan answer", e); }
+    } catch (e) {
+      console.warn("lan answer", e);
+      logMic("Gagal memproses jawaban layar. Mencoba ulang...");
+      try { lan.micPc && lan.micPc.close(); } catch (_) {}
+      lan.micPc = null;
+      lan.pendingIce = [];
+      scheduleMicRetry();
+    }
   }
 
   async function handleLanIce(msg, asScreenCh) {
@@ -537,12 +548,17 @@
     if (lan.micPc) {
       const st = lan.micPc.signalingState;
       const cs = lan.micPc.connectionState;
-      if (st === "have-local-offer" || cs === "connecting" || cs === "new") return;
+      if ((st === "have-local-offer" || cs === "connecting" || cs === "new") && lan.micPc.localDescription && !lan.micPc.remoteDescription) {
+        // Offer sudah terkirim tapi answer belum datang; tunggu watcher.
+        return;
+      }
+      if (cs === "connecting" || cs === "new") return;
     }
     try { lan.micPc && lan.micPc.close(); } catch (_) {}
     lan.pendingIce = [];
     const pc = new RTCPeerConnection({ iceServers: [] });
     lan.micPc = pc;
+    lan.offerSentAt = Date.now();
     const stream = A.micStream();
     stream.getTracks().forEach((track) => { try { track.contentHint = "speech"; } catch (_) {} pc.addTrack(track, stream); });
     pc.onicecandidate = (ev) => {
@@ -564,9 +580,26 @@
         }
       }
     };
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    lanSendObj(lan.micWs, { type: "offer", ch: state.mic.channel || 1, sdp: pc.localDescription });
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      lanSendObj(lan.micWs, { type: "offer", ch: state.mic.channel || 1, sdp: pc.localDescription });
+      logMic("Offer terkirim. Menunggu jawaban layar...");
+      clearTimeout(lan.offerWatch);
+      lan.offerWatch = setTimeout(() => {
+        if (lan.micPc !== pc || !state.mic.on) return;
+        if (pc.remoteDescription) return;
+        logMic("Belum ada jawaban layar. Mengirim ulang...");
+        try { pc.close(); } catch (_) {}
+        if (lan.micPc === pc) lan.micPc = null;
+        lan.pendingIce = [];
+        startLanOffer();
+      }, 8000);
+    } catch (e) {
+      console.warn("offer gagal", e);
+      logMic("Gagal membuat offer WebRTC. Mencoba ulang...");
+      scheduleMicRetry();
+    }
   }
 
   async function connectLanWebSocket(host, port) {
@@ -731,7 +764,9 @@
   function stopMic(full) {
     clearMicRetry();
     clearTimeout(lan.fallbackTimer);
+    clearTimeout(lan.offerWatch);
     lan.fallbackTimer = 0;
+    lan.offerWatch = 0;
     if (lan.micWs) { try { lan.micWs.send && lan.micWs.send(JSON.stringify({ type: "bye", ch: state.mic.channel || 1 })); } catch (_) {} try { lan.micWs.close && lan.micWs.close(); } catch (_) {} lan.micWs = null; }
     if (lan.micPc) { try { lan.micPc.close(); } catch (_) {} lan.micPc = null; }
     lan.pendingIce = [];
