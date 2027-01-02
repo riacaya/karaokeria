@@ -292,6 +292,22 @@
     </div>
   </div>
 
+  <!-- Overlay: Log -->
+  <div class="overlay hidden" id="log-overlay" aria-hidden="true">
+    <div class="overlay-card">
+      <div class="overlay-head"><span class="overlay-ico" aria-hidden="true">📄</span><b><span>Log</span></b>
+        <button class="icon-btn" data-overlay-close type="button">✕</button></div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" data-log-copy type="button">Copy Log</button>
+          <button class="btn-ghost" data-log-refresh type="button">Refresh</button>
+          <button class="btn-ghost" data-log-clear type="button">Clear</button>
+        </div>
+        <textarea id="debug-log-text" readonly style="width:100%;min-height:260px;max-height:55vh;resize:vertical;background:#111;color:#ddd;border:1px solid #444;border-radius:10px;padding:10px;font:12px/1.4 monospace;"></textarea>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ SHEET: PANDUAN ══════════════ -->
   <div class="overlay hidden" id="guide-overlay" aria-hidden="true">
     <div class="overlay-card sheet-card guide-card">
