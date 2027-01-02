@@ -758,7 +758,9 @@
       }
       // fallback LAN: pakai host yang ada, atau cari layar otomatis
       let lanHost = normalizeLanHost(state.lanHost || lanHostDefault() || "");
-      if (!lanHost && lanBridge()) {
+      const isP2pHost = /^192\.168\.(49|137)\./.test(lanHost);
+      // Jika host dari Wi-Fi Direct gagal lalu retry, coba temukan host LAN biasa.
+      if (lanBridge() && (!lanHost || (isP2pHost && isRetry))) {
         logMic("Mencari layar di LAN...");
         const found = await findLanScreen(4500);
         if (found && found.host) {
@@ -781,6 +783,18 @@
             const lanOk = await startMicViaLan(norm, state.mic.channel, found2.host);
             if (lanOk) return true;
           }
+        }
+      }
+      // Jika masih gagal dengan host p2p, coba sekali lagi discovery LAN biasa.
+      if (isP2pHost && lanBridge()) {
+        logMic("Mencari layar di LAN...");
+        const found3 = await findLanScreen(4500);
+        if (found3 && found3.host && found3.host !== lanHost) {
+          state.lanHost = found3.host;
+          savePref(KEYS.lanHost, found3.host);
+          if (found3.room) { state.mic.code = found3.room; }
+          const lanOk = await startMicViaLan(norm, state.mic.channel, found3.host);
+          if (lanOk) return true;
         }
       }
       logMic("Tidak bisa tersambung. Scan QR layar atau isi Host LAN.");
