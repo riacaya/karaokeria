@@ -76,8 +76,9 @@
   function markConnected(ch, stream, call, transport) {
     const c = channels[ch];
     const m = state.micChannels[ch - 1];
-    if (m.connected) return false;
+    if (m.connected) { dlog("screen: markConnected skip ch="+ch+" already connected"); return false; }
     m.connected = true;
+    dlog("screen: markConnected ch="+ch+" transport="+(transport||c.transport||"lan")+" tracks="+(stream&&stream.getTracks?stream.getTracks().length:0));
     c.call = call || null;
     c.lastSeen = Date.now();
     c.transport = transport || c.transport || "lan";
@@ -95,13 +96,16 @@
         return true;
       }
       return A.enableNativeOutput().then((playing) => {
+        dlog("screen: nativeOutput playing="+playing+" ctx="+st);
         if (unlock) unlock.classList.toggle("hidden", playing);
         if (!playing && unlock) unlock.classList.remove("hidden");
         if (!playing) toast("Tekan \"Aktifkan suara mic\" di layar untuk mengeluarkan suara.", true, 10000);
         return playing;
       });
-    }).catch(() => {
+    }).catch((e) => {
+      dlog("screen: resumeAll err " + (e && e.message));
       A.enableNativeOutput().then((playing) => {
+        dlog("screen: nativeOutput(fallback) playing="+playing);
         if (unlock) unlock.classList.toggle("hidden", playing);
         if (!playing) toast("Tekan \"Aktifkan suara mic\" di layar untuk mengeluarkan suara.", true, 10000);
       });
@@ -236,6 +240,7 @@
     const targetCh = 1;
     msg.ch = 1;
     const c = channels[targetCh];
+    dlog("screen: offer received ch=" + targetCh);
     try { c.pc && c.pc.close(); } catch (_) {}
     c.ws = senderWs || null;
     c.transport = "lan";
@@ -246,6 +251,7 @@
     pc.ontrack = (ev) => {
       tuneReceiverLatency(pc);
       const stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+      dlog("screen: ontrack MIC " + targetCh + " tracks=" + (stream.getTracks ? stream.getTracks().length : 0));
       markConnected(targetCh, stream, null, "lan");
     };
     pc.onicecandidate = (ev) => {
@@ -253,6 +259,8 @@
     };
     pc.onconnectionstatechange = () => {
       if (channels[targetCh].pc !== pc) return;
+      dlog("screen: pc " + pc.connectionState + " ice=" + pc.iceConnectionState);
+      try { if (pc.connectionState === "connected") window.RK.audio.resumeAll && window.RK.audio.resumeAll(); } catch (_) {}
       if (pc.connectionState === "connected") {
         channels[targetCh].lastSeen = Date.now();
         state.connPath = "LAN";
@@ -267,6 +275,7 @@
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     const sent = lanReplyToSender(senderWs, { type: "answer", ch: targetCh, sdp: pc.localDescription });
+    dlog("screen: answer MIC " + targetCh + " sent=" + (sent ? "ok" : "gagal"));
     logMic("Answer MIC " + targetCh + " dikirim: " + (sent ? "ok" : "gagal"));
     toast("Answer MIC " + targetCh + " dikirim" + (sent ? "" : " (gagal)"));
     for (const cand of c.pendingIce.splice(0)) {
