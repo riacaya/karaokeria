@@ -244,7 +244,13 @@
       sampleRate: ac.sampleRate || null
     };
   }
-  function enableNativeOutput() { return Promise.resolve(true); }
+  function enableNativeOutput() {
+    if (!mixer) return Promise.resolve(false);
+    if (mixer.ac.state === "suspended") {
+      return mixer.ac.resume().then(() => mixer.ac.state === "running").catch(() => false);
+    }
+    return Promise.resolve(mixer.ac.state === "running");
+  }
 
   /* ══════════ FX MIC (halaman mic) ══════════ */
   let mic = null; // { ac, src, gain, limiter, analyser, dest, echo*, reverb*, stream, track }
