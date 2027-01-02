@@ -18,7 +18,7 @@
     lanHost: "rk-lan-host",
     syncDelay: "rk-music-sync-ms"
   };
-  const APP_VERSION = "2026.12.09.48";
+  const APP_VERSION = "2026.12.09.49";
 
   const ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // tanpa 0/O/1/I
   const SCREEN_PEER_PREFIX = "rk-screen-";
@@ -220,13 +220,30 @@
     return state.lanHost || "";
   }
 
+  const debugLog = {
+    lines: [],
+    push: function (msg) {
+      try {
+        const line = new Date().toLocaleTimeString() + " " + String(msg || "");
+        this.lines.push(line);
+        if (this.lines.length > 300) this.lines.splice(0, this.lines.length - 300);
+      } catch (_) {}
+    },
+    text: function () {
+      return this.lines.join("\n");
+    },
+    clear: function () { this.lines = []; }
+  };
+
   window.RK = {
     $, $$, KEYS, APP_VERSION, ROOM_ALPHABET, SCREEN_PEER_PREFIX, LAN_PORT,
     state, loadPrefs, savePref, saveChannelFx, saveMasterFx, saveMicFx,
     applyTheme, syncSeg, randomCode, ensureRoomCode, normalizeRoomCode,
-    toast, fmtTime, publicBase, lanAvailable, wifiDirectAvailable, lanHostDefault
+    toast, fmtTime, publicBase, lanAvailable, wifiDirectAvailable, lanHostDefault,
+    debugLog
   };
 })();
+
 
 
 

@@ -28,9 +28,11 @@
     updateScreenChips();
   }
 
+  function dlog(msg) { try { window.RK.debugLog && window.RK.debugLog.push(msg); } catch (_) {} }
   function logMic(msg) {
     const text = String(msg || "");
     state.micStatusText = text;
+    dlog("mic: " + text);
     const el = $("[data-mic-status]");
     if (el) el.textContent = text;
     if (state.role === "mic") {
@@ -349,7 +351,7 @@
   /* ---------- Wi-Fi Direct (native bridge) ---------- */
   function startNativeWifiDirect(role) {
     const b = lanBridge();
-    if (!b || typeof b.startWifiDirect !== "function") return false;
+    if (!b || typeof b.startWifiDirect !== "function") { dlog("wifi-direct unavailable"); return false; }
     try {
       const raw = b.startWifiDirect(role || "screen");
       if (raw && typeof raw.then === "function") raw.catch((e) => console.warn("wifi direct start", e));
@@ -441,6 +443,7 @@
     if (lan._bound) return;
     lan._bound = true;
     window.addEventListener("rk-lan-open", () => {
+      dlog("ws open role=" + state.role);
       if (state.role === "mic") {
         lanSendObj(null, { type: "hello", role: "mic", ch: state.mic.channel || 1, room: state.mic.code || "" });
         if (state.mic.on && !lan.micPc) {
@@ -451,9 +454,11 @@
     window.addEventListener("rk-lan-message", (ev) => {
       const d = ev.detail;
       const msg = (d && typeof d === "object" && "message" in d) ? d.message : d;
+      try { const t = typeof msg === 'string' ? JSON.parse(msg).type : (msg && msg.type); dlog("ws msg " + (t||"?")); } catch(_) { dlog("ws msg ?"); }
       handleLanMessage(msg, null);
     });
     window.addEventListener("rk-lan-close", () => {
+      dlog("ws close role=" + state.role);
       if (state.role === "mic" && state.mic.on) {
         if (lan.micPc && lan.micPc.connectionState === "connected") return;
         logMic(i18n.t("disconnected"));
@@ -464,6 +469,7 @@
     window.addEventListener("rk-p2p-ready", (ev) => {
       const d = p2pInfo(ev && ev.detail);
       const host = p2pHost(d);
+      dlog("p2p ready role=" + (d && d.role) + " host=" + (host||""));
       if (!host) return;
       if (state.role === "screen") {
         state.lan.ip = host;
@@ -637,7 +643,8 @@
     // 1) Bridge app (RKLAN)
     if (b) {
       try {
-        if (!host) return false;
+        if (!host) { dlog("lan connect: no host"); return false; }
+        dlog("lan connect -> " + host + ":" + LAN_PORT);
         if (b.connect) await Promise.resolve(b.connect(host, LAN_PORT));
         lan.micWs = { readyState: 1, send: (t) => { try { b.send(t); } catch (_) {} }, close: () => { try { b.stop && b.stop(); } catch (_) {} } };
         logMic("LAN: menghubungi " + host + "...");

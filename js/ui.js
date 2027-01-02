@@ -61,6 +61,25 @@
   }
 
   /* ══════════ Overlay ══════════ */
+  function refreshLog() {
+    const el = document.getElementById("debug-log-text");
+    if (!el) return;
+    const info = [
+      "v=" + (window.RK.APP_VERSION || "-"),
+      "role=" + (state.role || state.view || "-"),
+      "connMode=" + (state.connMode || "-"),
+      "lanHost=" + (state.lanHost || "-"),
+      "room=" + (state.roomCode || "-"),
+      "mic.on=" + (!!state.mic.on),
+      "mic.ch=" + (state.mic.channel || "-"),
+      "path=" + (state.connPath || "-")
+    ].join(" | ");
+    el.value = info + "\n\n" + (window.RK.debugLog ? window.RK.debugLog.text() : "");
+  }
+  function openLog() {
+    refreshLog();
+    openOverlay("log-overlay");
+  }
   function openOverlay(id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -524,6 +543,7 @@
             }
           } catch (_) { toast("Buka pengaturan suara Windows secara manual.", true); }
         }
+        else if (key === "log") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openLog(); }
         else if (key === "about") { closeOverlay("menu-overlay"); closeOverlay("mic-sheet"); openOverlay("about-overlay"); }
       })
     );
@@ -604,6 +624,22 @@
       activateMic(code || state.mic.code || state.roomCode || "", state.mic.channel || 1);
     });
     syncLanRow();
+
+    const logCopy = [data-log-copy];
+    if (logCopy) logCopy.addEventListener("click", async () => {
+      refreshLog();
+      const el = document.getElementById("debug-log-text");
+      const text = el ? el.value : "";
+      try { await navigator.clipboard.writeText(text); toast("Log dicopy."); }
+      catch (_) {
+        try { if (el) { el.focus(); el.select(); document.execCommand("copy"); toast("Log dicopy."); } }
+        catch (e) { toast("Gagal copy log.", true); }
+      }
+    });
+    const logRefresh = [data-log-refresh];
+    if (logRefresh) logRefresh.addEventListener("click", refreshLog);
+    const logClear = [data-log-clear];
+    if (logClear) logClear.addEventListener("click", () => { if (window.RK.debugLog) window.RK.debugLog.clear(); refreshLog(); });
 
     updateMenuMeta();
   }
@@ -686,3 +722,6 @@
 
   window.RK.ui = { showView, openOverlay, closeOverlay, bind, syncMicOrb, activateMic, maybeAutoConnectLan };
 })();
+
+
+
