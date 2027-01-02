@@ -705,7 +705,7 @@
     });
 
     // halaman mic
-    $("[data-mic-toggle]").forEach((button) => button.addEventListener("click", (event) => {
+    $$("[data-mic-toggle]").forEach((button) => button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       toggleMic();
