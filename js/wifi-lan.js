@@ -12,7 +12,9 @@
     setChip("[data-room-code]", state.roomCode || "------");
     let path = (state.connPath && state.connPath !== "-" && state.connPath !== "-") ? state.connPath : "Belum terhubung";
     if (state.lan.ip) path += " | LAN " + state.lan.ip;
-    setChip("[data-conn-path]", path);
+    if (!(state.role === "mic" && state.micStatusText)) {
+      setChip("[data-conn-path]", path);
+    }
     setChip("[data-mic-count]", connectedCount() + "/3 mic");
     const panelCount = $("[data-panel-mic-count]");
     if (panelCount) panelCount.textContent = connectedCount() + "/3";
@@ -27,6 +29,7 @@
 
   function logMic(msg) {
     const text = String(msg || "");
+    state.micStatusText = text;
     const el = $("[data-mic-status]");
     if (el) el.textContent = text;
     if (state.role === "mic") {
